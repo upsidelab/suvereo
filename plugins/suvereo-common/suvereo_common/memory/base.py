@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from typing import Any, Optional
+from typing import Any
 
 from langchain_core.chat_history import BaseChatMessageHistory
 from langchain_core.language_models import BaseLanguageModel
@@ -35,9 +35,8 @@ class BaseMemoryCompactor(ABC):
         self._token_limit = token_limit
 
     @abstractmethod
-    def get_summary(self) -> Optional[str]:
+    def get_summary(self) -> str | None:
         """Return the current persisted summary, or None if not yet generated."""
-        pass
 
     @abstractmethod
     def compact_if_needed(self) -> None:
@@ -46,4 +45,3 @@ class BaseMemoryCompactor(ABC):
 
         Should be called after new messages have been added to history.
         """
-        pass

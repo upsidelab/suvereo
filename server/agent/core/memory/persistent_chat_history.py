@@ -1,4 +1,4 @@
-from typing import Any, Dict, Optional
+from typing import Any
 
 from langchain_core.chat_history import BaseChatMessageHistory
 from langchain_core.messages import AIMessage, BaseMessage, ToolMessage, messages_from_dict
@@ -128,11 +128,11 @@ class PersistentChatHistory(BaseChatMessageHistory):
         self._conversation.refresh_from_db(fields=["last_summarized_message_id"])
         return self.messages_after(self._conversation.last_summarized_message_id)
 
-    def messages_after(self, message_id: Optional[int]) -> list[BaseMessage]:
+    def messages_after(self, message_id: int | None) -> list[BaseMessage]:
         """Return messages after the given message ID, or all messages if it is None."""
         return self.to_langchain_messages(self.records_after(message_id))
 
-    def records_after(self, message_id: Optional[int]) -> list[Message]:
+    def records_after(self, message_id: int | None) -> list[Message]:
         """Return the stored messages after the given message ID, or all of them if it is None, oldest first."""
         queryset = self._conversation.messages.filter(answer_failed=False).order_by("id")
         if message_id is not None:
@@ -145,8 +145,8 @@ class PersistentChatHistory(BaseChatMessageHistory):
         return messages_from_dict([cls._parse_message_to_dict(record) for record in records])
 
     @staticmethod
-    def _parse_message_to_dict(message: BaseMessage) -> Dict[str, Any]:
-        data: Dict[str, Any] = {"content": message.text, "name": message.function_name}
+    def _parse_message_to_dict(message: BaseMessage) -> dict[str, Any]:
+        data: dict[str, Any] = {"content": message.text, "name": message.function_name}
         match message.type:
             case Message.MessageType.INTERMEDIATE_STEP:
                 data = {
