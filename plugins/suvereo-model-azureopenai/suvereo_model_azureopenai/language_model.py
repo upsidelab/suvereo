@@ -1,4 +1,5 @@
 import re
+from typing import Any
 
 from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.language_models import BaseLanguageModel
@@ -41,7 +42,7 @@ class AzureOpenAILanguageModelProvider(LanguageModelProvider):
     def provide_language_model(self, callbacks: list[BaseCallbackHandler] | None = None) -> BaseLanguageModel:
         return AzureChatOpenAI(model=self._model, callbacks=callbacks, use_responses_api=True, store=False)
 
-    def provide_streaming_language_model(self, callbacks: list[BaseCallbackHandler] | None = None, **kwargs) -> BaseLanguageModel:
+    def provide_streaming_language_model(self, callbacks: list[BaseCallbackHandler] | None = None, **kwargs: Any) -> BaseLanguageModel:
         return AzureChatOpenAI(model=self._model, callbacks=callbacks, streaming=True, use_responses_api=True, store=False)
 
     def model_name(self) -> str:
