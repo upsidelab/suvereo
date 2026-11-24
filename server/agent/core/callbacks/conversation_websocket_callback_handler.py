@@ -7,8 +7,6 @@ from agent.core.callbacks.base_websocket_handler import BaseWebSocketHandler
 
 
 class ConversationWebSocketCallbackHandler(BaseWebSocketHandler):
-    """Streams LLM tokens and tool events to the WebSocket group for a conversation."""
-
     def __init__(self, conversation_id: int):
         super().__init__(conversation_id)
         self._streaming_runs: set[UUID] = set()
