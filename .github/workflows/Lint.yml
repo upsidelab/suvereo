@@ -32,9 +32,7 @@ jobs:
           args: "check plugins"
 
       - name: Check code conventions
-        run: |
-          pip install ruff==0.15.9
-          python scripts/lint/check_conventions.py
+        run: python scripts/lint/check_conventions.py
 
   lint-frontend:
       runs-on: ubuntu-latest

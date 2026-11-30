@@ -34,10 +34,12 @@ def imported_modules(tree: ast.Module) -> Iterator[tuple[int, str]]:
 
 def check_server_module(path: Path, tree: ast.Module, plugins: set[str]) -> Iterator[Violation]:
     for node in ast.walk(tree):
-        if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
-            if ast.get_docstring(node) is not None:
-                line = node.body[0].lineno
-                yield Violation(path, line, "CV001", "Docstring in server code; only public interfaces have docstrings")
+        if (
+            isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef))
+            and ast.get_docstring(node) is not None
+        ):
+            line = node.body[0].lineno
+            yield Violation(path, line, "CV001", "Docstring in server code; only public interfaces have docstrings")
     for line, module in imported_modules(tree):
         if module in plugins:
             yield Violation(path, line, "CV003", f"Server imports the concrete plugin '{module}'; use suvereo-common")
