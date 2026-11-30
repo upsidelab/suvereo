@@ -30,5 +30,6 @@ ban-relative-imports = "all"
 "**/__init__.py" = ["TID252"]
 # The instance configuration carries example settings as comments.
 "**/pecl/settings_override.py" = ["ERA001"]
-# The lint scripts report through stdout.
+# The lint and CI scripts report through stdout.
 "scripts/**" = ["T201"]
+".github/scripts/**" = ["T201"]
