@@ -29,7 +29,7 @@ class Message(models.Model):
     file_type = models.CharField(max_length=50, blank=True, null=True)
 
     @property
-    def langchain_type(self):
+    def langchain_type(self) -> str:
         langchain_type_mapping = {
             self.MessageType.FUNCTION: "tool",
             self.MessageType.FILE: "human",
@@ -40,7 +40,7 @@ class Message(models.Model):
         }
         return langchain_type_mapping[self.type]
 
-    def clean(self):
+    def clean(self) -> None:
         errors = {}
 
         if self.type == self.MessageType.FILE:
