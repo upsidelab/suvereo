@@ -1,5 +1,4 @@
 from functools import cached_property
-from typing import Optional
 
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage, ToolMessage
 from langchain_core.messages.utils import count_tokens_approximately
@@ -60,7 +59,7 @@ class LLMMemoryCompactor(BaseMemoryCompactor):
     def _conversation(self) -> Conversation:
         return self._conversation_repo.get_by_id(self._conversation_id)
 
-    def get_summary(self) -> Optional[str]:
+    def get_summary(self) -> str | None:
         return self._conversation.conversation_summary or None
 
     def compact_if_needed(self) -> None:
@@ -86,7 +85,7 @@ class LLMMemoryCompactor(BaseMemoryCompactor):
         The latest turn is always kept, however large, and the cut never splits a turn.
         """
         budget = self._token_limit * RECENT_TAIL_FRACTION
-        start: Optional[int] = None
+        start: int | None = None
         tokens = 0
         for index in reversed(range(len(messages))):
             tokens += count_tokens_approximately([messages[index]])
@@ -101,7 +100,7 @@ class LLMMemoryCompactor(BaseMemoryCompactor):
     def _summary_token_limit(self) -> int:
         return int(self._token_limit * SUMMARY_TOKEN_FRACTION)
 
-    def _generate_summary(self, new_messages: list[BaseMessage], existing_summary: Optional[str]) -> str:
+    def _generate_summary(self, new_messages: list[BaseMessage], existing_summary: str | None) -> str:
         prompt = _INCREMENTAL_SUMMARIZATION_PROMPT if existing_summary else _INITIAL_SUMMARIZATION_PROMPT
         request = self._build_request(new_messages, existing_summary)
         summary = self._invoke([prompt, HumanMessage(content=self._with_size_limit(request))])
@@ -122,7 +121,7 @@ class LLMMemoryCompactor(BaseMemoryCompactor):
         return self._count_summary_tokens(summary) <= self._summary_token_limit
 
     @staticmethod
-    def _count_summary_tokens(summary: Optional[str]) -> int:
+    def _count_summary_tokens(summary: str | None) -> int:
         return count_tokens_approximately([AIMessage(summary)]) if summary else 0
 
     def _with_size_limit(self, request: str) -> str:
@@ -142,7 +141,7 @@ class LLMMemoryCompactor(BaseMemoryCompactor):
             raise EmptySummaryError("The LLM returned an empty summary")
         return response.text
 
-    def _build_request(self, messages: list[BaseMessage], existing_summary: Optional[str]) -> str:
+    def _build_request(self, messages: list[BaseMessage], existing_summary: str | None) -> str:
         parts = []
         if existing_summary:
             parts.append(f"<existing_summary>\n{existing_summary}\n</existing_summary>")
