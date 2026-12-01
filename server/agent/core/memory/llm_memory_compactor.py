@@ -45,14 +45,6 @@ _SHORTENING_PROMPT = SystemMessage(
 
 
 class LLMMemoryCompactor(BaseMemoryCompactor):
-    """
-    Generates and persists an LLM-based summary of the older part of the conversation.
-
-    The messages after the last summarized one form the window sent to the agent verbatim.
-    When the window outgrows the token limit, everything but its most recent turns
-    (RECENT_TAIL_FRACTION of the limit) is folded into the summary, and the window starts after it.
-    """
-
     _chat_history: PersistentChatHistory
 
     @cached_property
@@ -80,10 +72,6 @@ class LLMMemoryCompactor(BaseMemoryCompactor):
         self._conversation.save(update_fields=["conversation_summary", "last_summarized_message_id"])
 
     def _find_recent_turns_start(self, messages: list[BaseMessage]) -> int:
-        """Index of the human message that starts the most recent turns fitting the verbatim budget.
-
-        The latest turn is always kept, however large, and the cut never splits a turn.
-        """
         budget = self._token_limit * RECENT_TAIL_FRACTION
         start: int | None = None
         tokens = 0

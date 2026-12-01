@@ -23,25 +23,10 @@ FILTERED_FINISH_REASONS = {
 
 
 class PersistentChatHistory(BaseChatMessageHistory):
-    """
-    A chat history implementation that persists messages in the database.
-    Inject it into the agent to enable conversation persistence.
-    """
-
     def __init__(self, conversation_repo: BaseConversationRepository, conversation_id: Any):
         self._conversation = conversation_repo.get_by_id(conversation_id)
 
     def add_messages(self, messages: list[BaseMessage]) -> None:
-        """Persist a turn's messages, interleaving each tool call with its result.
-
-        LLMs can invoke tools in parallel, producing an AIMessage with multiple tool_calls
-        followed by multiple ToolMessages. This reorders them so each tool call is immediately
-        followed by its result, which allows straightforward one-to-one reconstruction.
-
-        A refused answer is stored as REFUSED_ANSWER and its whole turn as failed, so the turn is never
-        sent to the model again: providers keep refusing a conversation that still contains the refused
-        request. An empty answer is stored as EMPTY_ANSWER.
-        """
         answer_failed = any(self._is_refused_answer(m) for m in messages)
         messages = [self._readable_answer(m) for m in messages]
         tool_messages = {m.tool_call_id: m for m in messages if isinstance(m, ToolMessage)}
@@ -81,12 +66,6 @@ class PersistentChatHistory(BaseChatMessageHistory):
         )
 
     def add_message(self, message: BaseMessage) -> None:
-        """Persist a message to the database.
-
-        AIMessages that contain tool calls are stored as INTERMEDIATE_STEP records.
-        ToolMessages (tool results) are stored as FUNCTION records.
-        All other standard message types are stored using their LangChain type string directly.
-        """
         self._store(message, answer_failed=False)
 
     def _store(self, message: BaseMessage, answer_failed: bool) -> None:
@@ -124,16 +103,13 @@ class PersistentChatHistory(BaseChatMessageHistory):
 
     @property
     def messages(self) -> list[BaseMessage]:
-        """The messages the conversation summary does not cover yet; all of them if there is no summary."""
         self._conversation.refresh_from_db(fields=["last_summarized_message_id"])
         return self.messages_after(self._conversation.last_summarized_message_id)
 
     def messages_after(self, message_id: int | None) -> list[BaseMessage]:
-        """Return messages after the given message ID, or all messages if it is None."""
         return self.to_langchain_messages(self.records_after(message_id))
 
     def records_after(self, message_id: int | None) -> list[Message]:
-        """Return the stored messages after the given message ID, or all of them if it is None, oldest first."""
         queryset = self._conversation.messages.filter(answer_failed=False).order_by("id")
         if message_id is not None:
             queryset = queryset.filter(id__gt=message_id)
@@ -141,7 +117,6 @@ class PersistentChatHistory(BaseChatMessageHistory):
 
     @classmethod
     def to_langchain_messages(cls, records: list[Message]) -> list[BaseMessage]:
-        """Convert stored messages one to one, in the same order."""
         return messages_from_dict([cls._parse_message_to_dict(record) for record in records])
 
     @staticmethod
