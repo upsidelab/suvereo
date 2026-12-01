@@ -1,4 +1,4 @@
-"""Fail on code-convention violations that are not in the baseline.
+"""Fail on violations of the conventions ruff has no rule for (see custom_checks.py) beyond the baseline.
 
 Usage, from the repository root:
     python scripts/lint/check_conventions.py                    # check
@@ -7,49 +7,14 @@ Usage, from the repository root:
 
 import argparse
 import json
-import subprocess
 import sys
 from collections import Counter
 from pathlib import Path
 
 from custom_checks import run_custom_checks
-from violation import Violation
 
 ROOT = Path(__file__).resolve().parents[2]
-LINT_DIR = ROOT / "scripts" / "lint"
-BASELINE = LINT_DIR / "baseline.json"
-SUITE_DOCSTRINGS = "plugins/suvereo-common/"
-
-
-def run_ruff() -> list[Violation]:
-    result = subprocess.run(
-        [
-            sys.executable,
-            "-m",
-            "ruff",
-            "check",
-            "--config",
-            str(LINT_DIR / "ruff-conventions.toml"),
-            "--output-format",
-            "json",
-            "--exit-zero",
-            "server",
-            "plugins",
-        ],
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-        check=True,
-    )
-    violations = []
-    for item in json.loads(result.stdout):
-        path = Path(item["filename"]).relative_to(ROOT)
-        code = item["code"]
-        # Docstrings are required only on the public interfaces in suvereo-common.
-        if code.startswith("D1") and not path.as_posix().startswith(SUITE_DOCSTRINGS):
-            continue
-        violations.append(Violation(path, item["location"]["row"], code, item["message"]))
-    return violations
+BASELINE = ROOT / "scripts" / "lint" / "baseline.json"
 
 
 def main() -> int:
@@ -57,7 +22,7 @@ def main() -> int:
     parser.add_argument("--update-baseline", action="store_true")
     args = parser.parse_args()
 
-    violations = run_ruff() + run_custom_checks(ROOT)
+    violations = run_custom_checks(ROOT)
     counts = Counter(violation.key for violation in violations)
 
     if args.update_baseline:

@@ -2,6 +2,34 @@
 line-length = 120
 target-version = "py312"
 [tool.ruff.lint]
-extend-select = ["I"]
+extend-select = [
+    "I",
+    "ANN001", "ANN003", "ANN201", "ANN202",  # annotate function signatures
+    "D101", "D102", "D103",                  # docstrings on suvereo-common public interfaces
+    "TID252",                                # absolute imports
+    "ERA001",                                # no commented-out code
+    "B", "SIM", "RET", "PIE", "T20", "N", "C90", "UP",
+]
+ignore = [
+    "UP042", "UP046", "UP047",  # plugins support Python 3.10; these rewrite to 3.11 and 3.12 syntax
+    "N818",                     # renaming public exceptions would break plugins
+    "N805",                     # metaclass methods and pydantic validators take cls
+    "B024",                     # base classes are abstract on purpose
+    "SIM117",                   # nested with statements read fine
+]
 [tool.ruff.lint.isort]
 known-first-party = ["agent", "account", "catalog", "pecl"]
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+[tool.ruff.lint.per-file-ignores]
+# Docstrings are required only on the public interfaces in suvereo-common.
+"!plugins/suvereo-common/**" = ["D101", "D102", "D103"]
+"**/tests/**" = ["ANN", "D"]
+"**/conftest.py" = ["ANN", "D"]
+"**/migrations/**" = ["ANN", "D", "ERA001"]
+"**/__init__.py" = ["TID252"]
+# The instance configuration carries example settings as comments.
+"**/pecl/settings_override.py" = ["ERA001"]
+# The lint and CI scripts report through stdout.
+"scripts/**" = ["T201"]
+".github/scripts/**" = ["T201"]

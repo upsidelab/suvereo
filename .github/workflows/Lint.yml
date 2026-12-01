@@ -31,6 +31,9 @@ jobs:
           version: "0.15.9"
           args: "check plugins"
 
+      - name: Check code conventions
+        run: python scripts/lint/check_conventions.py
+
   lint-frontend:
       runs-on: ubuntu-latest
 
