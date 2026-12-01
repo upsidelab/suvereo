@@ -7,6 +7,18 @@ from suvereo_common.structures import BaseContent, LLMFile
 from suvereo_common.utils import prioritize_items
 
 PRIORITIZED_MODELS = ["models/gemini-2.0-flash", "models/gemini-1.5-flash"]
+# Models that can't hold a conversation: image, speech, transcription, music and agent products.
+NON_CHAT_MODEL_MARKERS = (
+    "tts",
+    "transcribe",
+    "image",
+    "nano-banana",
+    "lyria",
+    "antigravity",
+    "computer-use",
+    "deep-research",
+    "robotics",
+)
 
 
 class GoogleAIImageContent(BaseContent):
@@ -31,9 +43,12 @@ class GoogleLanguageModelProvider(LanguageModelProvider):
     @staticmethod
     def available_models() -> list[str]:
         with genai.Client() as client:
-            all_models = client.models.list()
-
-        gemini_models = [model.name for model in all_models if "generateContent" in model.supported_actions]
+            gemini_models = [
+                model.name
+                for model in client.models.list()
+                if "generateContent" in (model.supported_actions or [])
+                and not any(marker in model.name for marker in NON_CHAT_MODEL_MARKERS)
+            ]
         return prioritize_items(gemini_models, PRIORITIZED_MODELS)
 
     @staticmethod
