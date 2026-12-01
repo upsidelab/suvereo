@@ -46,7 +46,7 @@ class GoogleLanguageModelProvider(LanguageModelProvider):
             gemini_models = [
                 model.name
                 for model in client.models.list()
-                if "generateContent" in model.supported_actions
+                if "generateContent" in (model.supported_actions or [])
                 and not any(marker in model.name for marker in NON_CHAT_MODEL_MARKERS)
             ]
         return prioritize_items(gemini_models, PRIORITIZED_MODELS)
