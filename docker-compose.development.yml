@@ -60,6 +60,12 @@ services:
       context: .
       dockerfile: server/Dockerfile.development
     user: celery
+    restart: unless-stopped
+    volumes:
+      - ./server:/app
+      - ./plugins:/plugins
+    env_file:
+      - ./server/.env
     environment:
       - RUN_MIGRATIONS=False
       - RUN_WORKER=False
