@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 import pytest
 from django.contrib.auth.models import Permission
 from django.urls import reverse
@@ -12,6 +14,7 @@ from account.tests.public_permission_codes_contract import (
     DATASET_SCOPED_CONTRACT,
     INTEGRATION_VIEW,
 )
+from agent.core.registries.sandboxes import SandboxProviderRegistry
 from agent.models import Conversation, Message
 from catalog.models import DataSet
 
@@ -117,6 +120,33 @@ class TestDataSetDetailViewPatch:
         assert response.status_code == status.HTTP_200_OK
         data_set.refresh_from_db()
         assert data_set.name == "Renamed"
+
+    def test_sandbox_can_be_set_to_a_registered_provider(self, admin_api_client, data_set):
+        with patch.object(SandboxProviderRegistry, "provider_names", return_value=["Docker"]):
+            response = admin_api_client.patch(
+                _url(data_set), {"sandbox_provider": "Docker", "sandbox_persist_workspace": True}, format="json"
+            )
+
+        assert response.status_code == status.HTTP_200_OK
+        data_set.refresh_from_db()
+        assert data_set.sandbox_provider == "Docker"
+        assert data_set.sandbox_persist_workspace is True
+
+    def test_sandbox_rejects_an_unknown_provider(self, admin_api_client, data_set):
+        with patch.object(SandboxProviderRegistry, "provider_names", return_value=["Docker"]):
+            response = admin_api_client.patch(_url(data_set), {"sandbox_provider": "Other"}, format="json")
+
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert "sandbox_provider" in response.data
+
+    def test_sandbox_can_be_turned_off(self, admin_api_client):
+        data_set = baker.make(DataSet, sandbox_provider="Docker")
+
+        response = admin_api_client.patch(_url(data_set), {"sandbox_provider": ""}, format="json")
+
+        assert response.status_code == status.HTTP_200_OK
+        data_set.refresh_from_db()
+        assert data_set.sandbox_provider == ""
 
 
 class TestDataSetDetailViewDelete:

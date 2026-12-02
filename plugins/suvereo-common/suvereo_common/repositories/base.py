@@ -68,6 +68,10 @@ class BaseConversationRepository(BaseRepository[T], ABC):
     def get_file_objects(self, conversation_id: Any, file_ids: list[Any]) -> list[Any]:
         """Return the conversation's files with these ids, ready to pass to a language model."""
 
+    def attach_file(self, conversation_id: Any, name: str, content: bytes, content_type: str) -> Any:
+        """Attach a file produced for the user, such as sandbox output, to the conversation and return it."""
+        raise NotImplementedError()
+
 
 class BaseDataSetRepository(BaseRepository[T], ABC):
     """Data access for data sets."""
