@@ -12,6 +12,7 @@ class Message(models.Model):
         NOTICE = "notice"
         INTERMEDIATE_STEP = "intermediate_step"
         FILE = "file"
+        EVENT = "event"
 
     conversation = models.ForeignKey(Conversation, related_name="messages", on_delete=models.PROTECT)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -20,6 +21,10 @@ class Message(models.Model):
 
     rating = models.IntegerField(null=True)
     feedback = models.TextField(null=True)
+
+    turn = models.ForeignKey(
+        "agent.AlwaysOnAgentTurn", null=True, blank=True, on_delete=models.SET_NULL, related_name="messages"
+    )
 
     answer_failed = models.BooleanField(default=False)
     function_name = models.CharField(max_length=50, blank=True, null=True)
@@ -33,6 +38,7 @@ class Message(models.Model):
         langchain_type_mapping = {
             self.MessageType.FUNCTION: "tool",
             self.MessageType.FILE: "human",
+            self.MessageType.EVENT: "human",
             self.MessageType.INTERMEDIATE_STEP: "ai",
             self.MessageType.HUMAN: "human",
             self.MessageType.AI: "ai",
