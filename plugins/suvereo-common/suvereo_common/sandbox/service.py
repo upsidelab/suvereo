@@ -14,7 +14,11 @@ class BaseSandboxService(ABC):
 
     @abstractmethod
     def get(self, data_set_id: Any, scope: str, spec: SandboxSpec | None = None) -> BaseSandbox:
-        """Return the scope's sandbox, starting one if needed; raises SandboxDisabled when the data set has none."""
+        """Return the scope's sandbox, starting one if needed.
+
+        Raises SandboxDisabled when the data set has no sandbox, SandboxUnavailable when one can't be started,
+        and SandboxError for an invalid spec.
+        """
 
     @abstractmethod
     def release(self, data_set_id: Any, scope: str) -> None:
