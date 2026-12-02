@@ -86,7 +86,7 @@ class ConversationView(APIView):
             # 403 rather than the 404-obscuring enforce_dataset_scoped_permission: the owner-scoped
             # fetch above already means this caller legitimately knows the dataset exists.
             self.permission_denied(request)
-        if conversation.agent.deleted_at is not None or hasattr(conversation, "agentic_execution"):
+        if conversation.agent.deleted_at is not None or not conversation.is_interactive:
             return Response({"detail": "Conversation locked."}, status=status.HTTP_400_BAD_REQUEST)
 
         turn_lock = ConversationTurnLock(conversation_id)
@@ -150,7 +150,7 @@ class ConversationListView(ListAPIView):
         data_set_id = self.request.query_params.get("data_set_id")
         agent_id = self.request.query_params.get("agent_id")
 
-        qs = Conversation.objects.visible_to(user).exclude(agentic_execution__isnull=False)
+        qs = Conversation.objects.visible_to(user).interactive()
 
         if data_set_id:
             qs = qs.filter(data_set_id=data_set_id)

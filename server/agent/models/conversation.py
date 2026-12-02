@@ -21,6 +21,9 @@ class ConversationQuerySet(models.QuerySet):
             Q(user=user) | Q(data_set__in=datasets_with_permission(user, PERMISSIONS.CONVERSATION.VIEW_ALL))
         )
 
+    def interactive(self) -> "ConversationQuerySet":
+        return self.exclude(agentic_execution__isnull=False).exclude(always_on_agent_instance__isnull=False)
+
     def last_activity(self) -> datetime | None:
         latest = self.aggregate(started=Max("started_at"), messaged=Max("messages__created_at"))
         return max((t for t in latest.values() if t is not None), default=None)
@@ -51,6 +54,10 @@ class Conversation(models.Model):
 
     objects = ConversationManager()
     all_objects = ConversationQuerySet.as_manager()
+
+    @property
+    def is_interactive(self) -> bool:
+        return not (hasattr(self, "agentic_execution") or hasattr(self, "always_on_agent_instance"))
 
     class Meta:
         db_table_comment = (
