@@ -1,0 +1,159 @@
+import logging
+from typing import Any
+
+from celery.exceptions import SoftTimeLimitExceeded
+from django.db import transaction
+from django.db.models import Q, QuerySet
+from django.utils import timezone
+from suvereo_common.sandbox import (
+    BaseSandbox,
+    BaseSandboxProvider,
+    BaseSandboxService,
+    SandboxError,
+    SandboxSpec,
+    SandboxUnavailable,
+)
+
+from agent.core.registries.sandboxes import SandboxProviderRegistry
+from agent.models import SandboxSession
+from agent.sandbox.spec_resolver import SandboxSpecResolver
+from catalog.models import DataSet
+from pecl import settings
+
+logger = logging.getLogger(__name__)
+
+
+class SandboxService(BaseSandboxService):
+    def __init__(
+        self,
+        provider_registry: SandboxProviderRegistry | None = None,
+        spec_resolver: SandboxSpecResolver | None = None,
+    ):
+        self._provider_registry = provider_registry or SandboxProviderRegistry()
+        self._spec_resolver = spec_resolver or SandboxSpecResolver()
+        self._providers: dict[str, BaseSandboxProvider] = {}
+
+    def get(self, data_set_id: Any, scope: str, spec: SandboxSpec | None = None) -> BaseSandbox:
+        provider = None
+        created_refs: list[str] = []
+        try:
+            data_set = self._provider_registry.get_data_set(data_set_id)
+            provider = self._provider_registry.provider_instance_for(data_set)
+            with transaction.atomic(durable=True):
+                session, _ = SandboxSession.objects.select_for_update().get_or_create(
+                    data_set_id=data_set_id, scope=scope
+                )
+                sandbox = self._attach_or_create(provider, session, data_set, spec, created_refs)
+                session.last_used_at = timezone.now()
+                session.save()
+        except BaseException as e:
+            for sandbox_ref in created_refs:
+                self._destroy_ref_quietly(provider, sandbox_ref, scope)
+            self._raise_as_sandbox_error(e)
+        return sandbox
+
+    def release(self, data_set_id: Any, scope: str) -> None:
+        try:
+            with transaction.atomic():
+                session = (
+                    SandboxSession.objects.select_for_update().filter(data_set_id=data_set_id, scope=scope).first()
+                )
+                if session:
+                    self._destroy(session)
+        except BaseException as e:
+            self._raise_as_sandbox_error(e)
+
+    def release_expired(self) -> None:
+        for session in self._expired_sessions(SandboxSession.objects.all()):
+            with transaction.atomic():
+                locked = self._expired_sessions(
+                    SandboxSession.objects.select_for_update().filter(pk=session.pk)
+                ).first()
+                if locked:
+                    self._destroy_quietly(locked)
+
+    def release_sessions(self, sessions: QuerySet[SandboxSession]) -> list[SandboxSession]:
+        locked = list(sessions)
+        return [session for session in locked if session.sandbox_ref and not self._destroy_quietly(session)]
+
+    def _attach_or_create(
+        self,
+        provider: BaseSandboxProvider,
+        session: SandboxSession,
+        data_set: DataSet,
+        requested: SandboxSpec | None,
+        created_refs: list[str],
+    ) -> BaseSandbox:
+        if self._can_reuse(provider, session):
+            return provider.attach(session.sandbox_ref)
+        if session.sandbox_ref:
+            self._destroy(session)
+        spec = self._spec_resolver.resolve(data_set, requested)
+        labels = {"suvereo.sandbox": "1", "suvereo.data_set": str(session.data_set_id), "suvereo.scope": session.scope}
+        sandbox_ref = provider.create(spec, labels)
+        created_refs.append(sandbox_ref)
+        sandbox = provider.attach(sandbox_ref)
+        session.sandbox_ref = sandbox_ref
+        session.provider = provider.NAME
+        session.image = spec.image
+        session.started_at = timezone.now()
+        return sandbox
+
+    @staticmethod
+    def _can_reuse(provider: BaseSandboxProvider, session: SandboxSession) -> bool:
+        too_old = session.started_at and session.started_at < timezone.now() - settings.SANDBOX_MAX_LIFETIME
+        return bool(
+            session.sandbox_ref
+            and session.provider == provider.NAME
+            and not too_old
+            and provider.is_alive(session.sandbox_ref)
+        )
+
+    def _destroy(self, session: SandboxSession) -> None:
+        if session.sandbox_ref:
+            if provider := self._installed_provider(session.provider):
+                provider.destroy(session.sandbox_ref)
+            else:
+                logger.warning(
+                    "Sandbox provider %s isn't installed; forgetting sandbox %s", session.provider, session.sandbox_ref
+                )
+        session.sandbox_ref = ""
+        session.save()
+
+    def _destroy_quietly(self, session: SandboxSession) -> bool:
+        try:
+            self._destroy(session)
+        except Exception:
+            logger.exception("Could not destroy sandbox %s of %s", session.sandbox_ref, session.scope)
+            return False
+        return True
+
+    @staticmethod
+    def _destroy_ref_quietly(provider: BaseSandboxProvider, sandbox_ref: str, scope: str) -> None:
+        try:
+            provider.destroy(sandbox_ref)
+        except Exception:
+            logger.exception("Could not destroy sandbox %s of %s", sandbox_ref, scope)
+
+    def _installed_provider(self, name: str) -> BaseSandboxProvider | None:
+        if name not in self._providers:
+            try:
+                self._provider_registry.provider_class_by_name(name)
+            except KeyError:
+                return None
+            self._providers[name] = self._provider_registry.provider_instance_by_name(name)
+        return self._providers[name]
+
+    @staticmethod
+    def _raise_as_sandbox_error(error: BaseException) -> None:
+        if isinstance(error, SandboxError | SoftTimeLimitExceeded) or not isinstance(error, Exception):
+            raise error
+        raise SandboxUnavailable(str(error)) from error
+
+    @staticmethod
+    def _expired_sessions(sessions: QuerySet[SandboxSession]) -> QuerySet[SandboxSession]:
+        now = timezone.now()
+        return sessions.exclude(sandbox_ref="").filter(
+            Q(last_used_at__lt=now - settings.SANDBOX_IDLE_TIMEOUT)
+            | Q(started_at__lt=now - settings.SANDBOX_MAX_LIFETIME - settings.SANDBOX_IDLE_TIMEOUT)
+        )

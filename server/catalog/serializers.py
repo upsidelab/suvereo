@@ -8,6 +8,7 @@ from account.authorization import dataset_permission_codes
 from agent.core.registries.embeddings.embedding_provider_registry import EmbeddingProviderRegistry
 from agent.core.registries.sandboxes import SandboxProviderRegistry
 from catalog.models import DataSet, Integration
+from pecl import settings
 
 DATASET_FIELDS = [
     "id",
@@ -21,6 +22,10 @@ DATASET_FIELDS = [
     "embedding_chunk_overlap",
     "sandbox_provider",
     "sandbox_persist_workspace",
+    "sandbox_max_memory_mb",
+    "sandbox_max_cpus",
+    "sandbox_max_workspace_mb",
+    "sandbox_max_command_timeout_seconds",
 ]
 
 
@@ -41,6 +46,25 @@ class DataSetSerializer(serializers.ModelSerializer):
     def validate_sandbox_provider(self, value: str) -> str:
         if value and value not in SandboxProviderRegistry().provider_names():
             raise serializers.ValidationError(f"Unknown sandbox provider '{value}'.")
+        return value
+
+    def validate_sandbox_max_memory_mb(self, value: int | None) -> int | None:
+        return self._validate_sandbox_limit("memory_mb", value)
+
+    def validate_sandbox_max_cpus(self, value: float | None) -> float | None:
+        return self._validate_sandbox_limit("cpus", value)
+
+    def validate_sandbox_max_workspace_mb(self, value: int | None) -> int | None:
+        return self._validate_sandbox_limit("workspace_mb", value)
+
+    def validate_sandbox_max_command_timeout_seconds(self, value: int | None) -> int | None:
+        return self._validate_sandbox_limit("command_timeout_seconds", value)
+
+    @staticmethod
+    def _validate_sandbox_limit(name: str, value: float | None) -> float | None:
+        ceiling = settings.SANDBOX_MAX_LIMITS[name]
+        if value is not None and not 0 < value <= ceiling:
+            raise serializers.ValidationError(f"Must be greater than 0 and at most {ceiling}.")
         return value
 
 

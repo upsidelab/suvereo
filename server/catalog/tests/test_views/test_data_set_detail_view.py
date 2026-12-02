@@ -148,6 +148,21 @@ class TestDataSetDetailViewPatch:
         data_set.refresh_from_db()
         assert data_set.sandbox_provider == ""
 
+    def test_sandbox_limits_can_be_set_within_the_instance_maximums(self, admin_api_client, data_set):
+        response = admin_api_client.patch(
+            _url(data_set), {"sandbox_max_memory_mb": 512, "sandbox_max_cpus": 0.5}, format="json"
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        data_set.refresh_from_db()
+        assert (data_set.sandbox_max_memory_mb, data_set.sandbox_max_cpus) == (512, 0.5)
+
+    def test_sandbox_limits_above_the_instance_maximums_are_rejected(self, admin_api_client, data_set):
+        response = admin_api_client.patch(_url(data_set), {"sandbox_max_memory_mb": 10**9}, format="json")
+
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert "sandbox_max_memory_mb" in response.data
+
 
 class TestDataSetDetailViewDelete:
     def test_outsider_cannot_delete_dataset(self, api_client, data_set):
