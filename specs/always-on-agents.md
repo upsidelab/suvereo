@@ -71,9 +71,9 @@ Each instance has one conversation for its whole lifetime, and compaction keeps 
 
 ### Inbox
 
-- **Event fields:** source, type, payload, priority, status, attempts, idempotency key and origin.
+- **Event fields:** type, payload, priority, status and attempts; hardening (step 8) adds source, idempotency key and origin.
 - **Ordering:** by priority, then FIFO. Producers set the priority, with a default per event type. A running turn is not interrupted; a higher-priority event is taken next.
-- **Waking:** a Celery task holds a per-instance lock, takes the next pending event, runs one turn for it, and repeats until the inbox is empty. One event per turn.
+- **Waking:** the inbox owns the mechanism: pushing an event schedules a Celery task, which holds a per-instance lock and drains the inbox, claiming the next event atomically, running one turn for it and repeating until empty. After releasing the lock it re-checks for pending events. One event per turn.
 - **Delivery:** configured per event type as *at-most-once*, or *at-least-once* with N retries and then a dead letter. 
 
 ### Event types
@@ -196,7 +196,7 @@ Delivered in vertical slices, grouped into phases. Each phase ends with a checkp
 ### Phase 4: Long-running readiness
 
 7. **Compaction:** token-pressure trigger, noise dropping, between-turn scheduling.
-8. **Hardening:** delivery modes and dead letters, idempotency, priority ordering, origin tagging.
+8. **Hardening:** delivery modes and dead letters, event source, idempotency (key), origin tagging.
 
 *Checkpoint:* an instance survives days of mixed timer and webhook traffic, including failures and self-trigger loops.
 
