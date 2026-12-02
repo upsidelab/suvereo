@@ -3,6 +3,7 @@ from abc import ABC, abstractmethod
 from langchain_core.chat_history import BaseChatMessageHistory
 from suvereo_common.agentic_execution import ToolScratchpad
 from suvereo_common.memory import BaseMemoryCompactor
+from suvereo_common.sandbox import BaseSandbox, SandboxDisabled
 from suvereo_common.structures import RepositoriesInstances
 
 
@@ -26,3 +27,8 @@ class BaseInjector(ABC):
     @abstractmethod
     def tool_scratchpad(self) -> ToolScratchpad:
         """The scratchpad tools share during an agentic execution."""
+
+    @property
+    def sandbox(self) -> BaseSandbox:
+        """The conversation's sandbox, started on first use; raises SandboxDisabled when the data set has none."""
+        raise SandboxDisabled()
