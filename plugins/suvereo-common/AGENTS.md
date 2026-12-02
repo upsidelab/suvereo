@@ -13,6 +13,7 @@ Public interfaces here carry docstrings (purpose, parameters, return values). Py
 - `retrievers/`, `indexing/` — retrieval and vector-store contracts, indexing pipeline contracts
 - `integrations/`, `oauth/` — integration plugin bases and OAuth helpers
 - `agentic_execution/` — contracts for agentic executions (input, result, status, memory)
+- `always_on_agent/` — the always-on definition contract (`BaseAlwaysOnAgentDefinition`)
 - `llm/`, `memory/`, `services/`, `callbacks/`, `config/`, `structures/` — LLM, memory and service contracts, Pydantic config models, content structures
 
 ## Tests
