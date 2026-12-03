@@ -20,6 +20,7 @@ from account.authorization import (
 )
 from agent.core.registries.embeddings import EmbeddingProviderRegistry
 from agent.core.registries.language_models import LanguageModelRegistry
+from agent.core.registries.sandboxes import SandboxProviderRegistry
 from agent.services import AgentPreconfigurationService
 from catalog.models import DataSet
 from catalog.serializers import DataSetCreateSerializer, DataSetSerializer
@@ -135,6 +136,11 @@ class ConfigView(GenericAPIView):
                             items=openapi.Schema(type=openapi.TYPE_STRING),
                             description="List of available embedding providers",
                         ),
+                        "sandbox_providers": openapi.Schema(
+                            type=openapi.TYPE_ARRAY,
+                            items=openapi.Schema(type=openapi.TYPE_STRING),
+                            description="List of available sandbox providers",
+                        ),
                     },
                 ),
             )
@@ -149,6 +155,7 @@ class ConfigView(GenericAPIView):
             "embedding_providers": [
                 cls.NAME for cls in EmbeddingProviderRegistry().get_provider_classes()
             ],
+            "sandbox_providers": SandboxProviderRegistry().provider_names(),
         }
 
         return Response(response_body)

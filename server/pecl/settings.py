@@ -254,6 +254,8 @@ CATALOG_EMBEDDING_PROVIDERS = [
     "suvereo_model_openai.OpenAIEmbeddingProvider",
 ]
 
+SANDBOX_PROVIDERS: list[str] = []
+
 # Configuration of installed plugins
 INSTALLED_DOMAIN_DEFINITIONS: list[str] = []
 CATALOG_INTEGRATION_PLUGINS: list[str] = []
