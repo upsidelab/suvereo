@@ -21,6 +21,7 @@ from suvereo_common.injectors import BaseInjector
 from suvereo_common.integrations import BaseToolProvidingIntegration
 from suvereo_common.memory import BaseMemoryCompactor
 from suvereo_common.registry import BaseDBModelsRegistry, BaseEmbeddingProviderRegistry, BaseLanguageModelRegistry
+from suvereo_common.sandbox import ScopedSandbox, conversation_scope
 from suvereo_common.structures import RepositoriesInstances
 from suvereo_common.tools import BaseAgentTool, BaseFileTool, BaseFunctionTool, BaseLLMTool
 from suvereo_common.utils import deep_merge, run_off_event_loop
@@ -67,6 +68,7 @@ class AgentBuilder(BaseAgentBuilder[ConfigT]):
         self._llm = self._build_llm(self._config.llm)
         self._default_llm = self._build_default_llm()
         self._injector = self._build_injector()
+        self._inject_sandbox(self._injector)
         tools = self._build_tools(default_llm=self._default_llm, injector=self._injector)
         agent_callback_handler = self._build_agent_callback_handler()
         agent_instance = self._build_agent(tools, self._llm, agent_callback_handler)
@@ -278,6 +280,12 @@ class AgentBuilder(BaseAgentBuilder[ConfigT]):
             memory_compactor=memory_compactor,
             tool_scratchpad=self._tool_scratchpad,
         )
+
+    def _inject_sandbox(self, injector: BaseInjector) -> None:
+        if self._config.sandbox_service:
+            injector.sandbox = ScopedSandbox(
+                self._config.sandbox_service(), self._data_set_id, conversation_scope(self.conversation_id)
+            )
 
     def _build_agent_callback_handler(self) -> BaseCallbackHandler | None:
         if not self._config.agent_callback_handler:

@@ -13,7 +13,7 @@ Public interfaces here carry docstrings (purpose, parameters, return values). Py
 - `retrievers/`, `indexing/` — retrieval and vector-store contracts, indexing pipeline contracts
 - `integrations/`, `oauth/` — integration plugin bases and OAuth helpers
 - `agentic_execution/` — contracts for agentic executions (input, result, status, memory)
-- `sandbox/` — sandbox contracts: `BaseSandbox`, `BaseSandboxProvider`, `BaseSandboxService`, specs and the provider registry base
+- `sandbox/` — sandbox contracts: `BaseSandbox`, `BaseSandboxProvider`, `BaseSandboxService`, specs, scopes, the provider registry base and `ScopedSandbox` behind `injector.sandbox`
 - `llm/`, `memory/`, `services/`, `callbacks/`, `config/`, `structures/` — LLM, memory and service contracts, Pydantic config models, content structures
 
 ## Tests
