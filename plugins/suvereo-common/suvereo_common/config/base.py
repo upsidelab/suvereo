@@ -23,6 +23,7 @@ from suvereo_common.repositories.base import (
     BaseUserRepository,
 )
 from suvereo_common.retrievers import BaseSimilaritySearcher
+from suvereo_common.sandbox import BaseSandboxService
 from suvereo_common.tools import BaseAgentTool, BaseFileTool, BaseFunctionTool, BaseLLMTool
 
 InjectorT = TypeVar("InjectorT", bound=BaseInjector)
@@ -148,6 +149,7 @@ class AgentConfig(ArbitraryTypeBaseModel, Generic[InjectorT]):
     memory_compactor_enabled: bool = False
     similarity_searcher: type[BaseSimilaritySearcher] | None = None
     integration_plugin_resolver: type[BaseIntegrationPluginResolver] | None = None
+    sandbox_service: type[BaseSandboxService] | None = None
     runtime_arguments_patch: dict[str, Any] | None = None
 
 

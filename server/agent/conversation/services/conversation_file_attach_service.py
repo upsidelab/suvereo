@@ -1,6 +1,7 @@
 import os
 
 from django.core.files.base import ContentFile
+from suvereo_common.services.file import NotSupportedFileTypeException
 
 from agent.conversation.services.conversation_file_message_service import ConversationFileMessageService
 from agent.conversation.services.file_parsing_service import FileParsingService
@@ -45,8 +46,15 @@ class ConversationFileAttachService:
             file=django_file,
             file_category=file_category,
             content_type=content_type,
-            llm_content=FileParsingService(django_file, content_type).process() or "",
+            llm_content=self._parse(django_file, content_type),
             is_hidden=False,
         )
         ConversationFileMessageService.create_for_file(conversation_file)
         return conversation_file
+
+    @staticmethod
+    def _parse(file: ContentFile, content_type: str) -> str:
+        try:
+            return FileParsingService(file, content_type).process() or ""
+        except NotSupportedFileTypeException:
+            return ""
