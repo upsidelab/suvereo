@@ -1,5 +1,7 @@
 from typing import TYPE_CHECKING, ClassVar
 
+from suvereo_common.always_on_agent.event_types.base import BaseAlwaysOnEventType
+
 if TYPE_CHECKING:
     from suvereo_common.config import ToolConfig
 
@@ -21,13 +23,18 @@ class BaseAlwaysOnAgentDefinition:
             ALWAYS_ON_AGENT_KEY = "my-always-on"
             AGENT_KEY = "my-agent-plugin-key"
             NAME = "My always-on agent"
-            ACCEPTED_EVENT_TYPES = ["order.created"]
+            ACCEPTED_EVENT_TYPES = [OrderCreated, UserMessageEventType]
     """
 
     ALWAYS_ON_AGENT_KEY: ClassVar[str]
     AGENT_KEY: ClassVar[str]
     NAME: ClassVar[str]
     DESCRIPTION: ClassVar[str | None] = None
-    ACCEPTED_EVENT_TYPES: ClassVar[list[str]] = []
+    ACCEPTED_EVENT_TYPES: ClassVar[list[type[BaseAlwaysOnEventType]]] = []
     SYSTEM_PROMPT: ClassVar[str | None] = None
     TOOLS: ClassVar[list["ToolConfig"] | None] = None
+
+    @classmethod
+    def get_event_type(cls, event_type: str) -> type[BaseAlwaysOnEventType] | None:
+        """The accepted event type with this ``TYPE``, or ``None`` when the definition does not accept it."""
+        return next((accepted for accepted in cls.ACCEPTED_EVENT_TYPES if event_type == accepted.TYPE), None)
