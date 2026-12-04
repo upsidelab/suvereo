@@ -117,6 +117,15 @@ Timers are DB rows owned by an instance. A fired timer becomes an inbox event. F
 ### Failed turns
 
 A failed turn stays in history in full: its tool calls, results and the error. A retry is a new turn appended after it, so the agent sees the earlier attempt.
+
+### Recovery
+
+A turn can be abandoned: the worker is killed (hard time limit, out of memory, deploy), the broker loses a task, or something fails between claiming an event and finishing it. The event then stays `processing` and the instance is not woken for the events behind it. A periodic Celery beat task recovers both:
+- **Stuck events:** an event in `processing` for longer than the hard time limit plus a margin, with no lock held, is marked `failed`, or re-queued according to its delivery mode. Its age is read from the event's `updated_at`, set when it is claimed.
+- **Stalled inboxes:** a running instance with pending events and no lock is woken.
+
+The time limit and the lock's ownership token keep a live turn from being overlapped; recovery handles the turns that never finish.
+
 ### Turn modes
 
 The event type decides how the turn runs. The runner picks the mode per event and drives the agent accordingly; the agent class has no mode-specific contract. Both use the same inbox, lock and turn pipeline, run on the instance's conversation and keep the agent's tools.
@@ -196,9 +205,9 @@ Delivered in vertical slices, grouped into phases. Each phase ends with a checkp
 ### Phase 4: Long-running readiness
 
 7. **Compaction:** token-pressure trigger, noise dropping, between-turn scheduling.
-8. **Hardening:** delivery modes and dead letters, event source, idempotency (key), origin tagging.
+8. **Hardening:** recovery of abandoned turns and stalled inboxes, delivery modes and dead letters, event source, idempotency (key), origin tagging.
 
-*Checkpoint:* an instance survives days of mixed timer and webhook traffic, including failures and self-trigger loops.
+*Checkpoint:* an instance survives days of mixed timer and webhook traffic, including failures, killed workers and self-trigger loops.
 
 ### Phase 5: Release
 
