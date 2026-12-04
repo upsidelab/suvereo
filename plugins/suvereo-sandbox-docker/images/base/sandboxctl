@@ -1,2 +1,2 @@
 #!/bin/sh
-PYTHONPATH=/opt/sandboxd exec python3 -P -m sandboxd.ctl "$@"
+PYTHONPATH=/opt/sandboxd exec python3 -s -P -m sandboxd.ctl "$@"

@@ -14,4 +14,4 @@ USER sandbox
 WORKDIR /workspace
 ENV HOME=/tmp
 
-ENTRYPOINT ["tini", "--", "env", "PYTHONPATH=/opt/sandboxd", "python3", "-P", "-m", "sandboxd"]
+ENTRYPOINT ["tini", "--", "env", "PYTHONPATH=/opt/sandboxd", "python3", "-s", "-P", "-m", "sandboxd"]
