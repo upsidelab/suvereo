@@ -2,13 +2,28 @@
 
 Runs sandboxes as locked-down Docker containers.
 
+## Package (`suvereo_sandbox_docker/`)
+
+- `DockerSandboxProvider` (`NAME = "Docker"`) — creates, checks and destroys containers through the Docker API (`docker.from_env()`, so `DOCKER_HOST` and its TLS settings). Containers have no network, a read-only root, tmpfs `/workspace` and `/tmp`, no capabilities, memory (the resources config's memory plus the workspace and `/tmp`, since tmpfs counts as memory), CPU and file-size limits from the resolved resources config, and fixed limits of 128 processes and 1024 open files. `SANDBOX_DOCKER_RUNTIME=runsc` runs them under gVisor.
+- `DockerSandbox` — runs `shell`, `python` and the file calls as `sandboxctl` over a Docker exec, with input framed on stdin; `exec` runs the command directly under `timeout`, with its output cut at 1 MB. `get_file` refuses files over 100 MB.
+- `PYTHON_DATA_TEMPLATE` — the `python-data` template (`suvereo/sandbox-python`).
+
 ## Images (`images/`)
 
-- `base/` — `suvereo/sandbox-base`: bash, Python and `sandboxd`, the container's entrypoint. `sandboxd` keeps one persistent bash and one persistent Python session and listens on the Unix socket `/tmp/sandboxd.sock`. `sandboxctl shell|python --timeout N` runs stdin in a session and prints the result as JSON (`exit_code`, `stdout`, `stderr`, `timed_out`, `state_reset`). A timeout sends Ctrl-C; a call that doesn't stop within 5 s restarts the session.
+- `base/` — `suvereo/sandbox-base`: bash, Python and `sandboxd`, the container's entrypoint. `sandboxd` keeps one persistent bash and one persistent Python session and listens on the Unix socket `/tmp/sandboxd.sock`. A timeout sends Ctrl-C; a call that doesn't stop within 5 s restarts the session.
 - `python/` — `suvereo/sandbox-python`: the base plus pandas, numpy, matplotlib, openpyxl, python-docx and pypdf.
+
+`sandboxctl` is the client inside the container. Input comes on stdin as `<length>\n<bytes>`, so it needs no end-of-input:
+
+- `shell|python --timeout N` — runs the input in a session and prints the result as JSON (`exit_code`, `stdout`, `stderr`, `timed_out`, `state_reset`)
+- `put PATH`, `get PATH`, `list [PATH]` — write a file, print a file, list files with sizes and SHA-256 hashes
+- `ping` — succeeds when sandboxd answers
 
 Build: `docker build -t suvereo/sandbox-base images/base`, then `docker build -t suvereo/sandbox-python images/python`.
 
 ## Tests
 
-`sandboxd` tests: `cd server && poetry run pytest ../plugins/suvereo-sandbox-docker/images/base/tests`.
+From the server's environment, with this plugin installed (`poetry run pip install -e ../plugins/suvereo-sandbox-docker`):
+
+- `sandboxd`: `cd server && poetry run pytest ../plugins/suvereo-sandbox-docker/images/base/tests`
+- provider: `cd server && poetry run pytest ../plugins/suvereo-sandbox-docker/tests` — needs Docker; builds the images first.

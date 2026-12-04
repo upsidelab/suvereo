@@ -1,0 +1,17 @@
+[tool.poetry]
+name = "suvereo-sandbox-docker"
+version = "1.0.0"
+description = "A plugin for Suvereo that runs sandboxes as locked-down Docker containers."
+authors = ["Rafal Kosla <rafal.kosla@upsidelab.io>"]
+readme = "README.md"
+packages = [{ include = "suvereo_sandbox_docker" }]
+
+[tool.poetry.dependencies]
+python = "^3.10"
+suvereo-common = ">=1.0.0,<2"
+docker = "^7.1"
+
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
