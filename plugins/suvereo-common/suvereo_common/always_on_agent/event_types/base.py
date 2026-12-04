@@ -3,7 +3,7 @@ from typing import ClassVar, Literal
 
 from pydantic import BaseModel
 from suvereo_common.always_on_agent.event_types.turn_mode import TurnMode
-from suvereo_common.always_on_agent.validators import BaseTurnValidator
+from suvereo_common.response_validation import BaseResponseValidator
 
 EventPriority = Literal["low", "normal", "high"]
 
@@ -31,7 +31,7 @@ class BaseAlwaysOnEventType:
     DEFAULT_PRIORITY: ClassVar[EventPriority] = "normal"
     TURN_MODE: ClassVar[TurnMode] = TurnMode.SILENT
     TURN_PROMPT: ClassVar[str | None] = None
-    VALIDATORS: ClassVar[list[type[BaseTurnValidator]]] = []
+    VALIDATORS: ClassVar[list[type[BaseResponseValidator[dict]]]] = []
 
     @classmethod
     def render(cls, payload: dict) -> str:

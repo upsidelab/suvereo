@@ -6,9 +6,9 @@ from typing import TYPE_CHECKING, ClassVar, Protocol
 
 from suvereo_common.agentic_execution.errors import ExecutionFailureCode
 from suvereo_common.agentic_execution.input import ExecutionInputType
-from suvereo_common.agentic_execution.memory import ToolScratchpad
 from suvereo_common.agentic_execution.result import ExecutionResult
-from suvereo_common.agentic_execution.validators import BaseExecutionValidator, IsValidJsonValidator, ValidatorResponse
+from suvereo_common.agentic_execution.validators import BaseExecutionValidator, IsValidJsonValidator
+from suvereo_common.response_validation import ToolScratchpad, ValidatorResponse, find_first_failure
 
 if TYPE_CHECKING:
     from suvereo_common.config import ToolConfig
@@ -118,10 +118,8 @@ class BaseAgenticExecutionDefinition(ABC):
         response = self.execute(input_data, conversation)
 
         for attempt in range(self.MAX_RETRIES + 1):
-            validator_response = self._first_failed_validator_response(
-                response=response,
-                execution_input=input_data,
-                tool_scratchpad=conversation.tool_scratchpad
+            validator_response = find_first_failure(
+                self.VALIDATORS, response, input_data, conversation.tool_scratchpad
             )
             if attempt_observer is not None:
                 self._notify_observer(attempt_observer, attempt + 1, response, validator_response)
@@ -180,17 +178,6 @@ class BaseAgenticExecutionDefinition(ABC):
             observer(number, response, validator_response)
         except Exception:
             logger.exception("Attempt observer failed on attempt %s; the execution continues.", number)
-
-    def _first_failed_validator_response(
-        self, response: str, execution_input: ExecutionInputType, tool_scratchpad: ToolScratchpad
-    ) -> ValidatorResponse | None:
-        """Run all validators and return the first failing response, or ``None`` if all pass."""
-
-        for validator_cls in self.VALIDATORS:
-            result = validator_cls().validate(response, execution_input, tool_scratchpad)
-            if not result.validation_successful:
-                return result
-        return None
 
     def _build_output(self, response: str) -> dict:
         try:

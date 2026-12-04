@@ -1,13 +1,13 @@
-from suvereo_common.agentic_execution.memory import ToolScratchpad
-from suvereo_common.agentic_execution.validators import (
+from suvereo_common.response_validation import (
+    BaseResponseValidator,
+    ToolScratchpad,
     ValidatorFailureResponse,
     ValidatorResponse,
     ValidatorSuccessResponse,
 )
-from suvereo_common.always_on_agent.validators.base import BaseTurnValidator
 
 
-class ToolCalledValidator(BaseTurnValidator):
+class ToolCalledValidator(BaseResponseValidator[dict]):
     """Requires a tool to have recorded a result on the scratchpad during the turn.
 
     Subclass with ``TOOL_NAME`` set, e.g. to require a silent turn to call its outbound tool.
@@ -15,7 +15,7 @@ class ToolCalledValidator(BaseTurnValidator):
 
     TOOL_NAME: str
 
-    def validate(self, reply: str, tool_scratchpad: ToolScratchpad) -> ValidatorResponse:
+    def validate(self, response: str, context: dict, tool_scratchpad: ToolScratchpad) -> ValidatorResponse:
         """Fail when the tool recorded nothing."""
         if tool_scratchpad.read(self.TOOL_NAME) is not None:
             return ValidatorSuccessResponse()

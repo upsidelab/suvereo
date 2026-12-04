@@ -1,5 +1,4 @@
-
-from suvereo_common.agentic_execution.validators.response import ValidatorResponse
+from suvereo_common.response_validation.validator_response import ValidatorResponse
 
 
 class ValidatorFailureResponse(ValidatorResponse):
