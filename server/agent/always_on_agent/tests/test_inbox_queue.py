@@ -15,11 +15,17 @@ def instance(conversation):
     return baker.make(AlwaysOnAgentInstance, conversation=conversation, status=AlwaysOnAgentInstance.Status.RUNNING)
 
 
-@pytest.fixture
+@pytest.fixture(autouse=True)
 def woken(monkeypatch):
     calls = []
     monkeypatch.setattr(process_inbox_queue_task, "delay", calls.append)
     return calls
+
+
+def process_all(instance, run_turn):
+    queue = InboxQueue(instance)
+    for _ in range(20):
+        queue.process_next(run_turn)
 
 
 def add_event(instance, priority=NORMAL, **payload):
@@ -65,13 +71,13 @@ class TestPush:
 
 
 @pytest.mark.django_db
-class TestDrain:
+class TestProcessNext:
     def test_processes_by_priority_then_fifo(self, instance):
         add_event(instance, NORMAL, n=1)
         add_event(instance, HIGH, n=2)
         add_event(instance, NORMAL, n=3)
         turns = RecordingTurns()
-        InboxQueue(instance).drain(turns)
+        process_all(instance, turns)
         assert [event.payload["n"] for event in turns.events] == [2, 1, 3]
 
     def test_event_is_claimed_before_its_turn_and_done_after(self, instance):
@@ -83,7 +89,7 @@ class TestDrain:
             seen["status"], seen["attempts"] = claimed.status, claimed.attempts
             return finished_turn(claimed)
 
-        InboxQueue(instance).drain(run_turn)
+        InboxQueue(instance).process_next(run_turn)
         event.refresh_from_db()
         assert seen == {"status": AlwaysOnAgentEvent.Status.PROCESSING, "attempts": 1}
         assert (event.status, event.attempts) == (AlwaysOnAgentEvent.Status.DONE, 1)
@@ -92,7 +98,7 @@ class TestDrain:
         failing = add_event(instance, boom=True)
         following = add_event(instance, n=2)
         turns = RecordingTurns(failing_payload_keys=["boom"])
-        InboxQueue(instance).drain(turns)
+        process_all(instance, turns)
         failing.refresh_from_db()
         following.refresh_from_db()
         assert failing.status == AlwaysOnAgentEvent.Status.FAILED
@@ -108,7 +114,7 @@ class TestDrain:
             event = add_event(instance)
             AlwaysOnAgentEvent.objects.filter(pk=event.pk).update(status=status)
         turns = RecordingTurns()
-        InboxQueue(instance).drain(turns)
+        InboxQueue(instance).process_next(turns)
         assert turns.events == []
 
     def test_only_the_instances_own_events_are_processed(self, instance, conversation, user, data_set):
@@ -120,7 +126,7 @@ class TestDrain:
         add_event(other, n=99)
         add_event(instance, n=1)
         turns = RecordingTurns()
-        InboxQueue(instance).drain(turns)
+        InboxQueue(instance).process_next(turns)
         assert [event.payload["n"] for event in turns.events] == [1]
 
     @pytest.mark.parametrize("status", [AlwaysOnAgentInstance.Status.PAUSED, AlwaysOnAgentInstance.Status.STOPPED])
@@ -129,12 +135,12 @@ class TestDrain:
         instance.save()
         add_event(instance)
         turns = RecordingTurns()
-        InboxQueue(instance).drain(turns)
+        InboxQueue(instance).process_next(turns)
         assert turns.events == []
         assert AlwaysOnAgentEvent.objects.get().status == AlwaysOnAgentEvent.Status.PENDING
         assert woken == []
 
-    def test_instance_paused_during_a_turn_stops_the_loop(self, instance):
+    def test_instance_paused_during_a_turn_is_not_woken_again(self, instance, woken):
         add_event(instance, n=1)
         add_event(instance, n=2)
 
@@ -142,21 +148,30 @@ class TestDrain:
             AlwaysOnAgentInstance.objects.filter(pk=instance.pk).update(status=AlwaysOnAgentInstance.Status.PAUSED)
             return finished_turn(event)
 
-        InboxQueue(instance).drain(pause_during_turn)
+        InboxQueue(instance).process_next(pause_during_turn)
         assert AlwaysOnAgentEvent.objects.filter(status=AlwaysOnAgentEvent.Status.PENDING).count() == 1
+        assert woken == []
+
+    def test_runs_one_event_and_wakes_again_while_more_are_pending(self, instance, woken):
+        add_event(instance, n=1)
+        add_event(instance, n=2)
+        turns = RecordingTurns()
+        InboxQueue(instance).process_next(turns)
+        assert [event.payload["n"] for event in turns.events] == [1]
+        assert woken == [instance.pk]
 
     def test_does_nothing_while_another_worker_holds_the_lock(self, instance):
         add_event(instance)
         held = InstanceTurnLock(instance.pk)
         assert held.acquire()
         turns = RecordingTurns()
-        InboxQueue(instance).drain(turns)
+        InboxQueue(instance).process_next(turns)
         assert turns.events == []
         assert not InstanceTurnLock(instance.pk).acquire()
 
     def test_releases_the_lock_when_it_is_done(self, instance):
         add_event(instance)
-        InboxQueue(instance).drain(RecordingTurns())
+        InboxQueue(instance).process_next(RecordingTurns())
         assert InstanceTurnLock(instance.pk).acquire()
 
     def test_releases_the_lock_when_the_runner_raises(self, instance):
@@ -166,7 +181,7 @@ class TestDrain:
             raise RuntimeError("worker bug")
 
         with pytest.raises(RuntimeError):
-            InboxQueue(instance).drain(broken_runner)
+            InboxQueue(instance).process_next(broken_runner)
         assert InstanceTurnLock(instance.pk).acquire()
 
     def test_event_pushed_just_before_the_lock_is_released_wakes_the_instance_again(self, instance, woken, monkeypatch):
@@ -177,12 +192,12 @@ class TestDrain:
             release(lock)
 
         monkeypatch.setattr(InstanceTurnLock, "release", release_after_late_event)
-        InboxQueue(instance).drain(RecordingTurns())
+        InboxQueue(instance).process_next(RecordingTurns())
         assert woken == [instance.pk]
 
     def test_does_not_wake_again_when_nothing_is_pending(self, instance, woken):
         add_event(instance)
-        InboxQueue(instance).drain(RecordingTurns())
+        InboxQueue(instance).process_next(RecordingTurns())
         assert woken == []
 
 

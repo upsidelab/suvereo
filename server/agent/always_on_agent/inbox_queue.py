@@ -21,17 +21,16 @@ class InboxQueue:
         transaction.on_commit(self._wake)
         return event
 
-    def drain(self, run_turn: Callable[[AlwaysOnAgentEvent], AlwaysOnAgentTurn]) -> None:
+    def process_next(self, run_turn: Callable[[AlwaysOnAgentEvent], AlwaysOnAgentTurn]) -> None:
         lock = InstanceTurnLock(self._instance.pk)
         if not lock.acquire():
             return
         try:
-            while self._is_running() and (event := self._claim_next()) is not None:
-                lock.renew()
+            if self._is_running() and (event := self._claim_next()) is not None:
                 self._finish(event, run_turn(event))
         finally:
             lock.release()
-        # An event pushed while the lock was held is not seen by the loop above.
+        # More events may be waiting, or one may have been pushed while the lock was held.
         if self._is_running() and self._has_pending():
             self._wake()
 

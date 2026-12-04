@@ -73,7 +73,7 @@ Each instance has one conversation for its whole lifetime, and compaction keeps 
 
 - **Event fields:** type, payload, priority, status and attempts; hardening (step 8) adds source, idempotency key and origin.
 - **Ordering:** by priority, then FIFO. Producers set the priority, with a default per event type. A running turn is not interrupted; a higher-priority event is taken next.
-- **Waking:** the inbox owns the mechanism: pushing an event schedules a Celery task, which holds a per-instance lock and drains the inbox, claiming the next event atomically, running one turn for it and repeating until empty. After releasing the lock it re-checks for pending events. One event per turn.
+- **Waking:** the inbox owns the mechanism: pushing an event schedules a Celery task. The task takes a per-instance lock, claims the next event atomically and runs one turn for it, so one event is one task. After releasing the lock it wakes the instance again if events are pending. The task has a time limit, which is the maximum duration of a turn (a setting); the lock outlives it, so turns never overlap. A turn that exceeds the limit fails like any other.
 - **Delivery:** configured per event type as *at-most-once*, or *at-least-once* with N retries and then a dead letter. 
 
 ### Event types
