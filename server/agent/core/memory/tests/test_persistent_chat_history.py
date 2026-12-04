@@ -406,3 +406,22 @@ class TestPersistentChatHistoryFinalAnswer:
             ("Hi", False),
             (EMPTY_ANSWER, False),
         ]
+
+    def test_failure_midway_stores_nothing(self, conversation, monkeypatch):
+        history = PersistentChatHistory(
+            conversation_repo=DjangoConversationRepository(Conversation),
+            conversation_id=conversation.id,
+        )
+        original_store = history._store
+        calls = []
+
+        def failing_second_store(message, answer_failed):
+            calls.append(message)
+            if len(calls) == 2:
+                raise RuntimeError("interrupted")
+            original_store(message, answer_failed)
+
+        monkeypatch.setattr(history, "_store", failing_second_store)
+        with pytest.raises(RuntimeError):
+            history.add_messages([HumanMessage(content="first"), AIMessage(content="second")])
+        assert conversation.messages.count() == 0

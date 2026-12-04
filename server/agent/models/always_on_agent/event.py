@@ -1,0 +1,29 @@
+from django.db import models
+
+from agent.models.always_on_agent.instance import AlwaysOnAgentInstance
+
+
+class AlwaysOnAgentEvent(models.Model):
+    class Priority(models.IntegerChoices):
+        LOW = 0, "Low"
+        NORMAL = 1, "Normal"
+        HIGH = 2, "High"
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending"
+        PROCESSING = "processing", "Processing"
+        DONE = "done", "Done"
+        FAILED = "failed", "Failed"
+
+    instance = models.ForeignKey(AlwaysOnAgentInstance, on_delete=models.CASCADE, related_name="events")
+    type = models.CharField(max_length=255)
+    payload = models.JSONField(default=dict)
+    priority = models.IntegerField(choices=Priority.choices, default=Priority.NORMAL)
+    status = models.CharField(max_length=16, choices=Status.choices, default=Status.PENDING)
+    attempts = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["instance", "status", "-priority", "id"])]
+        db_table_comment = "An entry in the inbox of an always-on instance. Each event is handled by one turn."

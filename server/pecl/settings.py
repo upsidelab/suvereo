@@ -272,6 +272,9 @@ AVAILABLE_AGENTS: list[str] = []
 
 AVAILABLE_AGENTIC_EXECUTION_DEFINITIONS: list[str] = []
 
+AVAILABLE_ALWAYS_ON_AGENT_DEFINITIONS: list[str] = []
+ALWAYS_ON_AGENT_TURN_TIME_LIMIT_SECONDS: int = 300
+
 FILE_PARSER_CLASSES: dict[tuple[str] : str] = {
     (".txt",): "agent.file_parsers.text.PlainTextFileParser",
     (".pdf",): "agent.file_parsers.pdf.PDFFileParser",
