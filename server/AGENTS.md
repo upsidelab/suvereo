@@ -27,7 +27,7 @@ In practice:
 ## Apps
 
 - `account` — users, groups, roles, service accounts, JWT auth (access + refresh tokens), `account/authorization/` (permission codes and rules)
-- `agent` — agents, conversations (`agent/conversation/`, `ConversationManager`), agentic execution (`agent/agentic_execution/`), task status (`agent/task_status/`), agent building and plugin registries (`agent/core/`), memory strategies (`agent/core/memory/`), file parsers
+- `agent` — agents, conversations (`agent/conversation/`, `ConversationManager`), agentic execution (`agent/agentic_execution/`), sandbox sessions and their sweeper (`agent/sandbox/`), task status (`agent/task_status/`), agent building and plugin registries (`agent/core/`), memory strategies (`agent/core/memory/`), file parsers
 - `catalog` — data sets, integrations and their OAuth flow (`catalog/integrations/`), integration sync task status (`catalog/task_status/`), entities, indexing pipeline, retrieval; embeddings are stored with pgvector
 - `pecl` — project settings, URL routing, Celery app
 - `utils` — shared helpers (base registry, function helpers, serializers, `utils/views/task_status.py` base task status view)
@@ -36,7 +36,7 @@ Apps expose their API under `/api/` and are mounted at the root in `pecl/urls.py
 
 ## Settings and plugins
 
-`pecl/settings.py` holds defaults; `pecl/settings_override.py` holds the configuration of a concrete Suvereo instance. It is valid with no domain definition configured. There you choose the LLM and embedding providers, agents and agentic executions, and, if used, domain definitions with their entities and the agents, integrations and integration managers built on top of them. Dotted paths in these settings are loaded through registries: `INSTALLED_DOMAIN_DEFINITIONS` (merged into `INSTALLED_APPS`), `AVAILABLE_AGENTS`, `AVAILABLE_AGENTIC_EXECUTION_DEFINITIONS`, `CATALOG_LANGUAGE_MODEL_PROVIDERS`, `CATALOG_EMBEDDING_PROVIDERS`, `SANDBOX_PROVIDERS`, `CATALOG_INTEGRATION_PLUGINS`, `CATALOG_INTEGRATION_MANAGERS`, `CATALOG_ENTITY_PLUGINS`, `FILE_PARSER_CLASSES`.
+`pecl/settings.py` holds defaults (sandbox defaults and maximum resources in `pecl/sandbox_settings.py`); `pecl/settings_override.py` holds the configuration of a concrete Suvereo instance. It is valid with no domain definition configured. There you choose the LLM and embedding providers, agents and agentic executions, and, if used, domain definitions with their entities and the agents, integrations and integration managers built on top of them. Dotted paths in these settings are loaded through registries: `INSTALLED_DOMAIN_DEFINITIONS` (merged into `INSTALLED_APPS`), `AVAILABLE_AGENTS`, `AVAILABLE_AGENTIC_EXECUTION_DEFINITIONS`, `CATALOG_LANGUAGE_MODEL_PROVIDERS`, `CATALOG_EMBEDDING_PROVIDERS`, `SANDBOX_PROVIDERS`, `SANDBOX_TEMPLATES`, `CATALOG_INTEGRATION_PLUGINS`, `CATALOG_INTEGRATION_MANAGERS`, `CATALOG_ENTITY_PLUGINS`, `FILE_PARSER_CLASSES`.
 
 ## Code conventions
 

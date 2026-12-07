@@ -1,8 +1,8 @@
 from pydantic import BaseModel, Field
 
 
-class SandboxSpec(BaseModel):
-    """What a caller asks for; unset fields fall back to the data set defaults, and all are capped at its maximums."""
+class SandboxResourcesConfig(BaseModel):
+    """What a caller asks for; unset fields fall back to the instance defaults, and all are capped at its maximums."""
 
     template: str | None = None
     memory_mb: int | None = None
@@ -12,8 +12,8 @@ class SandboxSpec(BaseModel):
     env: dict[str, str] = Field(default_factory=dict, description="Non-secret configuration only.")
 
 
-class ResolvedSandboxSpec(BaseModel):
-    """A spec with every value filled in and checked, as handed to a provider."""
+class ResolvedSandboxResourcesConfig(BaseModel):
+    """A resources config with every value filled in and checked, as handed to a provider."""
 
     image: str
     memory_mb: int
