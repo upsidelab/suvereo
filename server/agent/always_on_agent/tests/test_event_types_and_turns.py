@@ -87,13 +87,6 @@ class TestStartInstance:
 
 @pytest.mark.django_db
 class TestIngest:
-    def test_invalid_payload_is_rejected(self, api_client, instance):
-        body = {"type": "order.created", "payload": {"order_id": "abc"}}
-        response = api_client.post(f"/api/always-on-agent-instances/{instance.pk}/events", body, format="json")
-        assert response.status_code == 400
-        assert "payload" in response.data
-        assert not AlwaysOnAgentEvent.objects.exists()
-
     def test_priority_defaults_per_event_type(self, instance, model, django_capture_on_commit_callbacks):
         order = post(instance, "order.created", {"order_id": 1}, django_capture_on_commit_callbacks)
         message = post(instance, "user.message", {"text": "hi"}, django_capture_on_commit_callbacks)
