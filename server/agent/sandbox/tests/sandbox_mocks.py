@@ -5,7 +5,7 @@ from suvereo_common.sandbox import (
     BaseSandboxProvider,
     ExecResult,
     FileInfo,
-    ResolvedSandboxSpec,
+    ResolvedSandboxResourcesConfig,
     SandboxTemplate,
 )
 
@@ -38,7 +38,7 @@ class MockSandbox(BaseSandbox):
 class MockSandboxProvider(BaseSandboxProvider):
     NAME = "Mock"
     alive: set[str] = set()
-    created: list[tuple[ResolvedSandboxSpec, dict[str, str]]] = []
+    created: list[tuple[ResolvedSandboxResourcesConfig, dict[str, str]]] = []
     destroyed: list[str] = []
     fail_with: Exception | None = None
     fail_attach_with: Exception | None = None
@@ -51,12 +51,12 @@ class MockSandboxProvider(BaseSandboxProvider):
         cls.fail_with = cls.fail_attach_with = None
         cls.fail_destroy_of = set()
 
-    def create(self, spec: ResolvedSandboxSpec, labels: dict[str, str]) -> str:
+    def create(self, resources_config: ResolvedSandboxResourcesConfig, labels: dict[str, str]) -> str:
         if self.fail_with:
             raise self.fail_with
         ref = f"sandbox-{next(self._refs)}"
         self.alive.add(ref)
-        self.created.append((spec, labels))
+        self.created.append((resources_config, labels))
         return ref
 
     def attach(self, sandbox_ref: str) -> BaseSandbox:

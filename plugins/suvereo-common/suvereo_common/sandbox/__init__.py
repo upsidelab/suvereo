@@ -1,10 +1,10 @@
 from .errors import SandboxDisabled, SandboxError, SandboxUnavailable
 from .provider import BaseSandboxProvider
 from .registry import BaseSandboxProviderRegistry
+from .resources_config import ResolvedSandboxResourcesConfig, SandboxResourcesConfig
 from .result import ExecResult, FileInfo
 from .sandbox import BaseSandbox
 from .service import BaseSandboxService
-from .spec import ResolvedSandboxSpec, SandboxSpec
 from .template import SandboxTemplate
 
 __all__ = [
@@ -14,10 +14,10 @@ __all__ = [
     "BaseSandboxService",
     "ExecResult",
     "FileInfo",
-    "ResolvedSandboxSpec",
+    "ResolvedSandboxResourcesConfig",
     "SandboxDisabled",
     "SandboxError",
-    "SandboxSpec",
+    "SandboxResourcesConfig",
     "SandboxTemplate",
     "SandboxUnavailable",
 ]
