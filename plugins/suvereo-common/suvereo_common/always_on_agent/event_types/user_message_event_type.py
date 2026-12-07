@@ -25,4 +25,4 @@ class UserMessageEventType(BaseAlwaysOnEventType):
     @classmethod
     def render(cls, payload: dict) -> str:
         """The owner's text, unchanged."""
-        return payload["text"]
+        return payload["text"].strip()

@@ -73,7 +73,7 @@ class BaseAlwaysOnAgentDefinition:
         if accepted is None:
             raise EventTypeNotAcceptedError(event_type)
         try:
-            return accepted.PAYLOAD_SCHEMA(**payload).model_dump(mode="json")
+            return accepted.PAYLOAD_SCHEMA.model_validate(payload).model_dump(mode="json")
         except ValidationError as error:
             raise InvalidEventPayloadError(error.errors(include_url=False, include_context=False)) from error
 
