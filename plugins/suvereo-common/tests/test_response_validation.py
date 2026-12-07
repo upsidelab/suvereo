@@ -1,4 +1,4 @@
-from suvereo_common.always_on_agent import NonEmptyReplyValidator, ToolCalledValidator
+from suvereo_common.always_on_agent import NonEmptyReplyValidator
 from suvereo_common.response_validation import (
     BaseResponseValidator,
     ToolScratchpad,
@@ -8,8 +8,11 @@ from suvereo_common.response_validation import (
 )
 
 
-class MarkerCalledValidator(ToolCalledValidator):
-    TOOL_NAME = "marker"
+class MarkerRecordedValidator(BaseResponseValidator[dict]):
+    def validate(self, response, context, tool_scratchpad):
+        if tool_scratchpad.read("marker") is not None:
+            return ValidatorSuccessResponse()
+        return ValidatorFailureResponse(feedback="Record the marker.")
 
 
 class ContextMentionedValidator(BaseResponseValidator[dict]):
@@ -26,11 +29,11 @@ def test_no_validators_means_no_failure():
 def test_all_passing_validators_return_none():
     scratchpad = ToolScratchpad()
     scratchpad.record("marker", True)
-    assert find_first_failure([NonEmptyReplyValidator, MarkerCalledValidator], "reply", {}, scratchpad) is None
+    assert find_first_failure([NonEmptyReplyValidator, MarkerRecordedValidator], "reply", {}, scratchpad) is None
 
 
 def test_returns_the_first_failure_and_skips_the_rest():
-    failure = find_first_failure([NonEmptyReplyValidator, MarkerCalledValidator], "  ", {}, ToolScratchpad())
+    failure = find_first_failure([NonEmptyReplyValidator, MarkerRecordedValidator], "  ", {}, ToolScratchpad())
     assert failure.feedback == NonEmptyReplyValidator.FEEDBACK_MESSAGE
 
 
@@ -40,11 +43,11 @@ def test_validators_see_the_context():
     assert failure.retry_needed
 
 
-def test_tool_called_validator_reads_the_scratchpad():
+def test_validators_read_what_tools_recorded():
     scratchpad = ToolScratchpad()
-    assert "marker" in MarkerCalledValidator().validate("", {}, scratchpad).feedback
+    assert MarkerRecordedValidator().validate("", {}, scratchpad).feedback == "Record the marker."
     scratchpad.record("marker", True)
-    assert MarkerCalledValidator().validate("", {}, scratchpad).validation_successful
+    assert MarkerRecordedValidator().validate("", {}, scratchpad).validation_successful
 
 
 def test_old_import_paths_still_work():
