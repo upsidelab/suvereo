@@ -1,8 +1,8 @@
 from abc import ABC, abstractmethod
 from typing import Any
 
+from suvereo_common.sandbox.resources_config import SandboxResourcesConfig
 from suvereo_common.sandbox.sandbox import BaseSandbox
-from suvereo_common.sandbox.spec import SandboxSpec
 
 
 class BaseSandboxService(ABC):
@@ -13,11 +13,11 @@ class BaseSandboxService(ABC):
     """
 
     @abstractmethod
-    def get(self, data_set_id: Any, scope: str, spec: SandboxSpec | None = None) -> BaseSandbox:
+    def get(self, data_set_id: Any, scope: str, resources_config: SandboxResourcesConfig | None = None) -> BaseSandbox:
         """Return the scope's sandbox, starting one if needed.
 
         Raises SandboxDisabled when the data set has no sandbox, SandboxUnavailable when one can't be started,
-        and SandboxError for an invalid spec.
+        and SandboxError for an invalid resources config.
         """
 
     @abstractmethod

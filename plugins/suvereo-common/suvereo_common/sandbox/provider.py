@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
 
+from suvereo_common.sandbox.resources_config import ResolvedSandboxResourcesConfig
 from suvereo_common.sandbox.sandbox import BaseSandbox
-from suvereo_common.sandbox.spec import ResolvedSandboxSpec
 
 
 class BaseSandboxProvider(ABC):
@@ -13,7 +13,7 @@ class BaseSandboxProvider(ABC):
     NAME: str = None
 
     @abstractmethod
-    def create(self, spec: ResolvedSandboxSpec, labels: dict[str, str]) -> str:
+    def create(self, resources_config: ResolvedSandboxResourcesConfig, labels: dict[str, str]) -> str:
         """Start a sandbox and return its reference."""
 
     @abstractmethod

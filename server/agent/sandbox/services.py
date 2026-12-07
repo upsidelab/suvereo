@@ -10,14 +10,13 @@ from suvereo_common.sandbox import (
     BaseSandboxProvider,
     BaseSandboxService,
     SandboxError,
-    SandboxSpec,
+    SandboxResourcesConfig,
     SandboxUnavailable,
 )
 
 from agent.core.registries.sandboxes import SandboxProviderRegistry
 from agent.models import SandboxSession
-from agent.sandbox.spec_resolver import SandboxSpecResolver
-from catalog.models import DataSet
+from agent.sandbox.resources_config_resolver import SandboxResourcesConfigResolver
 from pecl import settings
 
 logger = logging.getLogger(__name__)
@@ -27,13 +26,13 @@ class SandboxService(BaseSandboxService):
     def __init__(
         self,
         provider_registry: SandboxProviderRegistry | None = None,
-        spec_resolver: SandboxSpecResolver | None = None,
+        resources_config_resolver: SandboxResourcesConfigResolver | None = None,
     ):
         self._provider_registry = provider_registry or SandboxProviderRegistry()
-        self._spec_resolver = spec_resolver or SandboxSpecResolver()
+        self._resources_config_resolver = resources_config_resolver or SandboxResourcesConfigResolver()
         self._providers: dict[str, BaseSandboxProvider] = {}
 
-    def get(self, data_set_id: Any, scope: str, spec: SandboxSpec | None = None) -> BaseSandbox:
+    def get(self, data_set_id: Any, scope: str, resources_config: SandboxResourcesConfig | None = None) -> BaseSandbox:
         provider = None
         created_refs: list[str] = []
         try:
@@ -43,7 +42,7 @@ class SandboxService(BaseSandboxService):
                 session, _ = SandboxSession.objects.select_for_update().get_or_create(
                     data_set_id=data_set_id, scope=scope
                 )
-                sandbox = self._attach_or_create(provider, session, data_set, spec, created_refs)
+                sandbox = self._attach_or_create(provider, session, resources_config, created_refs)
                 session.last_used_at = timezone.now()
                 session.save()
         except BaseException as e:
@@ -80,22 +79,21 @@ class SandboxService(BaseSandboxService):
         self,
         provider: BaseSandboxProvider,
         session: SandboxSession,
-        data_set: DataSet,
-        requested: SandboxSpec | None,
+        requested: SandboxResourcesConfig | None,
         created_refs: list[str],
     ) -> BaseSandbox:
         if self._can_reuse(provider, session):
             return provider.attach(session.sandbox_ref)
         if session.sandbox_ref:
             self._destroy(session)
-        spec = self._spec_resolver.resolve(data_set, requested)
+        resources_config = self._resources_config_resolver.resolve(requested)
         labels = {"suvereo.sandbox": "1", "suvereo.data_set": str(session.data_set_id), "suvereo.scope": session.scope}
-        sandbox_ref = provider.create(spec, labels)
+        sandbox_ref = provider.create(resources_config, labels)
         created_refs.append(sandbox_ref)
         sandbox = provider.attach(sandbox_ref)
         session.sandbox_ref = sandbox_ref
         session.provider = provider.NAME
-        session.image = spec.image
+        session.image = resources_config.image
         session.started_at = timezone.now()
         return sandbox
 

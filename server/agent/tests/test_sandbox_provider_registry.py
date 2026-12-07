@@ -1,6 +1,6 @@
 import pytest
 from model_bakery import baker
-from suvereo_common.sandbox import BaseSandbox, BaseSandboxProvider, ResolvedSandboxSpec, SandboxDisabled
+from suvereo_common.sandbox import BaseSandbox, BaseSandboxProvider, ResolvedSandboxResourcesConfig, SandboxDisabled
 
 from agent.core.registries.sandboxes import SandboxProviderRegistry
 from catalog.models import DataSet
@@ -12,7 +12,7 @@ pytestmark = pytest.mark.django_db
 class MockSandboxProvider(BaseSandboxProvider):
     NAME = "Mock"
 
-    def create(self, spec: ResolvedSandboxSpec, labels: dict[str, str]) -> str:
+    def create(self, resources_config: ResolvedSandboxResourcesConfig, labels: dict[str, str]) -> str:
         return "ref"
 
     def attach(self, sandbox_ref: str) -> BaseSandbox:

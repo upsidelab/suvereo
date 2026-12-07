@@ -24,18 +24,6 @@ class DataSet(models.Model):
     sandbox_persist_workspace = models.BooleanField(
         default=False, db_comment="Keep sandbox workspace files between sandbox sessions."
     )
-    sandbox_max_memory_mb = models.PositiveIntegerField(
-        null=True, blank=True, db_comment="Sandbox memory cap; empty uses the instance maximum."
-    )
-    sandbox_max_cpus = models.FloatField(
-        null=True, blank=True, db_comment="Sandbox CPU cap; empty uses the instance maximum."
-    )
-    sandbox_max_workspace_mb = models.PositiveIntegerField(
-        null=True, blank=True, db_comment="Sandbox workspace size cap; empty uses the instance maximum."
-    )
-    sandbox_max_command_timeout_seconds = models.PositiveIntegerField(
-        null=True, blank=True, db_comment="Sandbox per-command time cap; empty uses the instance maximum."
-    )
 
     objects = DataSetManager()
     all_objects = models.Manager()

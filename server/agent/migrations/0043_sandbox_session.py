@@ -7,7 +7,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
     dependencies = [
         ("agent", "0042_always_on_agent_instance_terminated_status"),
-        ("catalog", "0022_dataset_sandbox_limits"),
+        ("catalog", "0021_dataset_sandbox"),
     ]
 
     operations = [
