@@ -3,9 +3,9 @@ from unittest.mock import MagicMock, patch
 import pytest
 from pydantic import BaseModel, ValidationError
 from suvereo_common.agentic_execution import BaseAgenticExecutionDefinition, ExecutionInputType
-from suvereo_common.config import LLMToolConfig
 from suvereo_common.tools.base import BaseLLMTool
 
+from agent.agentic_execution.config_resolver import AgenticExecutionConfigResolver
 from agent.agentic_execution.conversation import ExecutionConversation
 from agent.agentic_execution.registry import AgenticExecutionDefinitionRegistry
 from agent.agentic_execution.runner import AgenticExecutionRunner
@@ -71,38 +71,19 @@ class TestExecutionConversation:
         with patch("agent.agentic_execution.conversation.ConversationManager.get_answer") as get_answer:
             ExecutionConversation(MagicMock(), EchoExecution, overrides).ask("hello")
 
-        assert get_answer.call_args.kwargs["overrides"].system_prompt == "variant"
+        assert get_answer.call_args.kwargs["overrides"] is overrides
 
-    def test_ask_without_settings_builds_the_agent_as_configured(self):
+    def test_ask_without_overrides_passes_none(self):
         with patch("agent.agentic_execution.conversation.ConversationManager.get_answer") as get_answer:
             ExecutionConversation(MagicMock(), EchoExecution).ask("hello")
 
-        assert get_answer.call_args.kwargs["overrides"] == AgentConfigOverrides()
+        assert get_answer.call_args.kwargs["overrides"] is None
 
-    def test_ask_builds_the_agent_with_the_definitions_prompt_and_tools(self):
-        stub_tool = LLMToolConfig(tool_class=StubTool)
-
-        class PromptedExecution(EchoExecution):
-            SYSTEM_PROMPT = "execution prompt"
-            TOOLS = [stub_tool]
-
+    def test_ask_builds_the_agent_from_the_executions_config(self):
         with patch("agent.agentic_execution.conversation.ConversationManager.get_answer") as get_answer:
-            ExecutionConversation(MagicMock(), PromptedExecution).ask("hello")
+            ExecutionConversation(MagicMock(), EchoExecution).ask("hello")
 
-        overrides = get_answer.call_args.kwargs["overrides"]
-        assert overrides.system_prompt == "execution prompt"
-        assert overrides.tools == [stub_tool]
-
-    def test_given_overrides_win_over_the_definition(self):
-        class PromptedExecution(EchoExecution):
-            SYSTEM_PROMPT = "execution prompt"
-
-        with patch("agent.agentic_execution.conversation.ConversationManager.get_answer") as get_answer:
-            ExecutionConversation(
-                MagicMock(), PromptedExecution, AgentConfigOverrides(system_prompt="variant")
-            ).ask("hello")
-
-        assert get_answer.call_args.kwargs["overrides"].system_prompt == "variant"
+        assert isinstance(get_answer.call_args.kwargs["config_resolver"], AgenticExecutionConfigResolver)
 
     def test_the_attempt_observer_hears_each_attempt_and_its_errors_never_fail_the_run(self, registered):
         conversation = MagicMock()

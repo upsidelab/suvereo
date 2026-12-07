@@ -1,4 +1,4 @@
-from typing import TYPE_CHECKING, ClassVar
+from typing import ClassVar
 
 from pydantic import ValidationError
 from suvereo_common.always_on_agent.conversation import AlwaysOnConversationInterface
@@ -9,13 +9,11 @@ from suvereo_common.always_on_agent.errors import (
 )
 from suvereo_common.always_on_agent.event_types.base import BaseAlwaysOnEventType
 from suvereo_common.always_on_agent.event_types.turn_mode import TurnMode
+from suvereo_common.config.definition_config import DefinitionConfigMixin
 from suvereo_common.response_validation import find_first_failure
 
-if TYPE_CHECKING:
-    from suvereo_common.config import ToolConfig
 
-
-class BaseAlwaysOnAgentDefinition:
+class BaseAlwaysOnAgentDefinition(DefinitionConfigMixin):
     """Base class of always-on definitions.
 
     An always-on definition lets an ordinary agent run as a long-lived instance woken by events. Subclass it
@@ -23,7 +21,7 @@ class BaseAlwaysOnAgentDefinition:
     itself stays a regular agent; the definition only declares how it is run as an instance.
 
     ``SYSTEM_PROMPT`` replaces the agent's prompt and ``TOOLS`` replaces its tools for the instance's turns;
-    ``None`` keeps the agent's own. The settings of every tool an instance runs are
+    ``None`` keeps the agent's own (see ``DefinitionConfigMixin``). The settings of every tool an instance runs are
     stored on its agent, keyed by tool ``NAME``.
 
     The definition also owns what happens to an event. ``validate_event`` checks it at ingest, and
@@ -44,8 +42,6 @@ class BaseAlwaysOnAgentDefinition:
     NAME: ClassVar[str]
     DESCRIPTION: ClassVar[str | None] = None
     ACCEPTED_EVENT_TYPES: ClassVar[list[type[BaseAlwaysOnEventType]]] = []
-    SYSTEM_PROMPT: ClassVar[str | None] = None
-    TOOLS: ClassVar[list["ToolConfig"] | None] = None
     MAX_RETRIES: ClassVar[int] = 2
     RETRY_FEEDBACK: ClassVar[str] = "The previous response was invalid. Please try again."
 

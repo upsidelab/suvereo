@@ -16,6 +16,7 @@ from .base import (
     RepositoriesConfig,
     ToolConfig,
 )
+from .definition_config import DefinitionConfigMixin
 
 __all__ = [
     "AgentCallbackHandlerConfig",
@@ -23,6 +24,7 @@ __all__ = [
     "AgentConfigWithDefaults",
     "AgentToolConfig",
     "CallbackHandlerConfig",
+    "DefinitionConfigMixin",
     "EmbeddingsRegistryConfig",
     "FileToolConfig",
     "FunctionToolConfig",

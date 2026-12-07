@@ -2,16 +2,14 @@ import json
 import logging
 from abc import ABC, abstractmethod
 from collections.abc import Callable
-from typing import TYPE_CHECKING, ClassVar, Protocol
+from typing import ClassVar, Protocol
 
 from suvereo_common.agentic_execution.errors import ExecutionFailureCode
 from suvereo_common.agentic_execution.input import ExecutionInputType
 from suvereo_common.agentic_execution.result import ExecutionResult
 from suvereo_common.agentic_execution.validators import BaseExecutionValidator, IsValidJsonValidator
+from suvereo_common.config.definition_config import DefinitionConfigMixin
 from suvereo_common.response_validation import ToolScratchpad, ValidatorResponse, find_first_failure
-
-if TYPE_CHECKING:
-    from suvereo_common.config import ToolConfig
 
 logger = logging.getLogger(__name__)
 
@@ -53,15 +51,16 @@ class ExecutionConversationInterface(Protocol):
         ...
 
 
-class BaseAgenticExecutionDefinition(ABC):
+class BaseAgenticExecutionDefinition(DefinitionConfigMixin, ABC):
     """Abstract base class for all agentic execution definition types.
 
     Subclass this in an agent plugin to implement a specific autonomous task.
     Register the subclass in ``settings.AVAILABLE_AGENTIC_EXECUTION_DEFINITIONS`` so the
     server can discover it.
 
-    ``TOOLS`` replaces the agent's tools for this execution; ``None`` keeps them. The settings of every tool an
-    execution runs are stored on its agent, keyed by tool ``NAME``.
+    ``SYSTEM_PROMPT`` replaces the agent's prompt and ``TOOLS`` replaces its tools for this execution; ``None`` keeps
+    them (see ``DefinitionConfigMixin``). The settings of every tool an execution runs are stored on its agent,
+    keyed by tool ``NAME``.
 
     Minimal implementation::
 
@@ -83,8 +82,6 @@ class BaseAgenticExecutionDefinition(ABC):
     DESCRIPTION: ClassVar[str | None] = None
     INPUT_TYPE: ClassVar[type[ExecutionInputType]] = ExecutionInputType
     VALIDATORS: ClassVar[list[type[BaseExecutionValidator]]] = [IsValidJsonValidator]
-    SYSTEM_PROMPT: ClassVar[str | None] = None
-    TOOLS: ClassVar[list["ToolConfig"] | None] = None
     MAX_RETRIES: ClassVar[int] = 3
     FAILURE_CODES: ClassVar[type[ExecutionFailureCode]] = ExecutionFailureCode
     FAILURE_SUMMARY_PROMPT: ClassVar[str] = (

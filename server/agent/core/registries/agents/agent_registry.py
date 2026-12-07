@@ -7,8 +7,9 @@ from suvereo_common.agents import BaseAgent
 from suvereo_common.builder import AgentBuilder
 from utils.base_registry import BaseRegistry
 
+from agent.core.agents.agent_config_resolver import AgentConfigResolver
+from agent.core.agents.chat_config_resolver import ChatConfigResolver
 from agent.core.agents.config_overrides import AgentConfigOverrides
-from agent.core.agents.default_config import merge_config
 from agent.models import Conversation
 
 
@@ -47,10 +48,11 @@ class AgentRegistry(BaseAgentRegistry):
         conversation: Conversation,
         streaming: bool,
         tool_scratchpad: ToolScratchpad | None = None,
+        config_resolver: AgentConfigResolver | None = None,
         overrides: AgentConfigOverrides | None = None,
     ) -> BaseAgent:
         try:
-            builder = self._build_agent_builder(conversation, streaming, tool_scratchpad, overrides)
+            builder = self._build_agent_builder(conversation, streaming, tool_scratchpad, config_resolver, overrides)
             return builder.build()
         except Exception as e:
             raise AgentRegistryError(f"Failed to build agent for conversation {conversation.id}") from e
@@ -60,10 +62,11 @@ class AgentRegistry(BaseAgentRegistry):
         conversation: Conversation,
         streaming: bool,
         tool_scratchpad: ToolScratchpad | None = None,
+        config_resolver: AgentConfigResolver | None = None,
         overrides: AgentConfigOverrides | None = None,
     ) -> BaseAgent:
         try:
-            builder = self._build_agent_builder(conversation, streaming, tool_scratchpad, overrides)
+            builder = self._build_agent_builder(conversation, streaming, tool_scratchpad, config_resolver, overrides)
             return await builder.abuild()
         except Exception as e:
             raise AgentRegistryError(f"Failed to build agent for conversation {conversation.id}") from e
@@ -73,11 +76,12 @@ class AgentRegistry(BaseAgentRegistry):
         conversation: Conversation,
         streaming: bool,
         tool_scratchpad: ToolScratchpad | None,
+        config_resolver: AgentConfigResolver | None = None,
         overrides: AgentConfigOverrides | None = None,
     ) -> AgentBuilder:
         agent_class = self.get_agent_class_by_type(conversation.agent.agent_type)
         builder_cls = agent_class.BUILDER_CLASS or AgentBuilder
-        config = merge_config(partial=agent_class.get_config())
+        config = (config_resolver or ChatConfigResolver()).resolve(agent_class)
         if overrides:
             config = overrides.apply(config)
         return builder_cls(

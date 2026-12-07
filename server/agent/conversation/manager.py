@@ -5,8 +5,9 @@ from suvereo_common.agentic_execution.memory import ToolScratchpad
 from suvereo_common.integrations import BaseToolProvidingIntegration
 
 from account.models import User
+from agent.core.agents.agent_config_resolver import AgentConfigResolver
+from agent.core.agents.chat_config_resolver import ChatConfigResolver
 from agent.core.agents.config_overrides import AgentConfigOverrides
-from agent.core.agents.default_config import get_default_config
 from agent.core.registries.agents.agent_registry import AgentRegistry
 from agent.models import Conversation, Message
 from agent.models.agent import Agent
@@ -22,12 +23,14 @@ class ConversationManager:
         question_message: str,
         streaming: bool,
         tool_scratchpad: ToolScratchpad | None = None,
+        config_resolver: AgentConfigResolver | None = None,
         overrides: AgentConfigOverrides | None = None,
     ) -> str:
-        if self._should_answer_asynchronously(conversation, overrides):
+        config_resolver = config_resolver or ChatConfigResolver()
+        if self._should_answer_asynchronously(conversation, config_resolver, overrides):
             return asyncio.run(
                 self._get_answer_async(
-                    conversation, question_message, streaming, tool_scratchpad, overrides
+                    conversation, question_message, streaming, tool_scratchpad, config_resolver, overrides
                 )
             )
 
@@ -35,15 +38,20 @@ class ConversationManager:
             conversation,
             streaming,
             tool_scratchpad=tool_scratchpad,
+            config_resolver=config_resolver,
             overrides=overrides,
         )
         return agent.get_answer(question_message)
 
-
     def _should_answer_asynchronously(
-        self, conversation: Conversation, overrides: AgentConfigOverrides | None = None
+        self,
+        conversation: Conversation,
+        config_resolver: AgentConfigResolver,
+        overrides: AgentConfigOverrides | None = None,
     ) -> bool:
-        resolver_class = (overrides and overrides.integration_plugin_resolver) or get_default_config().integration_plugin_resolver
+        resolver_class = (
+            overrides and overrides.integration_plugin_resolver
+        ) or config_resolver.defaults().integration_plugin_resolver
         if resolver_class is None:
             return False
         return resolver_class().has_any_for_agent(conversation.agent_id, BaseToolProvidingIntegration)
@@ -54,12 +62,14 @@ class ConversationManager:
         question_message: str,
         streaming: bool,
         tool_scratchpad: ToolScratchpad | None,
+        config_resolver: AgentConfigResolver,
         overrides: AgentConfigOverrides | None = None,
     ) -> str:
         agent = await AgentRegistry().aget_conversation_agent(
             conversation,
             streaming,
             tool_scratchpad=tool_scratchpad,
+            config_resolver=config_resolver,
             overrides=overrides,
         )
         return await agent.aget_answer(question_message)
