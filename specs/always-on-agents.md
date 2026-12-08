@@ -60,7 +60,7 @@ Agent 1──* Instance 1──1 Conversation 1──* Message
 - **Instance:** agent, always-on definition key, owner, conversation, status (running, paused, stopped).
 - **Event:** an inbox entry with the fields listed under Inbox, plus the timer or webhook that produced it, if any.
 - **Turn:** one attempt at processing an event: status and error. Its messages link back to it, and the audit is read from them.
-- **Timer:** schedule (one-shot or recurring), next fire time, payload, priority.
+- **Timer:** schedule (one-shot or recurring), next fire time, input, priority.
 - **Webhook:** source, hashed key, encrypted secret, revoked flag.
 
 `Message` gains the `EVENT` type and an optional link to its turn. Event types are code, not rows.
@@ -71,7 +71,7 @@ Each instance has one conversation for its whole lifetime, and compaction keeps 
 
 ### Inbox
 
-- **Event fields:** type, payload, priority, status and attempts; hardening (step 8) adds source, idempotency key and origin.
+- **Event fields:** type, input, priority, status and attempts; hardening (step 8) adds source, idempotency key and origin.
 - **Ordering:** by priority, then FIFO. Producers set the priority, with a default per event type. A running turn is not interrupted; a higher-priority event is taken next.
 - **Waking:** the inbox owns the mechanism: pushing an event schedules a Celery task. The task takes a per-instance lock, claims the next event atomically and runs one turn for it, so one event is one task. After releasing the lock it wakes the instance again if events are pending. The task has a time limit, which is the maximum duration of a turn (a setting); the lock outlives it, so turns never overlap. A turn that exceeds the limit fails like any other.
 - **Delivery:** configured per event type as *at-most-once*, or *at-least-once* with N retries and then a dead letter. 
@@ -79,7 +79,7 @@ Each instance has one conversation for its whole lifetime, and compaction keeps 
 ### Event types
 
 An event type is a `BaseAlwaysOnEventType` subclass that a definition lists in `ACCEPTED_EVENT_TYPES`. It declares:
-- **Payload schema:** validated at ingest; invalid events are rejected.
+- **Input type:** validated at ingest; invalid events are rejected.
 - **Defaults:** priority and delivery mode.
 - **Turn prompt (optional):** instructions given to the LLM alongside the event.
 - **Turn mode:** `silent` or `conversational` (see Turn modes).
@@ -91,7 +91,7 @@ Core ships a base set (user message, timer, generic webhook) that a definition l
 
 An event is addressed to an instance's inbox. Only the owner grants access to it.
 
-1. **Events API** — the owner posts an event envelope (example payload):
+1. **Events API** — the owner posts an event envelope (example input):
    ```
    POST /api/always-on-agent-instances/{instance_id}/events
    Authorization: Bearer ...
@@ -100,7 +100,7 @@ An event is addressed to an instance's inbox. Only the owner grants access to it
      "type": "order.created",
      "priority": "normal",
      "idempotency_key": "shopify:order:4521:created",
-     "payload": { "order_id": 4521, "total": 1299.00, "status": "pending" }
+     "input": { "order_id": 4521, "total": 1299.00, "status": "pending" }
    }
    ```
 2. **Webhooks** — the owner creates webhooks on the instance. Each has its own URL and secret, and is revoked individually. The secret is generated on creation, or configured by the owner when the adapter needs a provider-issued one (e.g. Stripe). External systems send their raw payload there:
@@ -112,7 +112,7 @@ An event is addressed to an instance's inbox. Only the owner grants access to it
 
 ### Timers
 
-Timers are DB rows owned by an instance. A fired timer becomes an inbox event. Firing is based on Celery beat; the exact mechanism will be investigated during implementation. A timer is one-shot or recurring, and has a payload and a priority. Agent config can define timers that every new instance starts with, and instances set their own through tools (`set_timer`, `cancel_timer`).
+Timers are DB rows owned by an instance. A fired timer becomes an inbox event. Firing is based on Celery beat; the exact mechanism will be investigated during implementation. A timer is one-shot or recurring, and has an input and a priority. Agent config can define timers that every new instance starts with, and instances set their own through tools (`set_timer`, `cancel_timer`).
 
 ### Failed turns
 
@@ -185,7 +185,7 @@ Delivered in vertical slices, grouped into phases. Each phase ends with a checkp
 
 1. **Walking skeleton:** always-on definition, instance, inbox and turn runner. Events enter through the Events API only; an event type is just a string key.
 2. **Event types, turn modes and outbound tool:**
-   - **Event types:** event type classes, listed in the definition's `ACCEPTED_EVENT_TYPES`, replace the string keys: payload schema validated at ingest, default priority, turn prompt, turn mode and turn validators. Core ships `user.message`.
+   - **Event types:** event type classes, listed in the definition's `ACCEPTED_EVENT_TYPES`, replace the string keys: input type validated at ingest, default priority, turn prompt, turn mode and turn validators. Core ships `user.message`.
    - **Turn modes:** silent turns (`notify_user`) and conversational turns (`user.message`, streamed reply).
    - **Failures:** failed turns and retries.
 

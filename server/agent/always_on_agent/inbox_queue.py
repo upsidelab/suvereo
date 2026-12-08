@@ -10,11 +10,11 @@ class InboxQueue:
     def __init__(self, instance: AlwaysOnAgentInstance) -> None:
         self._instance = instance
 
-    def push(self, event_type: str, payload: dict, priority: int) -> AlwaysOnAgentEvent:
+    def push(self, event_type: str, input: dict, priority: int) -> AlwaysOnAgentEvent:
         event = AlwaysOnAgentEvent.objects.create(
             instance=self._instance,
             type=event_type,
-            payload=payload,
+            input=input,
             priority=priority,
         )
         transaction.on_commit(self._wake)

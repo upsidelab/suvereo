@@ -4,7 +4,7 @@ from suvereo_common.always_on_agent import (
     BaseAlwaysOnAgentDefinition,
     BaseAlwaysOnEventType,
     EventTypeNotAcceptedError,
-    InvalidEventPayloadError,
+    InvalidEventInputError,
     NonEmptyReplyValidator,
     TurnMode,
     TurnValidationError,
@@ -18,7 +18,7 @@ from suvereo_common.response_validation import (
 )
 
 
-class OrderPayload(BaseModel):
+class OrderInput(BaseModel):
     order_id: int
     note: str = "none"
 
@@ -37,7 +37,7 @@ class BlockingValidator(BaseResponseValidator[dict]):
 
 class SilentOrder(BaseAlwaysOnEventType):
     TYPE = "order.created"
-    PAYLOAD_SCHEMA = OrderPayload
+    INPUT_TYPE = OrderInput
     TURN_MODE = TurnMode.SILENT
     TURN_PROMPT = "A new order arrived."
     VALIDATORS = [MarkerRecordedValidator]
@@ -70,15 +70,15 @@ class FakeConversation:
 
 
 class TestValidateEvent:
-    def test_returns_the_payload_as_the_schema_parses_it(self):
+    def test_returns_the_input_as_the_schema_parses_it(self):
         assert Definition.validate_event("order.created", {"order_id": 7}) == {"order_id": 7, "note": "none"}
 
     def test_rejects_a_type_the_definition_does_not_list(self):
         with pytest.raises(EventTypeNotAcceptedError):
             Definition.validate_event("other.happened", {})
 
-    def test_rejects_an_invalid_payload_and_reports_why(self):
-        with pytest.raises(InvalidEventPayloadError) as error:
+    def test_rejects_an_invalid_input_and_reports_why(self):
+        with pytest.raises(InvalidEventInputError) as error:
             Definition.validate_event("order.created", {"order_id": "abc"})
 
         assert error.value.errors[0]["loc"] == ("order_id",)

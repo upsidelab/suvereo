@@ -27,7 +27,7 @@ class TurnRunner:
         instance = event.instance
         definition = AlwaysOnAgentDefinitionRegistry().get_by_key(instance.always_on_agent_key)
         definition().handle_event(
-            event.type, event.payload, AlwaysOnConversation(instance.conversation, definition, turn)
+            event.type, event.input, AlwaysOnConversation(instance.conversation, definition, turn)
         )
         if definition.get_event_type(event.type).TURN_MODE is TurnMode.CONVERSATIONAL:
             announce_reply(instance.conversation)

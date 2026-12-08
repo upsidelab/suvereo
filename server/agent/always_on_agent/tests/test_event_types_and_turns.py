@@ -65,9 +65,9 @@ def instance(data_set, user):
     return AlwaysOnAgentService().start_instance(agent, user, FakeAlwaysOnAgentDefinition.ALWAYS_ON_AGENT_KEY)
 
 
-def post(instance, event_type, payload, django_capture_on_commit_callbacks, priority=None):
+def post(instance, event_type, input, django_capture_on_commit_callbacks, priority=None):
     with django_capture_on_commit_callbacks(execute=True):
-        return AlwaysOnAgentService().post_event(instance, event_type, payload, priority)
+        return AlwaysOnAgentService().post_event(instance, event_type, input, priority)
 
 
 @pytest.mark.django_db

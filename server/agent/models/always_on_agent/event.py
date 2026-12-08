@@ -17,7 +17,7 @@ class AlwaysOnAgentEvent(models.Model):
 
     instance = models.ForeignKey(AlwaysOnAgentInstance, on_delete=models.CASCADE, related_name="events")
     type = models.CharField(max_length=255)
-    payload = models.JSONField(default=dict)
+    input = models.JSONField(default=dict)
     priority = models.IntegerField(choices=Priority.choices, default=Priority.NORMAL)
     status = models.CharField(max_length=16, choices=Status.choices, default=Status.PENDING)
     attempts = models.PositiveIntegerField(default=0)

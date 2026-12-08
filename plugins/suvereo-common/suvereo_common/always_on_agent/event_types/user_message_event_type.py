@@ -4,7 +4,7 @@ from suvereo_common.always_on_agent.event_types.turn_mode import TurnMode
 from suvereo_common.always_on_agent.validators import NonEmptyReplyValidator
 
 
-class UserMessagePayload(BaseModel):
+class UserMessageInput(BaseModel):
     """The text the owner wrote to the instance."""
 
     text: str = Field(min_length=1)
@@ -17,12 +17,12 @@ class UserMessageEventType(BaseAlwaysOnEventType):
     """
 
     TYPE = "user.message"
-    PAYLOAD_SCHEMA = UserMessagePayload
+    INPUT_TYPE = UserMessageInput
     DEFAULT_PRIORITY = "high"
     TURN_MODE = TurnMode.CONVERSATIONAL
     VALIDATORS = [NonEmptyReplyValidator]
 
     @classmethod
-    def render(cls, payload: dict) -> str:
+    def render(cls, input: dict) -> str:
         """The owner's text, unchanged."""
-        return payload["text"].strip()
+        return input["text"].strip()

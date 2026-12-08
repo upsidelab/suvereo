@@ -1,6 +1,6 @@
 from django.contrib.auth.base_user import AbstractBaseUser
 from suvereo_common.always_on_agent import EventTypeNotAcceptedError as EventTypeNotAcceptedError
-from suvereo_common.always_on_agent import InvalidEventPayloadError as InvalidEventPayloadError
+from suvereo_common.always_on_agent import InvalidEventInputError as InvalidEventInputError
 
 from agent.always_on_agent.inbox_queue import InboxQueue
 from agent.always_on_agent.registry import AlwaysOnAgentDefinitionRegistry
@@ -36,13 +36,13 @@ class AlwaysOnAgentService:
         self,
         instance: AlwaysOnAgentInstance,
         event_type: str,
-        payload: dict,
+        input: dict,
         priority: int | None = None,
     ) -> AlwaysOnAgentEvent:
         if instance.status == AlwaysOnAgentInstance.Status.STOPPED:
             raise InstanceNotRunningError
         definition = AlwaysOnAgentDefinitionRegistry().get_by_key(instance.always_on_agent_key)
-        payload = definition.validate_event(event_type, payload)
+        input = definition.validate_event(event_type, input)
         if priority is None:
             priority = AlwaysOnAgentEvent.Priority[definition.get_event_type(event_type).DEFAULT_PRIORITY.upper()].value
-        return InboxQueue(instance).push(event_type, payload, priority)
+        return InboxQueue(instance).push(event_type, input, priority)
