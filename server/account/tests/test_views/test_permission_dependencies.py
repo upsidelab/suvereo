@@ -10,6 +10,9 @@ from account.tests.public_permission_codes_contract import (
     AGENT_CHANGE,
     AGENT_VIEW,
     AGENTIC_EXECUTION_CREATE,
+    ALWAYS_ON_AGENT_INSTANCE_CREATE,
+    ALWAYS_ON_AGENT_INSTANCE_MANAGE_ALL,
+    ALWAYS_ON_AGENT_INSTANCE_VIEW_ALL,
     CONVERSATION_CONVERSE,
     DATASET_ROLE_ADD,
     DATASET_ROLE_ASSIGN,
@@ -116,6 +119,21 @@ class TestDependenciesOnAGlobalRole:
                 [AGENTIC_EXECUTION_CREATE, DATASET_VIEW],
                 [requires(AGENT_VIEW, by=[AGENTIC_EXECUTION_CREATE])],
                 id="running an agent requires seeing it",
+            ),
+            pytest.param(
+                [ALWAYS_ON_AGENT_INSTANCE_CREATE, DATASET_VIEW],
+                [requires(AGENT_VIEW, by=[ALWAYS_ON_AGENT_INSTANCE_CREATE])],
+                id="starting an always-on instance requires seeing the agent",
+            ),
+            pytest.param(
+                [ALWAYS_ON_AGENT_INSTANCE_MANAGE_ALL, DATASET_VIEW],
+                [requires(ALWAYS_ON_AGENT_INSTANCE_VIEW_ALL, by=[ALWAYS_ON_AGENT_INSTANCE_MANAGE_ALL])],
+                id="managing every instance requires seeing every instance",
+            ),
+            pytest.param(
+                [ALWAYS_ON_AGENT_INSTANCE_MANAGE_ALL, ALWAYS_ON_AGENT_INSTANCE_VIEW_ALL, DATASET_VIEW],
+                None,
+                id="manage_all satisfied, without create",
             ),
             pytest.param(
                 [DATASET_ROLE_ASSIGN],

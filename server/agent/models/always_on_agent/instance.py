@@ -23,6 +23,7 @@ class AlwaysOnAgentInstance(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
+        permissions = [("manage_alwaysonagentinstance", "Can manage any always-on agent instance")]
         db_table_comment = (
             "A running copy of an always-on agent. It owns one conversation and an inbox of events that wake the agent."
         )

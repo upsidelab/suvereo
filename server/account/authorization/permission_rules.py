@@ -3,6 +3,7 @@ from django.core.exceptions import ImproperlyConfigured
 from account.authorization.permission_codenames import (
     AgenticExecutionPermission,
     AgentPermission,
+    AlwaysOnAgentInstancePermission,
     ConversationPermission,
     DatasetPermission,
     DatasetRolePermission,
@@ -28,6 +29,7 @@ DATASET_SCOPE_PERMISSIONS: list[str] = [
     *IntegrationPermission,
     *ConversationPermission,
     *AgenticExecutionPermission,
+    *AlwaysOnAgentInstancePermission,
 ]
 
 GLOBAL_SCOPE_PERMISSIONS: list[str] = [*_GLOBAL_ONLY_PERMISSIONS, *DATASET_SCOPE_PERMISSIONS]
@@ -53,7 +55,9 @@ PERMISSION_DEPENDENCIES: dict[str, list[str]] = {
         AgentPermission.DELETE,
         ConversationPermission.CONVERSE,
         AgenticExecutionPermission.CREATE,
+        AlwaysOnAgentInstancePermission.CREATE,
     ],
+    AlwaysOnAgentInstancePermission.VIEW_ALL: [AlwaysOnAgentInstancePermission.MANAGE_ALL],
     IntegrationPermission.VIEW: [
         IntegrationPermission.ADD,
         IntegrationPermission.CHANGE,
