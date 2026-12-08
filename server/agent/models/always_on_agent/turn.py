@@ -6,12 +6,12 @@ from agent.models.always_on_agent.event import AlwaysOnAgentEvent
 
 class AlwaysOnAgentTurn(models.Model):
     class Status(models.TextChoices):
-        RUNNING = "running", "Running"
-        DONE = "done", "Done"
+        IN_PROGRESS = "in_progress", "In Progress"
+        FINISHED = "finished", "Finished"
         FAILED = "failed", "Failed"
 
     event = models.ForeignKey(AlwaysOnAgentEvent, on_delete=models.CASCADE, related_name="turns")
-    status = models.CharField(max_length=16, choices=Status.choices, default=Status.RUNNING)
+    status = models.CharField(max_length=16, choices=Status.choices, default=Status.IN_PROGRESS)
     error = models.TextField(blank=True, default="")
     started_at = models.DateTimeField(auto_now_add=True)
     finished_at = models.DateTimeField(null=True, blank=True)
@@ -20,8 +20,8 @@ class AlwaysOnAgentTurn(models.Model):
         ordering = ["id"]
         db_table_comment = "One attempt at processing an event. The messages it produced link back to it."
 
-    def mark_done(self) -> None:
-        self.status = self.Status.DONE
+    def mark_finished(self) -> None:
+        self.status = self.Status.FINISHED
         self.finished_at = timezone.now()
         self.save(update_fields=["status", "finished_at"])
 

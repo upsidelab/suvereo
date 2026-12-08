@@ -118,7 +118,7 @@ class TestSilentTurn:
         event.refresh_from_db()
         assert len(model.calls) == 2
         assert "order_handled" in model.calls[1]["message"]
-        assert (event.status, event.turns.count()) == ("done", 1)
+        assert (event.status, event.turns.count()) == ("finished", 1)
 
     def test_turn_fails_when_validation_never_passes(self, instance, model, django_capture_on_commit_callbacks):
         event = post(instance, "order.created", {"order_id": 7}, django_capture_on_commit_callbacks)

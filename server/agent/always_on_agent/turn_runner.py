@@ -19,7 +19,7 @@ class TurnRunner:
             logger.exception("Turn %s of event %s failed", turn.pk, event.pk)
             turn.mark_failed(f"{type(error).__name__}: {error}")
         else:
-            turn.mark_done()
+            turn.mark_finished()
         return turn
 
     @staticmethod

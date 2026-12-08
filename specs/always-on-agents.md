@@ -120,8 +120,8 @@ A failed turn stays in history in full: its tool calls, results and the error. A
 
 ### Recovery
 
-A turn can be abandoned: the worker is killed (hard time limit, out of memory, deploy), the broker loses a task, or something fails between claiming an event and finishing it. The event then stays `processing` and the instance is not woken for the events behind it. A periodic Celery beat task recovers both:
-- **Stuck events:** an event in `processing` for longer than the hard time limit plus a margin, with no lock held, is marked `failed`, or re-queued according to its delivery mode. Its age is read from the event's `updated_at`, set when it is claimed.
+A turn can be abandoned: the worker is killed (hard time limit, out of memory, deploy), the broker loses a task, or something fails between claiming an event and finishing it. The event then stays `in_progress` and the instance is not woken for the events behind it. A periodic Celery beat task recovers both:
+- **Stuck events:** an event in `in_progress` for longer than the hard time limit plus a margin, with no lock held, is marked `failed`, or re-queued according to its delivery mode. Its age is read from the event's `updated_at`, set when it is claimed.
 - **Stalled inboxes:** a running instance with pending events and no lock is woken.
 
 The time limit and the lock's ownership token keep a live turn from being overlapped; recovery handles the turns that never finish.

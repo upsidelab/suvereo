@@ -29,12 +29,10 @@ def process_all(instance, run_turn):
 
 
 def add_event(instance, priority=NORMAL, **input):
-    return AlwaysOnAgentEvent.objects.create(
-        instance=instance, type="order.created", input=input, priority=priority
-    )
+    return AlwaysOnAgentEvent.objects.create(instance=instance, type="order.created", input=input, priority=priority)
 
 
-def finished_turn(event, status=AlwaysOnAgentTurn.Status.DONE):
+def finished_turn(event, status=AlwaysOnAgentTurn.Status.FINISHED):
     return event.turns.create(status=status)
 
 
@@ -46,7 +44,7 @@ class RecordingTurns:
     def __call__(self, event):
         self.events.append(event)
         failed = bool(self._failing & set(event.input))
-        return finished_turn(event, AlwaysOnAgentTurn.Status.FAILED if failed else AlwaysOnAgentTurn.Status.DONE)
+        return finished_turn(event, AlwaysOnAgentTurn.Status.FAILED if failed else AlwaysOnAgentTurn.Status.FINISHED)
 
 
 @pytest.mark.django_db
@@ -91,8 +89,8 @@ class TestProcessNext:
 
         InboxQueue(instance).process_next(run_turn)
         event.refresh_from_db()
-        assert seen == {"status": AlwaysOnAgentEvent.Status.PROCESSING, "attempts": 1}
-        assert (event.status, event.attempts) == (AlwaysOnAgentEvent.Status.DONE, 1)
+        assert seen == {"status": AlwaysOnAgentEvent.Status.IN_PROGRESS, "attempts": 1}
+        assert (event.status, event.attempts) == (AlwaysOnAgentEvent.Status.FINISHED, 1)
 
     def test_failed_turn_fails_its_event_and_the_inbox_moves_on(self, instance):
         failing = add_event(instance, boom=True)
@@ -102,13 +100,13 @@ class TestProcessNext:
         failing.refresh_from_db()
         following.refresh_from_db()
         assert failing.status == AlwaysOnAgentEvent.Status.FAILED
-        assert following.status == AlwaysOnAgentEvent.Status.DONE
+        assert following.status == AlwaysOnAgentEvent.Status.FINISHED
         assert len(turns.events) == 2
 
     def test_events_that_are_not_pending_are_left_alone(self, instance):
         for status in (
-            AlwaysOnAgentEvent.Status.PROCESSING,
-            AlwaysOnAgentEvent.Status.DONE,
+            AlwaysOnAgentEvent.Status.IN_PROGRESS,
+            AlwaysOnAgentEvent.Status.FINISHED,
             AlwaysOnAgentEvent.Status.FAILED,
         ):
             event = add_event(instance)

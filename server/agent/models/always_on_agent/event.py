@@ -11,8 +11,8 @@ class AlwaysOnAgentEvent(models.Model):
 
     class Status(models.TextChoices):
         PENDING = "pending", "Pending"
-        PROCESSING = "processing", "Processing"
-        DONE = "done", "Done"
+        IN_PROGRESS = "in_progress", "In Progress"
+        FINISHED = "finished", "Finished"
         FAILED = "failed", "Failed"
 
     instance = models.ForeignKey(AlwaysOnAgentInstance, on_delete=models.CASCADE, related_name="events")
