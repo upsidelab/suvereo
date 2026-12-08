@@ -2,6 +2,8 @@ import shlex
 
 from sandboxd.session import CallFiles, Session
 
+# Ctrl-C and a failure under `set -e` return from the sourced call script with its exit code,
+# so they end the call while the session shell and its state stay alive.
 SESSION_SETUP = b"""set -E
 trap '__sbx_abort=130; builtin set +e; return 130 2>/dev/null' INT
 trap '__sbx_status=$?
