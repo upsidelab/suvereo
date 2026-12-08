@@ -1,4 +1,5 @@
 from django.contrib.auth.base_user import AbstractBaseUser
+from django.db import transaction
 from suvereo_common.always_on_agent import BaseAlwaysOnAgentDefinition
 
 from agent.always_on_agent.inbox_queue import InboxQueue
@@ -75,3 +76,7 @@ class AlwaysOnAgentService:
         if priority is None:
             priority = AlwaysOnAgentEvent.Priority[definition.get_event_type(event_type).DEFAULT_PRIORITY.upper()].value
         return InboxQueue(instance).push(event_type, input, priority)
+
+    def resume(self, instance: AlwaysOnAgentInstance) -> None:
+        instance.resume()
+        transaction.on_commit(InboxQueue(instance).wake_if_pending)

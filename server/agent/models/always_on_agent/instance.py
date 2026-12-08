@@ -1,5 +1,9 @@
 from django.contrib.auth.base_user import AbstractBaseUser
-from django.db import models
+from django.db import models, transaction
+
+
+class InvalidStatusTransitionError(Exception):
+    pass
 
 
 class AlwaysOnAgentInstance(models.Model):
@@ -20,6 +24,29 @@ class AlwaysOnAgentInstance(models.Model):
     @property
     def owner(self) -> AbstractBaseUser:
         return self.conversation.user
+
+    def pause(self) -> None:
+        self._transition_to(self.Status.PAUSED)
+
+    def resume(self) -> None:
+        self._transition_to(self.Status.RUNNING)
+
+    def stop(self) -> None:
+        self._transition_to(self.Status.STOPPED)
+
+    def _transition_to(self, target: "AlwaysOnAgentInstance.Status") -> None:
+        sources = {
+            self.Status.PAUSED: {self.Status.RUNNING},
+            self.Status.RUNNING: {self.Status.PAUSED},
+            self.Status.STOPPED: {self.Status.RUNNING, self.Status.PAUSED},
+        }[target]
+        with transaction.atomic():
+            locked = type(self).objects.select_for_update().get(pk=self.pk)
+            if locked.status not in sources:
+                raise InvalidStatusTransitionError(locked.status)
+            locked.status = target
+            locked.save(update_fields=["status", "updated_at"])
+        self.status = target
 
     class Meta:
         ordering = ["-created_at"]
