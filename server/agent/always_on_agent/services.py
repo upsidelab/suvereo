@@ -1,6 +1,5 @@
 from django.contrib.auth.base_user import AbstractBaseUser
-from suvereo_common.always_on_agent import EventTypeNotAcceptedError as EventTypeNotAcceptedError
-from suvereo_common.always_on_agent import InvalidEventInputError as InvalidEventInputError
+from suvereo_common.always_on_agent import BaseAlwaysOnAgentDefinition
 
 from agent.always_on_agent.inbox_queue import InboxQueue
 from agent.always_on_agent.registry import AlwaysOnAgentDefinitionRegistry
@@ -20,6 +19,36 @@ class InstanceNotRunningError(Exception):
 
 
 class AlwaysOnAgentService:
+    def get_definitions(self, agent: Agent) -> list[dict]:
+        return [
+            {
+                "key": definition.ALWAYS_ON_AGENT_KEY,
+                "name": definition.NAME,
+                "description": definition.DESCRIPTION,
+                "event_types": self._describe_event_types(definition),
+            }
+            for definition in AlwaysOnAgentDefinitionRegistry().get_by_agent_type(agent.agent_type)
+        ]
+
+    def get_event_types(self, instance: AlwaysOnAgentInstance) -> list[dict]:
+        try:
+            definition = AlwaysOnAgentDefinitionRegistry().get_by_key(instance.always_on_agent_key)
+        except KeyError:
+            return []
+        return self._describe_event_types(definition)
+
+    @staticmethod
+    def _describe_event_types(definition: type[BaseAlwaysOnAgentDefinition]) -> list[dict]:
+        return [
+            {
+                "type": event_type.TYPE,
+                "input_schema": event_type.INPUT_TYPE.model_json_schema(),
+                "default_priority": event_type.DEFAULT_PRIORITY,
+                "turn_mode": event_type.TURN_MODE.value,
+            }
+            for event_type in definition.ACCEPTED_EVENT_TYPES
+        ]
+
     def start_instance(self, agent: Agent, owner: AbstractBaseUser, always_on_agent_key: str) -> AlwaysOnAgentInstance:
         try:
             definition = AlwaysOnAgentDefinitionRegistry().get_by_key(always_on_agent_key)
