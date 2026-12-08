@@ -20,6 +20,7 @@ Runs sandboxes as locked-down Docker containers.
 - `ping` — succeeds when sandboxd answers
 
 Build: `docker build -t suvereo/sandbox-base images/base`, then `docker build -t suvereo/sandbox-python images/python`.
+In the development compose, the `sandbox-images` service builds both into the `sandbox-docker` host on `up`.
 
 ## Tests
 
