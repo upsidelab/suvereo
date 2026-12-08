@@ -1,0 +1,179 @@
+import hashlib
+import json
+import threading
+from unittest.mock import MagicMock
+
+import pytest
+from sandbox_mocks import MockSandbox, attach_calls, build_tool
+from suvereo_agent_tools import SANDBOX_TOOLS, RunPythonTool, RunShellTool
+from suvereo_agent_tools.tools.sandbox import output_sender
+from suvereo_agent_tools.tools.sandbox.output_sender import KNOWN_FILES_PATH, OUTPUT_DIR
+from suvereo_agent_tools.tools.sandbox.result_formatter import MAX_OUTPUT_CHARACTERS, RESET_NOTICE, TIMEOUT_NOTICE
+from suvereo_common.sandbox import ExecResult, SandboxDisabled, SandboxError, SandboxUnavailable
+
+
+def _sha256(content: bytes) -> str:
+    return hashlib.sha256(content).hexdigest()
+
+
+class TestSandboxTools:
+    def test_run_python_runs_the_code_in_the_python_session(self):
+        sandbox = MockSandbox(ExecResult(exit_code=0, stdout="42\n", stderr=""))
+
+        output = build_tool(RunPythonTool, sandbox).run(code="print(42)")
+
+        assert sandbox.calls == [("python", "print(42)")]
+        assert output == "Exit code: 0\nstdout:\n42\n"
+
+    def test_run_shell_runs_the_command_in_the_shell_session(self):
+        sandbox = MockSandbox(ExecResult(exit_code=1, stdout="", stderr="no such file\n"))
+
+        output = build_tool(RunShellTool, sandbox).run(command="cat missing")
+
+        assert sandbox.calls == [("shell", "cat missing")]
+        assert output == "Exit code: 1\nstderr:\nno such file\n"
+
+    def test_new_and_changed_output_files_are_attached(self):
+        sandbox = MockSandbox(writes={f"{OUTPUT_DIR}/chart.png": b"new", f"{OUTPUT_DIR}/report.csv": b"a,b"})
+        sent = {f"{OUTPUT_DIR}/report.csv": _sha256(b"a"), f"{OUTPUT_DIR}/notes.txt": _sha256(b"same")}
+        sandbox.files = {
+            f"{OUTPUT_DIR}/report.csv": b"a",
+            f"{OUTPUT_DIR}/notes.txt": b"same",
+            KNOWN_FILES_PATH: json.dumps(sent).encode(),
+        }
+        tool = build_tool(RunPythonTool, sandbox)
+
+        output = tool.run(code="save()")
+
+        assert attach_calls(tool) == [(7, "chart.png", b"new", "image/png"), (7, "report.csv", b"a,b", "text/csv")]
+        assert output.endswith("Files sent to the user: chart.png, report.csv")
+
+    def test_files_are_sent_once(self):
+        sandbox = MockSandbox(writes={f"{OUTPUT_DIR}/chart.png": b"same"})
+        tool = build_tool(RunPythonTool, sandbox)
+
+        tool.run(code="save()")
+        tool.run(code="save()")
+
+        assert attach_calls(tool) == [(7, "chart.png", b"same", "image/png")]
+
+    def test_files_written_between_calls_are_sent_on_the_next_call(self):
+        sandbox = MockSandbox()
+        tool = build_tool(RunShellTool, sandbox)
+        tool.run(command="nohup job &")
+        sandbox.files[f"{OUTPUT_DIR}/job.csv"] = b"done"
+
+        tool.run(command="true")
+
+        assert attach_calls(tool) == [(7, "job.csv", b"done", "text/csv")]
+
+    def test_a_file_that_failed_to_attach_is_reported_and_retried(self):
+        sandbox = MockSandbox(writes={f"{OUTPUT_DIR}/chart.png": b"png"})
+        tool = build_tool(RunPythonTool, sandbox)
+        tool._injector.repositories.conversation.attach_file.side_effect = [OSError("disk full"), None]
+
+        first = tool.run(code="save()")
+        second = tool.run(code="pass")
+
+        assert first.endswith("Problems sending files: chart.png (disk full)")
+        assert second.endswith("Files sent to the user: chart.png")
+
+    def test_a_sandbox_error_after_the_run_keeps_the_result(self):
+        sandbox = MockSandbox(ExecResult(exit_code=0, stdout="ran\n", stderr=""))
+        sandbox.list_files = MagicMock(side_effect=SandboxError("unreachable"))
+
+        output = build_tool(RunPythonTool, sandbox).run(code="print('ran')")
+
+        assert (
+            output
+            == "Exit code: 0\nstdout:\nran\n\nProblems sending files: the output folder couldn't be read (unreachable)"
+        )
+
+    def test_parallel_calls_in_a_conversation_attach_a_file_once(self):
+        sandbox = MockSandbox(writes={f"{OUTPUT_DIR}/chart.png": b"png"})
+        sandbox.delay = 0.05
+        python_tool, shell_tool = build_tool(RunPythonTool, sandbox), build_tool(RunShellTool, sandbox)
+        shell_tool._injector = python_tool._injector
+        calls = [
+            threading.Thread(target=python_tool.run, kwargs={"code": "save()"}),
+            threading.Thread(target=shell_tool.run, kwargs={"command": "true"}),
+        ]
+
+        for call in calls:
+            call.start()
+        for call in calls:
+            call.join()
+
+        assert attach_calls(python_tool) == [(7, "chart.png", b"png", "image/png")]
+
+    def test_a_file_over_the_size_limit_is_reported_once_and_not_read(self, monkeypatch):
+        monkeypatch.setattr(output_sender, "MAX_FILE_BYTES", 2)
+        sandbox = MockSandbox(writes={f"{OUTPUT_DIR}/big.csv": b"abc"})
+        sandbox.get_file = MagicMock()
+        tool = build_tool(RunPythonTool, sandbox)
+
+        first = tool.run(code="save()")
+        second = tool.run(code="pass")
+
+        assert "Problems sending files: big.csv (over" in first
+        assert "Problems sending files" not in second
+        sandbox.get_file.assert_not_called()
+
+    def test_files_in_subfolders_keep_their_folder_in_the_name(self):
+        sandbox = MockSandbox(writes={f"{OUTPUT_DIR}/q1/report.csv": b"a"})
+        tool = build_tool(RunPythonTool, sandbox)
+
+        tool.run(code="save()")
+
+        assert attach_calls(tool) == [(7, "q1_report.csv", b"a", "text/csv")]
+
+    def test_a_broken_sent_files_list_counts_as_empty(self):
+        sandbox = MockSandbox()
+        sandbox.files = {f"{OUTPUT_DIR}/chart.png": b"png", KNOWN_FILES_PATH: b"not json"}
+        tool = build_tool(RunPythonTool, sandbox)
+
+        tool.run(code="pass")
+
+        assert attach_calls(tool) == [(7, "chart.png", b"png", "image/png")]
+
+    def test_unknown_file_types_are_attached_as_binary(self):
+        sandbox = MockSandbox(writes={f"{OUTPUT_DIR}/data.unknownext": b"x"})
+        tool = build_tool(RunShellTool, sandbox)
+
+        tool.run(command="save")
+
+        assert attach_calls(tool) == [(7, "data.unknownext", b"x", "application/octet-stream")]
+
+    def test_long_output_keeps_its_head_and_tail(self):
+        stdout = "a" * MAX_OUTPUT_CHARACTERS + "b" * 100
+        sandbox = MockSandbox(ExecResult(exit_code=0, stdout=stdout, stderr=""))
+
+        output = build_tool(RunPythonTool, sandbox).run(code="spam()")
+
+        assert "[... 100 characters cut ...]" in output
+        assert output.endswith("b" * 100)
+
+    def test_a_reset_and_a_timeout_are_reported(self):
+        result = ExecResult(exit_code=124, stdout="", stderr="", timed_out=True, state_reset=True)
+
+        output = build_tool(RunShellTool, MockSandbox(result)).run(command="sleep 100")
+
+        assert output == f"{RESET_NOTICE}\n{TIMEOUT_NOTICE}\nExit code: 124"
+
+    @pytest.mark.parametrize(
+        ("error", "expected"),
+        [
+            (SandboxDisabled(), "The sandbox is turned off for this data set"),
+            (SandboxUnavailable("host down"), "The sandbox is unavailable, so the code couldn't be run: host down."),
+        ],
+    )
+    def test_sandbox_errors_are_returned_as_text(self, error, expected):
+        sandbox = MockSandbox()
+        sandbox.python = MagicMock(side_effect=error)
+
+        output = build_tool(RunPythonTool, sandbox).run(code="print(1)")
+
+        assert output.startswith(expected)
+
+    def test_the_sandbox_tools_are_file_tools(self):
+        assert [config.tool_class for config in SANDBOX_TOOLS] == [RunPythonTool, RunShellTool]

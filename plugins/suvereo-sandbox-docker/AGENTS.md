@@ -20,6 +20,7 @@ Runs sandboxes as locked-down Docker containers.
 - `ping` — succeeds when sandboxd answers
 
 Build: `images/build.sh`. `SANDBOX_BASE_IMAGE` and `SANDBOX_PYTHON_IMAGE` change the image names; the base name is passed to the Python image as its `BASE_IMAGE`.
+In the development compose, the `sandbox-images` service builds both into the `sandbox-docker` host on `up`.
 
 ## Tests
 

@@ -28,6 +28,7 @@ services:
     volumes:
       - ./server:/app
       - ./plugins:/plugins
+      - sandbox-certs:/certs:ro
     ports:
       - "10000:10000"
     env_file:
@@ -37,6 +38,11 @@ services:
       - RUN_MIGRATIONS=True
       - RUN_WORKER=False
       - RUN_BEAT=False
+      - SANDBOX_PROVIDERS=suvereo_sandbox_docker.DockerSandboxProvider
+      - SANDBOX_TEMPLATES=suvereo_sandbox_docker.PYTHON_DATA_TEMPLATE
+      - DOCKER_HOST=tcp://sandbox-docker:2376
+      - DOCKER_TLS_VERIFY=1
+      - DOCKER_CERT_PATH=/certs/client
   worker:
     build:
       context: .
@@ -46,15 +52,22 @@ services:
     volumes:
       - ./server:/app
       - ./plugins:/plugins
+      - sandbox-certs:/certs:ro
     env_file:
       - ./server/.env
     environment:
       - RUN_MIGRATIONS=False
       - RUN_WORKER=True
       - RUN_BEAT=False
+      - SANDBOX_PROVIDERS=suvereo_sandbox_docker.DockerSandboxProvider
+      - SANDBOX_TEMPLATES=suvereo_sandbox_docker.PYTHON_DATA_TEMPLATE
+      - DOCKER_HOST=tcp://sandbox-docker:2376
+      - DOCKER_TLS_VERIFY=1
+      - DOCKER_CERT_PATH=/certs/client
     depends_on:
       - redis
       - postgres
+      - sandbox-docker
   beat:
     build:
       context: .
@@ -73,3 +86,28 @@ services:
     depends_on:
       - redis
       - postgres
+  sandbox-docker:
+    image: docker:27-dind
+    hostname: sandbox-docker
+    privileged: true
+    environment:
+      - DOCKER_TLS_CERTDIR=/certs
+    volumes:
+      - sandbox-certs:/certs
+      - sandbox-docker-data:/var/lib/docker
+  sandbox-images:
+    image: docker:27-cli
+    volumes:
+      - ./plugins/suvereo-sandbox-docker/images:/images:ro
+      - sandbox-certs:/certs:ro
+    environment:
+      - DOCKER_HOST=tcp://sandbox-docker:2376
+      - DOCKER_TLS_VERIFY=1
+      - DOCKER_CERT_PATH=/certs/client
+    entrypoint: ["sh", "-c", "until docker info > /dev/null 2>&1; do sleep 1; done && docker build -t suvereo/sandbox-base /images/base && docker build -t suvereo/sandbox-python /images/python"]
+    depends_on:
+      - sandbox-docker
+
+volumes:
+  sandbox-certs:
+  sandbox-docker-data:

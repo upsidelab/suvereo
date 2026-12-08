@@ -1,0 +1,55 @@
+import hashlib
+import time
+from unittest.mock import MagicMock
+
+from suvereo_agent_tools.tools.sandbox.output_sender import KNOWN_FILES_PATH, PREPARE_COMMAND
+from suvereo_common.sandbox import BaseSandbox, ExecResult, FileInfo
+
+
+class MockSandbox(BaseSandbox):
+    def __init__(self, result: ExecResult | None = None, writes: dict[str, bytes] | None = None):
+        self.files: dict[str, bytes] = {}
+        self.result = result or ExecResult(exit_code=0, stdout="", stderr="")
+        self.writes = writes or {}
+        self.calls: list[tuple[str, str]] = []
+        self.delay = 0.0
+
+    def shell(self, command: str, timeout: int | None = None) -> ExecResult:
+        return self._run("shell", command)
+
+    def python(self, code: str, timeout: int | None = None) -> ExecResult:
+        return self._run("python", code)
+
+    def exec(self, command: str, timeout: int | None = None, cwd: str = "/workspace") -> ExecResult:
+        if command == PREPARE_COMMAND:
+            return ExecResult(exit_code=0, stdout=self.files.get(KNOWN_FILES_PATH, b"").decode(), stderr="")
+        return self._run("exec", command)
+
+    def put_file(self, path: str, content: bytes) -> None:
+        self.files[path] = content
+
+    def get_file(self, path: str) -> bytes:
+        return self.files[path]
+
+    def list_files(self, path: str = "/workspace") -> list[FileInfo]:
+        return [
+            FileInfo(path=file_path, size=len(content), sha256=hashlib.sha256(content).hexdigest())
+            for file_path, content in sorted(self.files.items())
+            if file_path.startswith(f"{path}/") and file_path != KNOWN_FILES_PATH
+        ]
+
+    def _run(self, session: str, code: str) -> ExecResult:
+        self.calls.append((session, code))
+        time.sleep(self.delay)
+        self.files.update(self.writes)
+        return self.result
+
+
+def build_tool(tool_class, sandbox):
+    injector = MagicMock()
+    injector.sandbox = sandbox
+    return tool_class(data_set_id=1, conversation_id=7, llm=MagicMock(), injector=injector, llm_registry=MagicMock())
+
+
+def attach_calls(tool):
+    return [call.args for call in tool._injector.repositories.conversation.attach_file.call_args_list]

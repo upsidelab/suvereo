@@ -1,0 +1,29 @@
+from suvereo_common.sandbox import ExecResult
+
+MAX_OUTPUT_CHARACTERS = 10_000
+RESET_NOTICE = (
+    "The sandbox session was restarted before this call, so shell and Python state "
+    "(variables, imports, working directory) was reset."
+)
+TIMEOUT_NOTICE = "The call ran over its time limit and was interrupted."
+
+
+class ResultFormatter:
+    def format(self, result: ExecResult, sent_files: list[str], send_errors: list[str]) -> str:
+        sections = [
+            (result.state_reset, RESET_NOTICE),
+            (result.timed_out, TIMEOUT_NOTICE),
+            (True, f"Exit code: {result.exit_code}"),
+            (result.stdout, f"stdout:\n{self._truncated(result.stdout)}"),
+            (result.stderr, f"stderr:\n{self._truncated(result.stderr)}"),
+            (sent_files, f"Files sent to the user: {', '.join(sent_files)}"),
+            (send_errors, f"Problems sending files: {'; '.join(send_errors)}"),
+        ]
+        return "\n".join(text for shown, text in sections if shown)
+
+    @staticmethod
+    def _truncated(text: str) -> str:
+        if len(text) <= MAX_OUTPUT_CHARACTERS:
+            return text
+        half = MAX_OUTPUT_CHARACTERS // 2
+        return f"{text[:half]}\n[... {len(text) - MAX_OUTPUT_CHARACTERS} characters cut ...]\n{text[-half:]}"
