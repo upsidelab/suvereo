@@ -11,6 +11,7 @@ Django 5 + DRF + Celery + Channels. Run commands from `server/`.
 - Tests: `pytest`, `pytest agent/tests/test_views.py`, `pytest agent/tests/test_views.py::TestClass::test_method` (needs Postgres with pgvector, see `sample.test.env`)
 - Lint: `ruff check .` and `ruff format .`
 - API docs: Swagger at `/api/docs/`
+- Sandbox health check: `./manage.py checksandbox` starts a test sandbox with the first provider in `SANDBOX_PROVIDERS` and checks it
 
 ## Code structure
 
@@ -36,7 +37,7 @@ Apps expose their API under `/api/` and are mounted at the root in `pecl/urls.py
 
 ## Settings and plugins
 
-`pecl/settings.py` holds defaults (sandbox defaults and maximum resources in `pecl/sandbox_settings.py`); `pecl/settings_override.py` holds the configuration of a concrete Suvereo instance. It is valid with no domain definition configured. There you choose the LLM and embedding providers, agents and agentic executions, and, if used, domain definitions with their entities and the agents, integrations and integration managers built on top of them. Dotted paths in these settings are loaded through registries: `INSTALLED_DOMAIN_DEFINITIONS` (merged into `INSTALLED_APPS`), `AVAILABLE_AGENTS`, `AVAILABLE_AGENTIC_EXECUTION_DEFINITIONS`, `CATALOG_LANGUAGE_MODEL_PROVIDERS`, `CATALOG_EMBEDDING_PROVIDERS`, `SANDBOX_PROVIDERS`, `SANDBOX_TEMPLATES`, `CATALOG_INTEGRATION_PLUGINS`, `CATALOG_INTEGRATION_MANAGERS`, `CATALOG_ENTITY_PLUGINS`, `FILE_PARSER_CLASSES`.
+`pecl/settings.py` holds defaults (sandbox defaults and maximum resources in `pecl/sandbox_settings.py`, where `SANDBOX_PROVIDERS` and `SANDBOX_TEMPLATES` come from the environment; the development compose sets them to the Docker plugin); `pecl/settings_override.py` holds the configuration of a concrete Suvereo instance. It is valid with no domain definition configured. There you choose the LLM and embedding providers, agents and agentic executions, and, if used, domain definitions with their entities and the agents, integrations and integration managers built on top of them. Dotted paths in these settings are loaded through registries: `INSTALLED_DOMAIN_DEFINITIONS` (merged into `INSTALLED_APPS`), `AVAILABLE_AGENTS`, `AVAILABLE_AGENTIC_EXECUTION_DEFINITIONS`, `CATALOG_LANGUAGE_MODEL_PROVIDERS`, `CATALOG_EMBEDDING_PROVIDERS`, `SANDBOX_PROVIDERS`, `SANDBOX_TEMPLATES`, `CATALOG_INTEGRATION_PLUGINS`, `CATALOG_INTEGRATION_MANAGERS`, `CATALOG_ENTITY_PLUGINS`, `FILE_PARSER_CLASSES`.
 
 ## Code conventions
 
