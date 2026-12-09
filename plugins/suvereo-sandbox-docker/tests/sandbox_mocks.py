@@ -2,8 +2,8 @@ import hashlib
 import time
 from unittest.mock import MagicMock
 
-from suvereo_agent_tools.tools.sandbox.output_sender import KNOWN_FILES_PATH, PREPARE_COMMAND
-from suvereo_common.sandbox import BaseSandbox, ExecResult, FileInfo
+from suvereo_common.sandbox import BaseSandbox, ExecResult, FileInfo, SandboxError
+from suvereo_sandbox_docker.tools.output_sender import KNOWN_FILES_PATH, PREPARE_COMMAND
 
 
 class MockSandbox(BaseSandbox):
@@ -43,6 +43,15 @@ class MockSandbox(BaseSandbox):
         time.sleep(self.delay)
         self.files.update(self.writes)
         return self.result
+
+
+class MockFailingPutSandbox(MockSandbox):
+    def __init__(self, error: SandboxError):
+        super().__init__()
+        self.error = error
+
+    def put_file(self, path: str, content: bytes) -> None:
+        raise self.error
 
 
 def build_tool(tool_class, sandbox):

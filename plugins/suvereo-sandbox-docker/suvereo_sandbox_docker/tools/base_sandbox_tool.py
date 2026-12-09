@@ -4,9 +4,9 @@ from collections.abc import Callable
 from suvereo_common.sandbox import BaseSandbox, ExecResult, SandboxDisabled, SandboxError
 from suvereo_common.tools import BaseFileTool
 
-from suvereo_agent_tools.tools.sandbox.conversation_locks import ConversationLocks
-from suvereo_agent_tools.tools.sandbox.output_sender import OutputSender
-from suvereo_agent_tools.tools.sandbox.result_formatter import ResultFormatter
+from suvereo_sandbox_docker.tools.conversation_locks import ConversationLocks
+from suvereo_sandbox_docker.tools.output_sender import OutputSender
+from suvereo_sandbox_docker.tools.result_formatter import ResultFormatter
 
 SANDBOX_DISABLED_MESSAGE = (
     "The sandbox is turned off for this data set, so no code was run. Tell the user and answer without running code."

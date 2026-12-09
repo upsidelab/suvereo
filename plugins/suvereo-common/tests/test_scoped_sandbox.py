@@ -1,9 +1,11 @@
 from unittest.mock import MagicMock
 
 import pytest
+from sandbox_tool_mocks import MockSandboxTool
 from suvereo_common.builder import AgentBuilder
+from suvereo_common.config import FileToolConfig
 from suvereo_common.injectors import BaseInjector
-from suvereo_common.sandbox import BaseSandboxService, ExecResult, SandboxDisabled, ScopedSandbox
+from suvereo_common.sandbox import BaseSandboxService, ExecResult, SandboxDisabled, SandboxUnavailable, ScopedSandbox
 
 
 def _service() -> MagicMock:
@@ -17,6 +19,7 @@ def _builder(sandbox_service: type[BaseSandboxService] | None) -> AgentBuilder:
     config.sandbox_service = sandbox_service
     builder = AgentBuilder(agent_class=MagicMock(), config=config, conversation_id=7)
     builder._data_set_id = 3
+    builder._llm_registry = MagicMock()
     return builder
 
 
@@ -75,3 +78,40 @@ class TestBuilderSandbox:
 
         assert isinstance(injector.sandbox, ScopedSandbox)
         service_class.return_value.get.assert_called_once_with(3, "conversation:7")
+
+
+class TestBuilderSandboxTools:
+    def test_the_providers_tools_are_added_to_the_agents_tools(self):
+        service_class = MagicMock()
+        service_class.return_value.tools.return_value = [MockSandboxTool]
+        builder = _builder(service_class)
+        builder._config.tools = []
+
+        tools = builder._build_tools(default_llm=MagicMock(), injector=MagicMock())
+
+        assert [type(tool) for tool in tools] == [MockSandboxTool]
+        assert tools[0]._conversation_id == 7
+        service_class.return_value.tools.assert_called_once_with(3)
+
+    def test_an_agent_tool_with_the_same_name_wins(self):
+        service_class = MagicMock()
+        service_class.return_value.tools.return_value = [MockSandboxTool]
+        builder = _builder(service_class)
+        builder._config.tools = [FileToolConfig(tool_class=MockSandboxTool)]
+
+        assert len(builder._build_tools(default_llm=MagicMock(), injector=MagicMock())) == 1
+
+    @pytest.mark.parametrize("error", [SandboxDisabled(), SandboxUnavailable("not installed")])
+    def test_no_sandbox_tools_without_a_usable_provider(self, error):
+        service_class = MagicMock()
+        service_class.return_value.tools.side_effect = error
+        builder = _builder(service_class)
+        builder._config.tools = []
+
+        assert builder._build_tools(default_llm=MagicMock(), injector=MagicMock()) == []
+
+    def test_no_sandbox_tools_without_a_sandbox_service(self):
+        builder = _builder(None)
+        builder._config.tools = []
+
+        assert builder._build_tools(default_llm=MagicMock(), injector=MagicMock()) == []

@@ -16,6 +16,10 @@ TIMEOUT_EXIT_CODES = (124, 137)
 
 
 class DockerSandbox(BaseSandbox):
+    WORKSPACE = "/workspace"
+    OUTPUT_DIR = f"{WORKSPACE}/output"
+    STATE_DIR = f"{WORKSPACE}/.suvereo"
+
     def __init__(self, container: ContainerExec, command_timeout: int):
         self._container = container
         self._command_timeout = command_timeout
@@ -26,7 +30,7 @@ class DockerSandbox(BaseSandbox):
     def python(self, code: str, timeout: int | None = None) -> ExecResult:
         return self._run_in_session("python", code, timeout)
 
-    def exec(self, command: str, timeout: int | None = None, cwd: str = "/workspace") -> ExecResult:
+    def exec(self, command: str, timeout: int | None = None, cwd: str = WORKSPACE) -> ExecResult:
         seconds = self._timeout(timeout)
         command_line = ["timeout", "-k", str(INTERRUPT_GRACE_SECONDS), str(seconds), "bash", "-c", command]
         started = time.monotonic()
@@ -49,7 +53,7 @@ class DockerSandbox(BaseSandbox):
             raise SandboxError(f"{path} is larger than {FILE_SIZE_LIMIT_BYTES // 1_000_000} MB.")
         return content
 
-    def list_files(self, path: str = "/workspace") -> list[FileInfo]:
+    def list_files(self, path: str = WORKSPACE) -> list[FileInfo]:
         return [FileInfo(**file) for file in json.loads(self._run_file_command(["list", path]))]
 
     def _run_in_session(self, session: str, code: str, timeout: int | None) -> ExecResult:
