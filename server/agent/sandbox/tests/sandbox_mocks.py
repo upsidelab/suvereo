@@ -19,8 +19,17 @@ class MockSandbox(BaseSandbox):
     OUTPUT_DIR = "/workspace/output"
     STATE_DIR = "/workspace/.suvereo"
 
-    def __init__(self, ref: str):
+    def __init__(
+        self,
+        ref: str,
+        files: dict[str, bytes] | None = None,
+        commands: list[str] | None = None,
+        exec_exit_code: int = 0,
+    ):
         self.ref = ref
+        self.files = {} if files is None else files
+        self.commands = [] if commands is None else commands
+        self.exec_exit_code = exec_exit_code
 
     def shell(self, command: str, timeout: int | None = None) -> ExecResult:
         return ExecResult(exit_code=0, stdout="", stderr="")
@@ -29,13 +38,14 @@ class MockSandbox(BaseSandbox):
         return ExecResult(exit_code=0, stdout="", stderr="")
 
     def exec(self, command: str, timeout: int | None = None, cwd: str | None = None) -> ExecResult:
-        return ExecResult(exit_code=0, stdout="", stderr="")
+        self.commands.append(command)
+        return ExecResult(exit_code=self.exec_exit_code, stdout="", stderr="")
 
     def put_file(self, path: str, content: bytes) -> None:
-        pass
+        self.files[path] = content
 
     def get_file(self, path: str) -> bytes:
-        return b""
+        return self.files.get(path, b"")
 
     def list_files(self, path: str | None = None) -> list[FileInfo]:
         return []
@@ -61,6 +71,9 @@ class MockSandboxProvider(BaseSandboxProvider):
     fail_with: Exception | None = None
     fail_attach_with: Exception | None = None
     fail_destroy_of: set[str] = set()
+    exec_exit_code = 0
+    files: dict[str, dict[str, bytes]] = {}
+    commands: dict[str, list[str]] = {}
     _refs = count(1)
 
     @classmethod
@@ -68,6 +81,8 @@ class MockSandboxProvider(BaseSandboxProvider):
         cls.alive, cls.created, cls.destroyed = set(), [], []
         cls.fail_with = cls.fail_attach_with = None
         cls.fail_destroy_of = set()
+        cls.exec_exit_code = 0
+        cls.files, cls.commands = {}, {}
 
     def create(self, resources_config: ResolvedSandboxResourcesConfig, labels: dict[str, str]) -> str:
         if self.fail_with:
@@ -80,7 +95,12 @@ class MockSandboxProvider(BaseSandboxProvider):
     def attach(self, sandbox_ref: str) -> BaseSandbox:
         if self.fail_attach_with:
             raise self.fail_attach_with
-        return MockSandbox(sandbox_ref)
+        return MockSandbox(
+            sandbox_ref,
+            self.files.setdefault(sandbox_ref, {}),
+            self.commands.setdefault(sandbox_ref, []),
+            self.exec_exit_code,
+        )
 
     def is_alive(self, sandbox_ref: str) -> bool:
         return sandbox_ref in self.alive
