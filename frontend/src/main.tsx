@@ -22,6 +22,9 @@ import { RolesIndex } from "@/pages/roles";
 import { OnboardingIndex } from "@/pages/onboarding";
 import AgentsPage from "@/pages/data-sets/(id)/agents";
 import { AgenticExecutionsPage } from "@/pages/data-sets/(id)/agentic-executions/index.tsx";
+import { AlwaysOnAgentsPage } from "@/pages/data-sets/(id)/always-on-agents/index.tsx";
+import { AlwaysOnInstanceDetailPage } from "@/pages/data-sets/(id)/always-on-agents/(id)/index.tsx";
+import { AlwaysOnInstanceEventsPage } from "@/pages/data-sets/(id)/always-on-agents/(id)/events/index.tsx";
 import { AgenticExecutionDetailPage } from "@/pages/data-sets/(id)/agentic-executions/(id)/index.tsx";
 import { EntityRecordsPage } from "@/pages/data-sets/(id)/entities/[slug].tsx";
 import { PERMISSIONS } from "@/lib/permissions/codes.ts";
@@ -213,6 +216,36 @@ const router = createBrowserRouter([
             dataSetAnyOf={[PERMISSIONS.AGENTIC_EXECUTION.CREATE, PERMISSIONS.AGENTIC_EXECUTION.VIEW_ALL]}
           >
             <AgenticExecutionDetailPage />
+          </RequirePermission>
+        )
+      },
+      {
+        path: '/data-sets/:id/always-on-agents',
+        element: (
+          <RequirePermission
+            dataSetAnyOf={[PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.CREATE, PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.VIEW_ALL]}
+          >
+            <AlwaysOnAgentsPage />
+          </RequirePermission>
+        )
+      },
+      {
+        path: '/data-sets/:id/always-on-agents/:instanceId',
+        element: (
+          <RequirePermission
+            dataSetAnyOf={[PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.CREATE, PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.VIEW_ALL]}
+          >
+            <AlwaysOnInstanceDetailPage />
+          </RequirePermission>
+        )
+      },
+      {
+        path: '/data-sets/:id/always-on-agents/:instanceId/events',
+        element: (
+          <RequirePermission
+            dataSetAnyOf={[PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.CREATE, PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.VIEW_ALL]}
+          >
+            <AlwaysOnInstanceEventsPage />
           </RequirePermission>
         )
       },
