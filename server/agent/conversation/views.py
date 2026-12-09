@@ -41,6 +41,13 @@ from agent.models.conversation import ConversationFile
 from catalog.models import DataSet
 
 
+def get_conversation_to_write_to(view: APIView, conversation_id: int) -> Conversation:
+    conversation = get_object_or_404(Conversation.objects.visible_to(view.request.user), id=conversation_id)
+    if conversation.user != view.request.user:
+        view.permission_denied(view.request, message="Only the owner of a conversation can send messages to it.")
+    return conversation
+
+
 class ConversationView(APIView):
     permission_classes = [IsAuthenticated]
     """
@@ -78,7 +85,7 @@ class ConversationView(APIView):
         request_body=AskQuestionSerializer,
     )
     def post(self, request: Request, conversation_id: int) -> Response:
-        conversation = get_object_or_404(Conversation, id=conversation_id, user=request.user)
+        conversation = get_conversation_to_write_to(self, conversation_id)
         serializer = AskQuestionSerializer(data=request.data, context={"conversation_id": conversation_id})
         if not serializer.is_valid():
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
@@ -212,7 +219,7 @@ class ConversationFileUploadView(APIView):
         responses={202: FileUploadTaskResponseSerializer()},
     )
     def post(self, request: Request, conversation_id: int, *args: Any, **kwargs: Any) -> Response:
-        conversation = get_object_or_404(Conversation, pk=conversation_id, user=request.user)
+        conversation = get_conversation_to_write_to(self, conversation_id)
 
         if not has_dataset_perm(request.user, PERMISSIONS.CONVERSATION.CONVERSE, conversation.data_set):
             # 403, not 404 - same reasoning as ConversationView.post.

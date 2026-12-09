@@ -1,12 +1,14 @@
 from typing import Any
 
 from django.db.models import QuerySet
+from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 from rest_framework import status
 from rest_framework.generics import ListAPIView, RetrieveAPIView
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
+from rest_framework.views import APIView
 
 from agent.always_on_agent.serializers import (
     AlwaysOnAgentInstanceDetailSerializer,
@@ -27,15 +29,40 @@ class AlwaysOnAgentInstancesView(ListAPIView):
     serializer_class = AlwaysOnAgentInstanceSerializer
 
     def get_queryset(self) -> QuerySet[AlwaysOnAgentInstance]:
-        return instances_visible_to(self.request).filter(agent_id=self.kwargs["agent_id"])
+        instances = instances_visible_to(self.request).select_related("conversation__user")
+        filters = {
+            "agent__dataset_id": self.request.query_params.get("data_set_id"),
+            "agent_id": self.request.query_params.get("agent_id"),
+            "status": self.request.query_params.get("status"),
+        }
+        return instances.filter(**{lookup: value for lookup, value in filters.items() if value})
 
     @swagger_auto_schema(
-        operation_description="List the instances of the agent the caller can see, newest first: their own, and "
-        "everyone's on a data set where they can view all.",
+        operation_description="List the instances the caller can see, newest first: their own, and everyone's on a "
+        "data set where they can view all.",
+        manual_parameters=[
+            openapi.Parameter(
+                "data_set_id", openapi.IN_QUERY, description="Filter by data set ID", type=openapi.TYPE_INTEGER
+            ),
+            openapi.Parameter(
+                "agent_id", openapi.IN_QUERY, description="Filter by agent ID", type=openapi.TYPE_INTEGER
+            ),
+            openapi.Parameter(
+                "status",
+                openapi.IN_QUERY,
+                description="Filter by status",
+                type=openapi.TYPE_STRING,
+                enum=AlwaysOnAgentInstance.Status.values,
+            ),
+        ],
         responses={200: AlwaysOnAgentInstanceSerializer(many=True)},
     )
     def get(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         return super().get(request, *args, **kwargs)
+
+
+class StartAlwaysOnAgentInstanceView(APIView):
+    permission_classes = [IsAuthenticated]
 
     @swagger_auto_schema(
         operation_description="Start an instance of an always-on agent, owned by the caller.",

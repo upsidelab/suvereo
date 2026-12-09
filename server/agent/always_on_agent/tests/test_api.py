@@ -172,7 +172,7 @@ class TestInstances:
         from agent.always_on_agent.services import AlwaysOnAgentService
 
         AlwaysOnAgentService().start_instance(agent, baker.make("account.User"), "fake-always-on")
-        response = api_client.get(f"/api/agents/{agent.pk}/always-on-agent-instances/")
+        response = api_client.get(f"/api/always-on-agent-instances/?agent_id={agent.pk}")
         assert [row["id"] for row in response.data["results"]] == [instance.pk]
 
     def test_retrieve_own_instance(self, api_client, instance):
@@ -188,8 +188,15 @@ class TestInstances:
         settings.AVAILABLE_ALWAYS_ON_AGENT_DEFINITIONS = []
         assert api_client.get(f"/api/always-on-agent-instances/{instance.pk}/").data["event_types"] == []
 
+    def test_detail_counts_events_by_status(self, api_client, instance):
+        baker.make(AlwaysOnAgentEvent, instance=instance, _quantity=2)
+        baker.make(AlwaysOnAgentEvent, instance=instance, status=AlwaysOnAgentEvent.Status.FAILED)
+        baker.make(AlwaysOnAgentEvent, status=AlwaysOnAgentEvent.Status.FINISHED)
+        counts = api_client.get(f"/api/always-on-agent-instances/{instance.pk}/").data["event_counts"]
+        assert counts == {"pending": 2, "in_progress": 0, "finished": 0, "failed": 1}
+
     def test_list_does_not_include_event_types(self, api_client, agent, instance):
-        rows = api_client.get(f"/api/agents/{agent.pk}/always-on-agent-instances/").data["results"]
+        rows = api_client.get(f"/api/always-on-agent-instances/?agent_id={agent.pk}").data["results"]
         assert "event_types" not in rows[0]
 
     def test_retrieve_foreign_instance_gets_404(self, instance):
@@ -202,7 +209,7 @@ class TestInstances:
     def test_unauthenticated(self, agent):
         from rest_framework.test import APIClient
 
-        assert APIClient().get(f"/api/agents/{agent.pk}/always-on-agent-instances/").status_code == 401
+        assert APIClient().get("/api/always-on-agent-instances/").status_code == 401
 
 
 @pytest.mark.django_db
@@ -235,6 +242,16 @@ class TestListEvents:
         baker.make(AlwaysOnAgentEvent, instance=instance)
         response = api_client.get(f"/api/always-on-agent-instances/{instance.pk}/events/?status=finished")
         assert [row["id"] for row in response.data["results"]] == [finished.pk]
+
+    def test_filters_by_priority(self, api_client, instance):
+        high = baker.make(AlwaysOnAgentEvent, instance=instance, priority=AlwaysOnAgentEvent.Priority.HIGH)
+        baker.make(AlwaysOnAgentEvent, instance=instance, priority=AlwaysOnAgentEvent.Priority.LOW)
+        response = api_client.get(f"/api/always-on-agent-instances/{instance.pk}/events/?priority=high")
+        assert [row["id"] for row in response.data["results"]] == [high.pk]
+
+    def test_unknown_priority_is_rejected(self, api_client, instance):
+        response = api_client.get(f"/api/always-on-agent-instances/{instance.pk}/events/?priority=urgent")
+        assert response.status_code == 400
 
     def test_foreign_instance_gets_404(self, instance):
         from rest_framework.test import APIClient
@@ -270,3 +287,19 @@ class TestEventDetail:
 
         event = baker.make(AlwaysOnAgentEvent, instance=instance)
         assert APIClient().get(f"/api/always-on-agent-instances/{instance.pk}/events/{event.pk}/").status_code == 401
+
+
+@pytest.mark.django_db
+class TestListInstancesAcrossAgents:
+    def test_lists_own_instances_filtered_by_dataset(self, api_client, agent, user, data_set):
+        grant(user, PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.CREATE)
+        api_client.post(f"/api/agents/{agent.pk}/always-on-agent-instances/", START_BODY, format="json")
+        response = api_client.get(f"/api/always-on-agent-instances/?data_set_id={data_set.pk}")
+        assert [row["owner_email"] for row in response.data["results"]] == [user.email]
+        assert api_client.get("/api/always-on-agent-instances/?data_set_id=0").data["results"] == []
+        assert api_client.get("/api/always-on-agent-instances/?status=stopped").data["results"] == []
+
+    def test_unauthenticated(self):
+        from rest_framework.test import APIClient
+
+        assert APIClient().get("/api/always-on-agent-instances/").status_code == 401
