@@ -28,7 +28,7 @@ In practice:
 ## Apps
 
 - `account` — users, groups, roles, service accounts, JWT auth (access + refresh tokens), `account/authorization/` (permission codes and rules)
-- `agent` — agents, conversations (`agent/conversation/`, `ConversationManager`), agentic execution (`agent/agentic_execution/`), sandbox sessions and their sweeper (`agent/sandbox/`), task status (`agent/task_status/`), agent building and plugin registries (`agent/core/`), memory strategies (`agent/core/memory/`), file parsers
+- `agent` — agents, conversations (`agent/conversation/`, `ConversationManager`), agentic execution (`agent/agentic_execution/`), sandbox sessions, their sweeper and saved workspaces (`agent/sandbox/`; an agent gets a sandbox only with `Agent.sandbox_enabled` on and a provider on its data set; with `DataSet.sandbox_persist_workspace` on, `/workspace` is saved when a sandbox is removed and restored in the next one), task status (`agent/task_status/`), agent building and plugin registries (`agent/core/`), memory strategies (`agent/core/memory/`), file parsers
 - `catalog` — data sets, integrations and their OAuth flow (`catalog/integrations/`), integration sync task status (`catalog/task_status/`), entities, indexing pipeline, retrieval; embeddings are stored with pgvector
 - `pecl` — project settings, URL routing, Celery app
 - `utils` — shared helpers (base registry, function helpers, serializers, `utils/views/task_status.py` base task status view)

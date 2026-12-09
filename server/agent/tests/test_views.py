@@ -352,6 +352,7 @@ class TestAgentView:
             assert response.status_code == status.HTTP_201_CREATED
             created = Agent.objects.get(pk=response.data["id"])
             assert created.name == "name"
+            assert created.sandbox_enabled is False
 
     def test_post_creates_agent_optional_fields_saved(self, api_client, user, url, config):
         dataset = baker.make(DataSet)
@@ -535,6 +536,18 @@ class TestAgentDetailsView:
             agent_instance.refresh_from_db()
             assert agent_instance.name == "updated"
             assert agent_instance.config == updated_config
+
+    def test_put_turns_the_sandbox_on(self, api_client, user, agent_instance, url, config):
+        _grant_dataset_permission(user, agent_instance.dataset, PERMISSIONS.AGENT.CHANGE)
+        payload = {"name": "cfg1", "config": config, "agent_type": "agent_1", "sandbox_enabled": True}
+
+        with patch("agent.serializers.customs.fields.AgentRegistry.get_plugin_classes", return_value=AGENT_CLASSES):
+            response = api_client.put(url, payload, format="json")
+
+        assert response.status_code == status.HTTP_200_OK
+        assert response.data["sandbox_enabled"] is True
+        agent_instance.refresh_from_db()
+        assert agent_instance.sandbox_enabled is True
 
     def test_put_cannot_move_agent_to_another_dataset(self, api_client, user, agent_instance, url, config):
         _grant_dataset_permission(user, agent_instance.dataset, PERMISSIONS.AGENT.CHANGE)

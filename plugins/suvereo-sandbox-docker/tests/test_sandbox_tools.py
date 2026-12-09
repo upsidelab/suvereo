@@ -7,7 +7,12 @@ import pytest
 from sandbox_mocks import KNOWN_FILES_PATH, MockSandbox, attach_calls, build_tool
 from suvereo_agent_tools import RunPythonTool, RunShellTool
 from suvereo_agent_tools.tools.sandbox import output_sender
-from suvereo_agent_tools.tools.sandbox.result_formatter import MAX_OUTPUT_CHARACTERS, RESET_NOTICE, TIMEOUT_NOTICE
+from suvereo_agent_tools.tools.sandbox.result_formatter import (
+    MAX_OUTPUT_CHARACTERS,
+    RESET_NOTICE,
+    TIMEOUT_NOTICE,
+    WORKSPACE_CLEARED_NOTICE,
+)
 from suvereo_common.sandbox import ExecResult, SandboxDisabled, SandboxError, SandboxUnavailable
 from suvereo_sandbox_docker import DockerSandbox
 
@@ -177,10 +182,17 @@ class TestSandboxTools:
 
         assert output == f"{RESET_NOTICE}\n{TIMEOUT_NOTICE}\nExit code: 124"
 
+    def test_a_cleared_workspace_is_reported_instead_of_the_reset(self):
+        result = ExecResult(exit_code=0, stdout="", stderr="", state_reset=True, workspace_cleared=True)
+
+        output = build_tool(RunShellTool, MockSandbox(result)).run(command="ls")
+
+        assert output == f"{WORKSPACE_CLEARED_NOTICE}\nExit code: 0"
+
     @pytest.mark.parametrize(
         ("error", "expected"),
         [
-            (SandboxDisabled(), "The sandbox is turned off for this data set"),
+            (SandboxDisabled(), "The sandbox is turned off for this agent or data set"),
             (SandboxUnavailable("host down"), "The sandbox is unavailable, so the code couldn't be run: host down."),
         ],
     )

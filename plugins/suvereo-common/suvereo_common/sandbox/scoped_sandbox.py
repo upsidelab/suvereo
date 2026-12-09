@@ -10,8 +10,9 @@ class ScopedSandbox(BaseSandbox):
     """A scope's sandbox, fetched from the service on every call.
 
     Nothing starts until the first call, and each call marks the sandbox as used, so an idle
-    one gets released and the next call starts a new one. The folder constants come from the
-    provider's sandbox class, also without starting a sandbox.
+    one gets released and the next call starts a new one. The first shell or Python result after
+    a restart says so. The folder constants come from the provider's sandbox class, also without
+    starting a sandbox.
     """
 
     def __init__(self, service: BaseSandboxService, data_set_id: Any, scope: str):
@@ -36,11 +37,13 @@ class ScopedSandbox(BaseSandbox):
 
     def shell(self, command: str, timeout: int | None = None) -> ExecResult:
         """Run a command in the scope's persistent bash session."""
-        return self._current_sandbox().shell(command, timeout)
+        return self._service.report_reset(
+            self._data_set_id, self._scope, self._current_sandbox().shell(command, timeout)
+        )
 
     def python(self, code: str, timeout: int | None = None) -> ExecResult:
         """Run code in the scope's persistent Python session."""
-        return self._current_sandbox().python(code, timeout)
+        return self._service.report_reset(self._data_set_id, self._scope, self._current_sandbox().python(code, timeout))
 
     def exec(self, command: str, timeout: int | None = None, cwd: str | None = None) -> ExecResult:
         """Run a one-off process in the scope's sandbox."""

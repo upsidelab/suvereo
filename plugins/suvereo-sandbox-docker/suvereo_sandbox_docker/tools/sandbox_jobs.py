@@ -27,6 +27,7 @@ class SandboxJobs:
             f"mkdir -p {JOBS_DIR}\n"
             f"setsid bash -c {shlex.quote(run_and_record_exit_code)} > {job}.log 2>&1 < /dev/null &\n"
             f"echo $! > {job}.pid\n"
+            f'echo "$HOSTNAME" > {job}.host\n'
             f"echo 'Started job {job_id}.'"
         )
 
@@ -35,7 +36,7 @@ class SandboxJobs:
         job = f"{JOBS_DIR}/{job_id}"
         return (
             f"{cls._fail_if_unknown(job_id)}\n"
-            f"if kill -0 $(cat {job}.pid) 2>/dev/null; then echo 'Running.'\n"
+            f"if {cls._in_this_sandbox(job)} && kill -0 $(cat {job}.pid) 2>/dev/null; then echo 'Running.'\n"
             f'elif [ -f {job}.exit ]; then echo "Finished with exit code $(cat {job}.exit)."\n'
             "else echo 'Stopped before finishing.'; fi\n"
             f"echo 'Last lines of the log:'\n"
@@ -47,9 +48,14 @@ class SandboxJobs:
         job = f"{JOBS_DIR}/{job_id}"
         return (
             f"{cls._fail_if_unknown(job_id)}\n"
-            f"if kill -TERM -- -$(cat {job}.pid) 2>/dev/null; then echo 'Stopped job {job_id}.'\n"
+            f"if {cls._in_this_sandbox(job)} && kill -TERM -- -$(cat {job}.pid) 2>/dev/null; then\n"
+            f"echo 'Stopped job {job_id}.'\n"
             f"else echo 'Job {job_id} had already ended.'; fi"
         )
+
+    @staticmethod
+    def _in_this_sandbox(job: str) -> str:
+        return f'[ "$(cat {job}.host 2>/dev/null)" = "$HOSTNAME" ]'
 
     @staticmethod
     def _fail_if_unknown(job_id: str) -> str:

@@ -21,6 +21,9 @@ class Agent(models.Model):
     agent_type = models.CharField(max_length=255, blank=False)
     config = models.JSONField()
     file_upload = models.BooleanField(default=False)
+    sandbox_enabled = models.BooleanField(
+        default=False, db_comment="Lets the agent's tools use the data set's sandbox."
+    )
     tool_providing_integrations = models.ManyToManyField("catalog.Integration", blank=True, related_name="agents")
 
     dataset = models.ForeignKey(DataSet, on_delete=models.CASCADE, related_name="agents")

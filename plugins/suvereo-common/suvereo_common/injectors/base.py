@@ -34,7 +34,7 @@ class BaseInjector(ABC):
     def sandbox(self) -> BaseSandbox:
         """The conversation's sandbox, started on first use.
 
-        Raises SandboxDisabled, on access or on the first call, when the data set has no sandbox.
+        Raises SandboxDisabled, on access or on the first call, when the data set has no sandbox or the agent's sandbox is turned off.
         """
         if self._sandbox is None:
             raise SandboxDisabled()

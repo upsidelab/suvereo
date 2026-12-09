@@ -11,7 +11,8 @@ from suvereo_agent_tools.tools.sandbox.result_formatter import ResultFormatter
 
 OUTPUT_DIR_PLACEHOLDER = "{output_dir}"
 SANDBOX_DISABLED_MESSAGE = (
-    "The sandbox is turned off for this data set, so no code was run. Tell the user and answer without running code."
+    "The sandbox is turned off for this agent or data set, so no code was run. "
+    "Tell the user and answer without running code."
 )
 SANDBOX_UNAVAILABLE_MESSAGE = (
     "The sandbox is unavailable, so the code couldn't be run: {error}. "

@@ -5,13 +5,18 @@ RESET_NOTICE = (
     "The sandbox session was restarted before this call, so shell and Python state "
     "(variables, imports, working directory) was reset."
 )
+WORKSPACE_CLEARED_NOTICE = (
+    "The sandbox was restarted since the last run_python or run_shell call: files that were in the workspace before "
+    "the restart were cleared, and shell and Python state (variables, imports, working directory) was reset."
+)
 TIMEOUT_NOTICE = "The call ran over its time limit and was interrupted."
 
 
 class ResultFormatter:
     def format(self, result: ExecResult, sent_files: list[str], send_errors: list[str]) -> str:
         sections = [
-            (result.state_reset, RESET_NOTICE),
+            (result.state_reset and not result.workspace_cleared, RESET_NOTICE),
+            (result.workspace_cleared, WORKSPACE_CLEARED_NOTICE),
             (result.timed_out, TIMEOUT_NOTICE),
             (True, f"Exit code: {result.exit_code}"),
             (result.stdout, f"stdout:\n{self._truncated(result.stdout)}"),

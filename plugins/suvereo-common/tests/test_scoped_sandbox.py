@@ -11,6 +11,7 @@ from suvereo_common.sandbox import BaseSandboxService, ExecResult, SandboxDisabl
 def _service() -> MagicMock:
     service = MagicMock(spec=BaseSandboxService)
     service.get.return_value.python.return_value = ExecResult(exit_code=0, stdout="2", stderr="")
+    service.report_reset.side_effect = lambda data_set_id, scope, result: result
     return service
 
 
@@ -51,6 +52,22 @@ class TestScopedSandbox:
         assert sandbox.OUTPUT_DIR == "/out"
         service.sandbox_class.assert_called_once_with(3)
         service.get.assert_not_called()
+
+    def test_shell_and_python_results_report_a_restart(self):
+        service = _service()
+        reported = ExecResult(exit_code=0, stdout="2", stderr="", state_reset=True)
+        service.report_reset.side_effect = None
+        service.report_reset.return_value = reported
+
+        result = ScopedSandbox(service, 3, "conversation:7").python("1 + 1")
+
+        assert result is reported
+        service.report_reset.assert_called_once_with(3, "conversation:7", service.get.return_value.python.return_value)
+
+    def test_the_default_service_reports_no_restart(self):
+        result = ExecResult(exit_code=0, stdout="", stderr="")
+
+        assert BaseSandboxService.report_reset(MagicMock(), 3, "conversation:7", result) is result
 
     def test_file_calls_go_to_the_scopes_sandbox(self):
         service = _service()

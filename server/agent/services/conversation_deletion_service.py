@@ -17,7 +17,9 @@ class ConversationDeletionService:
         with transaction.atomic():
             sandbox_sessions = SandboxSession.objects.select_for_update().filter(scope__in=scopes)
             kept = SandboxService().release_sessions(sandbox_sessions)
-            sandbox_sessions.exclude(pk__in=[session.pk for session in kept]).delete()
+            deleted_sessions = sandbox_sessions.exclude(pk__in=[session.pk for session in kept])
+            files += [session.snapshot for session in deleted_sessions if session.snapshot]
+            deleted_sessions.delete()
             ConversationFile.objects.filter(conversation_id__in=ids).delete()
             AgenticExecution.objects.filter(conversation_id__in=ids).delete()
             Conversation.all_objects.filter(id__in=ids).update(last_summarized_message=None)
