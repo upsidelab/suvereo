@@ -6,9 +6,10 @@ from typing import Any
 
 from suvereo_common.sandbox import BaseSandbox, FileInfo, SandboxError
 
-OUTPUT_DIR = "/workspace/output"
-KNOWN_FILES_PATH = "/workspace/.suvereo/known_output_files.json"
-PREPARE_COMMAND = f"mkdir -p {OUTPUT_DIR} && cat {KNOWN_FILES_PATH} 2>/dev/null || true"
+from suvereo_sandbox_docker.sandbox import DockerSandbox
+
+KNOWN_FILES_PATH = f"{DockerSandbox.STATE_DIR}/known_output_files.json"
+PREPARE_COMMAND = f"mkdir -p {DockerSandbox.OUTPUT_DIR} && cat {KNOWN_FILES_PATH} 2>/dev/null || true"
 MAX_FILE_BYTES = 100_000_000
 
 
@@ -22,13 +23,13 @@ class OutputSender:
         self._known_hashes = self._parse_known_hashes(self._sandbox.exec(PREPARE_COMMAND).stdout)
 
     def send_new_files(self) -> tuple[list[str], list[str]]:
-        files = self._sandbox.list_files(OUTPUT_DIR)
+        files = self._sandbox.list_files(DockerSandbox.OUTPUT_DIR)
         known_hashes = {file.path: file.sha256 for file in files if self._known_hashes.get(file.path) == file.sha256}
         sent_files, errors = [], []
         for file in files:
             if file.path in known_hashes:
                 continue
-            name = posixpath.relpath(file.path, OUTPUT_DIR).replace("/", "_")
+            name = posixpath.relpath(file.path, DockerSandbox.OUTPUT_DIR).replace("/", "_")
             error = self._send_file(file, name)
             if error is None:
                 sent_files.append(name)

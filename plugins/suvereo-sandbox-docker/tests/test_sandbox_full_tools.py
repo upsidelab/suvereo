@@ -1,9 +1,11 @@
 import shlex
 
-from sandbox_mocks import MockSandbox, attach_calls, build_tool
-from suvereo_agent_tools import (
-    SANDBOX_FULL_TOOLS,
+from sandbox_mocks import MockFailingPutSandbox, MockSandbox, attach_calls, build_tool
+from suvereo_common.sandbox import ExecResult, SandboxError, SandboxUnavailable
+from suvereo_sandbox_docker import DockerSandbox, DockerSandboxProvider
+from suvereo_sandbox_docker.tools import (
     JobStatusTool,
+    ListPackagesTool,
     ReadFileTool,
     RunPythonTool,
     RunShellTool,
@@ -11,22 +13,20 @@ from suvereo_agent_tools import (
     StopJobTool,
     WriteFileTool,
 )
-from suvereo_agent_tools.tools.sandbox.output_sender import OUTPUT_DIR
-from suvereo_agent_tools.tools.sandbox.read_file_tool import PRINT_LINES
-from suvereo_agent_tools.tools.sandbox.sandbox_jobs import SandboxJobs
-from suvereo_common.sandbox import ExecResult, SandboxError, SandboxUnavailable
-
-
-class MockFailingPutSandbox(MockSandbox):
-    def __init__(self, error: SandboxError):
-        super().__init__()
-        self.error = error
-
-    def put_file(self, path: str, content: bytes) -> None:
-        raise self.error
+from suvereo_sandbox_docker.tools.list_packages_tool import LIST_PACKAGES_COMMAND
+from suvereo_sandbox_docker.tools.read_file_tool import PRINT_LINES
+from suvereo_sandbox_docker.tools.sandbox_jobs import SandboxJobs
 
 
 class TestSandboxFullTools:
+    def test_list_packages_lists_the_installed_python_packages(self):
+        sandbox = MockSandbox(ExecResult(exit_code=0, stdout="pandas==2.2.3\n", stderr=""))
+
+        output = build_tool(ListPackagesTool, sandbox).run()
+
+        assert sandbox.calls == [("exec", LIST_PACKAGES_COMMAND)]
+        assert "stdout:\npandas==2.2.3" in output
+
     def test_read_file_reads_the_requested_lines(self):
         sandbox = MockSandbox(ExecResult(exit_code=0, stdout="3\tc\n[9 lines in total]\n", stderr=""))
 
@@ -46,7 +46,7 @@ class TestSandboxFullTools:
     def test_a_file_written_to_the_output_folder_is_sent(self):
         tool = build_tool(WriteFileTool, MockSandbox())
 
-        output = tool.run(path=f"{OUTPUT_DIR}/report.csv", content="a,b")
+        output = tool.run(path=f"{DockerSandbox.OUTPUT_DIR}/report.csv", content="a,b")
 
         assert attach_calls(tool) == [(7, "report.csv", b"a,b", "text/csv")]
         assert output.endswith("Files sent to the user: report.csv")
@@ -95,13 +95,14 @@ class TestSandboxFullTools:
         assert status == "There is no job x; rm -rf /; jobs end when the sandbox restarts."
         assert stop == "There is no job ../a; jobs end when the sandbox restarts."
 
-    def test_the_full_set_adds_the_file_and_job_tools(self):
-        assert [config.tool_class for config in SANDBOX_FULL_TOOLS] == [
+    def test_the_provider_offers_the_full_set(self):
+        assert [
             RunPythonTool,
             RunShellTool,
+            ListPackagesTool,
             ReadFileTool,
             WriteFileTool,
             StartJobTool,
             JobStatusTool,
             StopJobTool,
-        ]
+        ] == DockerSandboxProvider.TOOLS

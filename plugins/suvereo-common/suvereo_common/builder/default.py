@@ -21,7 +21,7 @@ from suvereo_common.injectors import BaseInjector
 from suvereo_common.integrations import BaseToolProvidingIntegration
 from suvereo_common.memory import BaseMemoryCompactor
 from suvereo_common.registry import BaseDBModelsRegistry, BaseEmbeddingProviderRegistry, BaseLanguageModelRegistry
-from suvereo_common.sandbox import ScopedSandbox, conversation_scope
+from suvereo_common.sandbox import SandboxDisabled, SandboxError, ScopedSandbox, conversation_scope
 from suvereo_common.structures import RepositoriesInstances
 from suvereo_common.tools import BaseAgentTool, BaseFileTool, BaseFunctionTool, BaseLLMTool
 from suvereo_common.utils import deep_merge, run_off_event_loop
@@ -222,7 +222,28 @@ class AgentBuilder(BaseAgentBuilder[ConfigT]):
                 tools.append(self._build_file_tool(config=tool_config, injector=injector, default_llm=default_llm))
             else:
                 continue
-        return tools
+        return tools + self._build_sandbox_tools(default_llm, injector, {tool.NAME for tool in tools})
+
+    def _build_sandbox_tools(
+        self, default_llm: BaseLanguageModel, injector: BaseInjector, taken_names: set[str]
+    ) -> list[BaseFileTool]:
+        """The sandbox provider's tools, when the agent has a sandbox; names the agent already uses are skipped."""
+        if not self._config.sandbox_service:
+            return []
+        try:
+            tool_classes = self._config.sandbox_service().tools(self._data_set_id)
+        except SandboxDisabled:
+            return []
+        except SandboxError as e:
+            logger.warning("The sandbox tools of data set %s are unavailable: %s", self._data_set_id, e)
+            return []
+        return [
+            self._build_file_tool(
+                config=FileToolConfig(tool_class=tool_class), default_llm=default_llm, injector=injector
+            )
+            for tool_class in tool_classes
+            if tool_class.NAME not in taken_names
+        ]
 
     def _build_function_tool(self, config: FunctionToolConfig) -> BaseFunctionTool:
         return config.tool_class()

@@ -11,6 +11,7 @@ from suvereo_common.sandbox import BaseSandbox, BaseSandboxProvider, ResolvedSan
 
 from suvereo_sandbox_docker.container_exec import ContainerExec
 from suvereo_sandbox_docker.sandbox import DockerSandbox
+from suvereo_sandbox_docker.tools import SANDBOX_TOOLS
 
 COMMAND_TIMEOUT_LABEL = "suvereo.sandbox.command_timeout"
 SANDBOX_UID = 1000
@@ -30,6 +31,7 @@ def shared_client() -> docker.DockerClient:
 
 class DockerSandboxProvider(BaseSandboxProvider):
     NAME = "Docker"
+    TOOLS = SANDBOX_TOOLS
 
     def __init__(self, client: docker.DockerClient | None = None):
         self._client = client or shared_client()
@@ -98,7 +100,7 @@ class DockerSandboxProvider(BaseSandboxProvider):
             "user": f"{SANDBOX_UID}:{SANDBOX_UID}",
             "network_mode": "none",
             "read_only": True,
-            "tmpfs": {"/workspace": workspace, "/tmp": f"size={TMP_SIZE_MB}m,mode=1777"},
+            "tmpfs": {DockerSandbox.WORKSPACE: workspace, "/tmp": f"size={TMP_SIZE_MB}m,mode=1777"},
             "cap_drop": ["ALL"],
             "security_opt": ["no-new-privileges"],
             "mem_limit": memory,

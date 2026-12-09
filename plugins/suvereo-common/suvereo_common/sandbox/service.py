@@ -1,8 +1,11 @@
 from abc import ABC, abstractmethod
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from suvereo_common.sandbox.resources_config import SandboxResourcesConfig
 from suvereo_common.sandbox.sandbox import BaseSandbox
+
+if TYPE_CHECKING:
+    from suvereo_common.tools import BaseFileTool
 
 
 class BaseSandboxService(ABC):
@@ -23,3 +26,11 @@ class BaseSandboxService(ABC):
     @abstractmethod
     def release(self, data_set_id: Any, scope: str) -> None:
         """End the scope's sandbox."""
+
+    @abstractmethod
+    def tools(self, data_set_id: Any) -> list[type["BaseFileTool"]]:
+        """Return the sandbox tools of the data set's provider without starting a sandbox.
+
+        Raises SandboxDisabled when the data set has no sandbox and SandboxUnavailable when its provider
+        isn't installed.
+        """

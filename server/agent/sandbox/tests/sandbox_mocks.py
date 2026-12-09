@@ -1,5 +1,6 @@
 from itertools import count
 
+from pydantic import BaseModel
 from suvereo_common.sandbox import (
     BaseSandbox,
     BaseSandboxProvider,
@@ -8,6 +9,7 @@ from suvereo_common.sandbox import (
     ResolvedSandboxResourcesConfig,
     SandboxTemplate,
 )
+from suvereo_common.tools import BaseFileTool
 
 MOCK_TEMPLATE = SandboxTemplate(name="python-data", image="suvereo/sandbox-python")
 
@@ -35,8 +37,19 @@ class MockSandbox(BaseSandbox):
         return []
 
 
+class MockSandboxTool(BaseFileTool):
+    NAME = "mock_sandbox_tool"
+    DESCRIPTION = "Runs nothing."
+    ARGS_SCHEMA = BaseModel
+    RETURN_DIRECT = False
+
+    def run(self) -> str:
+        return ""
+
+
 class MockSandboxProvider(BaseSandboxProvider):
     NAME = "Mock"
+    TOOLS = [MockSandboxTool]
     alive: set[str] = set()
     created: list[tuple[ResolvedSandboxResourcesConfig, dict[str, str]]] = []
     destroyed: list[str] = []

@@ -7,6 +7,7 @@ Runs sandboxes as locked-down Docker containers.
 - `DockerSandboxProvider` (`NAME = "Docker"`) — creates, checks and destroys containers through the Docker API (`docker.from_env()`, so `DOCKER_HOST` and its TLS settings). Containers have no network, a read-only root, tmpfs `/workspace` and `/tmp`, no capabilities, memory (the resources config's memory plus the workspace and `/tmp`, since tmpfs counts as memory), CPU and file-size limits from the resolved resources config, and fixed limits of 128 processes and 1024 open files. `SANDBOX_DOCKER_RUNTIME=runsc` runs them under gVisor.
 - `DockerSandbox` — runs `shell`, `python` and the file calls as `sandboxctl` over a Docker exec, with input framed on stdin; `exec` runs the command directly under `timeout`, with its output cut at 1 MB. `get_file` refuses files over 100 MB.
 - `PYTHON_DATA_TEMPLATE` — the `python-data` template (`suvereo/sandbox-python`).
+- `tools/` — the provider's `TOOLS`, which the agent builder adds to every agent whose data set uses this provider: `run_python`, `run_shell`, `list_packages`, `read_file`, `write_file`, `start_job`, `job_status`, `stop_job`. They use bash and the folder layout of these images, defined once as `DockerSandbox.WORKSPACE`, `OUTPUT_DIR` and `STATE_DIR`; descriptions are built from them, and the installed libraries come from `list_packages`, not the descriptions. `BaseSandboxTool` runs one call at a time per conversation and attaches new or changed files in `/workspace/output`.
 
 ## Images (`images/`)
 
@@ -27,4 +28,4 @@ In the development compose, the `sandbox-images` service builds both into the `s
 From the server's environment, with this plugin installed (`poetry run pip install -e ../plugins/suvereo-sandbox-docker`):
 
 - `sandboxd`: `cd server && poetry run pytest ../plugins/suvereo-sandbox-docker/images/base/tests`
-- provider: `cd server && poetry run pytest ../plugins/suvereo-sandbox-docker/tests` — needs Docker; builds the images first.
+- provider: `cd server && poetry run pytest ../plugins/suvereo-sandbox-docker/tests` — the provider tests need Docker and build the images first; the tool tests (`test_sandbox_*tools.py`) run against a mock sandbox.

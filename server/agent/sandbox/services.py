@@ -13,6 +13,7 @@ from suvereo_common.sandbox import (
     SandboxResourcesConfig,
     SandboxUnavailable,
 )
+from suvereo_common.tools import BaseFileTool
 
 from agent.core.registries.sandboxes import SandboxProviderRegistry
 from agent.models import SandboxSession
@@ -50,6 +51,13 @@ class SandboxService(BaseSandboxService):
                 self._destroy_ref_quietly(provider, sandbox_ref, scope)
             self._raise_as_sandbox_error(e)
         return sandbox
+
+    def tools(self, data_set_id: Any) -> list[type[BaseFileTool]]:
+        try:
+            data_set = self._provider_registry.get_data_set(data_set_id)
+            return list(self._provider_registry.provider_class_for(data_set).TOOLS)
+        except BaseException as e:
+            self._raise_as_sandbox_error(e)
 
     def release(self, data_set_id: Any, scope: str) -> None:
         try:

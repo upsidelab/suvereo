@@ -2,7 +2,9 @@ import re
 import shlex
 import uuid
 
-JOBS_DIR = "/workspace/.suvereo/jobs"
+from suvereo_sandbox_docker.sandbox import DockerSandbox
+
+JOBS_DIR = f"{DockerSandbox.STATE_DIR}/jobs"
 JOB_ID_PATTERN = re.compile(r"[0-9a-f]{12}")
 LOG_TAIL_LINES = 50
 UNKNOWN_JOB_MESSAGE = "There is no job {job_id}; jobs end when the sandbox restarts."

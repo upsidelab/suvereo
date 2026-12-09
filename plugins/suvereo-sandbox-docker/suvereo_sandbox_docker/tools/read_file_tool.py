@@ -2,7 +2,8 @@ import shlex
 
 from pydantic import BaseModel, Field
 
-from suvereo_agent_tools.tools.sandbox.base_sandbox_tool import BaseSandboxTool
+from suvereo_sandbox_docker.sandbox import DockerSandbox
+from suvereo_sandbox_docker.tools.base_sandbox_tool import BaseSandboxTool
 
 DEFAULT_LINE_LIMIT = 200
 MAX_LINE_LIMIT = 1000
@@ -10,7 +11,7 @@ PRINT_LINES = 'NR >= first && NR <= last { printf "%d\\t%s\\n", NR, $0 } END { p
 
 
 class ReadFileToolInput(BaseModel):
-    path: str = Field(description="Path of a text file in the sandbox, e.g. /workspace/data.csv.")
+    path: str = Field(description=f"Path of a text file in the sandbox, e.g. {DockerSandbox.WORKSPACE}/data.csv.")
     offset: int = Field(default=1, ge=1, description="First line to read, counted from 1.")
     limit: int = Field(default=DEFAULT_LINE_LIMIT, ge=1, le=MAX_LINE_LIMIT, description="How many lines to read.")
 

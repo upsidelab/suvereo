@@ -1,7 +1,7 @@
 from pydantic import BaseModel, Field
 
-from suvereo_agent_tools.tools.sandbox.base_sandbox_tool import BaseSandboxTool
-from suvereo_agent_tools.tools.sandbox.sandbox_jobs import UNKNOWN_JOB_MESSAGE, SandboxJobs
+from suvereo_sandbox_docker.tools.base_sandbox_tool import BaseSandboxTool
+from suvereo_sandbox_docker.tools.sandbox_jobs import UNKNOWN_JOB_MESSAGE, SandboxJobs
 
 
 class StopJobToolInput(BaseModel):
