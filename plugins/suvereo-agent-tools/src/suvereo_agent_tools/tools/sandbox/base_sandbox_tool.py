@@ -10,7 +10,6 @@ from suvereo_agent_tools.tools.sandbox.output_sender import OutputSender
 from suvereo_agent_tools.tools.sandbox.result_formatter import ResultFormatter
 
 OUTPUT_DIR_PLACEHOLDER = "{output_dir}"
-UNKNOWN_OUTPUT_DIR = "the sandbox's output folder"
 SANDBOX_DISABLED_MESSAGE = (
     "The sandbox is turned off for this data set, so no code was run. Tell the user and answer without running code."
 )
@@ -26,13 +25,7 @@ class BaseSandboxTool(BaseFileTool, ABC):
     def __init__(self, *args: Any, **kwargs: Any):
         super().__init__(*args, **kwargs)
         if OUTPUT_DIR_PLACEHOLDER in self.DESCRIPTION:
-            self.DESCRIPTION = self.DESCRIPTION.replace(OUTPUT_DIR_PLACEHOLDER, self._output_dir())
-
-    def _output_dir(self) -> str:
-        try:
-            return self._injector.sandbox.OUTPUT_DIR
-        except SandboxError:
-            return UNKNOWN_OUTPUT_DIR
+            self.DESCRIPTION = self.DESCRIPTION.replace(OUTPUT_DIR_PLACEHOLDER, self._injector.sandbox.OUTPUT_DIR)
 
     def _run_in_sandbox(self, execute: Callable[[BaseSandbox], ExecResult]) -> str:
         with self._conversation_locks.lock_for(self._conversation_id):
