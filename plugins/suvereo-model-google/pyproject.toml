@@ -1,6 +1,6 @@
 [tool.poetry]
 name = "suvereo-model-google"
-version = "1.0.0"
+version = "1.0.1"
 description = "A plugin for Suvereo that provides a Google Gemini connector."
 authors = ["Damian Sowiński <damian.sowinski@upsidelab.io>"]
 readme = "README.md"
