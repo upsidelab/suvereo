@@ -26,6 +26,11 @@ def status_of(instance):
 
 
 @pytest.fixture
+def push_events_permission(user):
+    grant(user, PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.PUSH_EVENTS)
+
+
+@pytest.fixture
 def woken(monkeypatch):
     calls = []
     monkeypatch.setattr(process_inbox_queue_task, "delay", calls.append)
@@ -60,7 +65,9 @@ class TestOwnerControls:
         assert control(api_client, instance, action).status_code == 409
         assert status_of(instance) == from_status
 
-    def test_paused_instance_still_queues_events_without_waking(self, api_client, instance, woken):
+    def test_paused_instance_still_queues_events_without_waking(
+        self, api_client, instance, woken, push_events_permission
+    ):
         control(api_client, instance, "pause")
         body = {"type": "order.created", "input": {"order_id": 1}}
         response = api_client.post(f"/api/always-on-agent-instances/{instance.pk}/events/", body, format="json")
@@ -92,7 +99,7 @@ class TestOwnerControls:
         control(api_client, instance, "stop")
         assert set(instance.events.values_list("pk", flat=True)) == {event.pk for event in events}
 
-    def test_stopped_instance_rejects_new_events_and_stays_readable(self, api_client, instance):
+    def test_stopped_instance_rejects_new_events_and_stays_readable(self, api_client, instance, push_events_permission):
         control(api_client, instance, "stop")
         body = {"type": "order.created", "input": {"order_id": 1}}
         events_url = f"/api/always-on-agent-instances/{instance.pk}/events/"

@@ -11,6 +11,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from suvereo_common.always_on_agent import EventTypeNotAcceptedError, InvalidEventInputError
 
+from account.authorization import PERMISSIONS, has_dataset_perm
 from agent.always_on_agent.serializers import (
     AlwaysOnAgentEventSerializer,
     PostEventSerializer,
@@ -60,11 +61,12 @@ class AlwaysOnAgentEventsView(ListAPIView):
 
     @swagger_auto_schema(
         operation_description="Push an event to the inbox of an instance, validated against the schema of its type. "
-        "Only the instance's owner can.",
+        "Only the instance's owner can, and only while they hold the push events permission on its data set.",
         request_body=PostEventSerializer,
         responses={
             202: AlwaysOnAgentEventSerializer(),
             400: "Bad Request — invalid event or input, or the agent does not accept its type.",
+            403: "Forbidden — the owner lacks the push events permission on the instance's data set.",
             404: "Not Found — no such instance owned by the caller.",
             409: "Conflict — the instance is stopped.",
         },
@@ -75,6 +77,8 @@ class AlwaysOnAgentEventsView(ListAPIView):
             pk=instance_id,
             conversation__user=request.user,
         )
+        if not has_dataset_perm(request.user, PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.PUSH_EVENTS, instance.agent.dataset):
+            self.permission_denied(request)
         serializer = PostEventSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data

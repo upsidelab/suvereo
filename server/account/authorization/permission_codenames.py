@@ -35,6 +35,7 @@ class AgenticExecutionPermission(StrEnum):
 
 class AlwaysOnAgentInstancePermission(StrEnum):
     CREATE = "agent.add_alwaysonagentinstance"
+    PUSH_EVENTS = "agent.push_events_alwaysonagentinstance"
     VIEW_ALL = "agent.view_alwaysonagentinstance"
     MANAGE_ALL = "agent.manage_alwaysonagentinstance"
 

@@ -36,8 +36,13 @@ def fake_agent(monkeypatch, fake_definition_registered):
 
 
 @pytest.fixture
+def push_events_permission(user):
+    grant(user, PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.PUSH_EVENTS)
+
+
+@pytest.fixture
 def create_permission(user):
-    grant(user, PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.CREATE)
+    grant(user, PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.CREATE, PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.PUSH_EVENTS)
 
 
 START_BODY = {"always_on_agent_key": FakeAlwaysOnAgentDefinition.ALWAYS_ON_AGENT_KEY}
@@ -78,6 +83,7 @@ class TestStartInstance:
 
 
 @pytest.mark.django_db
+@pytest.mark.usefixtures("push_events_permission")
 class TestPostEvent:
     def test_owner_posts_event_and_it_is_processed(
         self, api_client, instance, django_capture_on_commit_callbacks, monkeypatch

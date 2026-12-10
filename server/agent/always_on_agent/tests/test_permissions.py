@@ -11,6 +11,7 @@ from catalog.models import DataSet
 
 CREATE = PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.CREATE
 VIEW_ALL = PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.VIEW_ALL
+PUSH_EVENTS = PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.PUSH_EVENTS
 KEY = FakeAlwaysOnAgentDefinition.ALWAYS_ON_AGENT_KEY
 
 
@@ -128,5 +129,22 @@ class TestPostEvent:
         assert self.push(watcher, other_instance).status_code == 404
         assert not AlwaysOnAgentEvent.objects.exists()
 
-    def test_owner_pushes_without_any_permission(self, instance, user):
-        assert self.push(client_for(user), instance).status_code == 202
+    def test_owner_without_push_events_gets_403(self, instance, user):
+        assert self.push(client_for(user), instance).status_code == 403
+        assert not AlwaysOnAgentEvent.objects.exists()
+
+    def test_owner_with_global_push_events_pushes(self, instance, user):
+        assert self.push(client_for(grant(user, PUSH_EVENTS)), instance).status_code == 202
+
+    def test_owner_with_push_events_on_the_data_set_pushes(self, agent, fake_definition_registered, data_set):
+        owner = data_set_member(data_set, PUSH_EVENTS)
+        owned = AlwaysOnAgentService().start_instance(agent, owner, KEY)
+        assert self.push(client_for(owner), owned).status_code == 202
+
+    def test_push_events_on_another_data_set_does_not_apply(self, instance, user):
+        assign_role(user, baker.make(DataSet), make_role("elsewhere", PUSH_EVENTS))
+        assert self.push(client_for(user), instance).status_code == 403
+
+    def test_view_all_and_manage_all_do_not_allow_pushing(self, instance, user, data_set):
+        assign_role(user, data_set, make_role("watcher", VIEW_ALL, PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.MANAGE_ALL))
+        assert self.push(client_for(user), instance).status_code == 403

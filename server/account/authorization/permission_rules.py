@@ -57,6 +57,7 @@ PERMISSION_DEPENDENCIES: dict[str, list[str]] = {
         AgenticExecutionPermission.CREATE,
         AlwaysOnAgentInstancePermission.CREATE,
     ],
+    AlwaysOnAgentInstancePermission.PUSH_EVENTS: [AlwaysOnAgentInstancePermission.CREATE],
     AlwaysOnAgentInstancePermission.VIEW_ALL: [AlwaysOnAgentInstancePermission.MANAGE_ALL],
     IntegrationPermission.VIEW: [
         IntegrationPermission.ADD,

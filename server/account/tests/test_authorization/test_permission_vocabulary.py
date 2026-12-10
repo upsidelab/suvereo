@@ -25,8 +25,8 @@ class TestPermissionVocabulary:
         """The counts are load-bearing prose: the spec, the role editor's checklist and every
         review of "what can a role carry" quote them. A permission added or moved between scopes
         without this line moving is a vocabulary change nobody agreed to."""
-        assert len(GLOBAL_SCOPE_PERMISSIONS) == 41
-        assert len(DATASET_SCOPE_PERMISSIONS) == 16
+        assert len(GLOBAL_SCOPE_PERMISSIONS) == 42
+        assert len(DATASET_SCOPE_PERMISSIONS) == 17
         assert len(PERMISSION_ENTITIES) == 11
 
     def test_every_declared_permission_is_grantable(self):

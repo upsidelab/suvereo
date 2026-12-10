@@ -12,6 +12,6 @@ class Migration(migrations.Migration):
     operations = [
         migrations.AlterModelOptions(
             name='alwaysonagentinstance',
-            options={'ordering': ['-created_at'], 'permissions': [('manage_alwaysonagentinstance', 'Can manage any always-on agent instance')]},
+            options={'ordering': ['-created_at'], 'permissions': [('manage_alwaysonagentinstance', 'Can manage any always-on agent instance'), ('push_events_alwaysonagentinstance', 'Can push events to own always-on agent instances')]},
         ),
     ]
