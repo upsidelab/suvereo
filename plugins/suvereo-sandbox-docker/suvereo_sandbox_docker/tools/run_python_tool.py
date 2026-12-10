@@ -1,15 +1,10 @@
-from pydantic import BaseModel, Field
+from suvereo_agent_tools import BaseRunPythonTool
 
 from suvereo_sandbox_docker.sandbox import DockerSandbox
-from suvereo_sandbox_docker.tools.base_sandbox_tool import BaseSandboxTool
 
 
-class RunPythonToolInput(BaseModel):
-    code: str = Field(description="Python code to run.")
-
-
-class RunPythonTool(BaseSandboxTool):
-    NAME = "run_python"
+class RunPythonTool(BaseRunPythonTool):
+    SANDBOX = DockerSandbox
     DESCRIPTION = (
         "Run Python 3 code in a persistent session in an isolated sandbox: variables and imports are kept between "
         "calls, like a notebook. Use it for calculations, data analysis, charts and file conversion. Call "
@@ -17,9 +12,3 @@ class RunPythonTool(BaseSandboxTool):
         f"{DockerSandbox.OUTPUT_DIR}: new or changed files there are sent to the user. Print what you need to see. "
         "Each call has a time limit."
     )
-    ARGS_SCHEMA = RunPythonToolInput
-    RETURN_DIRECT = False
-    CONFIGURATION_ARGS = None
-
-    def run(self, code: str) -> str:
-        return self._run_in_sandbox(lambda sandbox: sandbox.python(code))

@@ -1,12 +1,12 @@
-from abc import ABC
+from abc import ABC, abstractmethod
 from collections.abc import Callable
 
 from suvereo_common.sandbox import BaseSandbox, ExecResult, SandboxDisabled, SandboxError
 from suvereo_common.tools import BaseFileTool
 
-from suvereo_sandbox_docker.tools.conversation_locks import ConversationLocks
-from suvereo_sandbox_docker.tools.output_sender import OutputSender
-from suvereo_sandbox_docker.tools.result_formatter import ResultFormatter
+from suvereo_agent_tools.tools.sandbox.conversation_locks import ConversationLocks
+from suvereo_agent_tools.tools.sandbox.output_sender import OutputSender
+from suvereo_agent_tools.tools.sandbox.result_formatter import ResultFormatter
 
 SANDBOX_DISABLED_MESSAGE = (
     "The sandbox is turned off for this data set, so no code was run. Tell the user and answer without running code."
@@ -20,6 +20,11 @@ SANDBOX_UNAVAILABLE_MESSAGE = (
 class BaseSandboxTool(BaseFileTool, ABC):
     _conversation_locks = ConversationLocks()
 
+    @property
+    @abstractmethod
+    def SANDBOX(self) -> type[BaseSandbox]:  # noqa: N802
+        pass
+
     def _run_in_sandbox(self, execute: Callable[[BaseSandbox], ExecResult]) -> str:
         with self._conversation_locks.lock_for(self._conversation_id):
             return self._run_locked(execute)
@@ -27,7 +32,7 @@ class BaseSandboxTool(BaseFileTool, ABC):
     def _run_locked(self, execute: Callable[[BaseSandbox], ExecResult]) -> str:
         try:
             sandbox = self._injector.sandbox
-            output_sender = OutputSender(sandbox, self._attach_file)
+            output_sender = OutputSender(sandbox, self.SANDBOX, self._attach_file)
             output_sender.prepare()
             result = execute(sandbox)
         except SandboxDisabled:

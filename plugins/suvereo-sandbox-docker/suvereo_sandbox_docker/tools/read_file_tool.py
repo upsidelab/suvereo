@@ -1,9 +1,9 @@
 import shlex
 
 from pydantic import BaseModel, Field
+from suvereo_agent_tools import BaseSandboxTool
 
 from suvereo_sandbox_docker.sandbox import DockerSandbox
-from suvereo_sandbox_docker.tools.base_sandbox_tool import BaseSandboxTool
 
 DEFAULT_LINE_LIMIT = 200
 MAX_LINE_LIMIT = 1000
@@ -17,6 +17,7 @@ class ReadFileToolInput(BaseModel):
 
 
 class ReadFileTool(BaseSandboxTool):
+    SANDBOX = DockerSandbox
     NAME = "read_file"
     DESCRIPTION = (
         f"Read a text file in the sandbox, {DEFAULT_LINE_LIMIT} lines at a time, with line numbers and the total "

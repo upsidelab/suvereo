@@ -2,8 +2,11 @@ import hashlib
 import time
 from unittest.mock import MagicMock
 
+from suvereo_agent_tools.tools.sandbox.output_sender import KNOWN_FILES_NAME
 from suvereo_common.sandbox import BaseSandbox, ExecResult, FileInfo, SandboxError
-from suvereo_sandbox_docker.tools.output_sender import KNOWN_FILES_PATH, PREPARE_COMMAND
+from suvereo_sandbox_docker import DockerSandbox
+
+KNOWN_FILES_PATH = f"{DockerSandbox.STATE_DIR}/{KNOWN_FILES_NAME}"
 
 
 class MockSandbox(BaseSandbox):
@@ -12,6 +15,7 @@ class MockSandbox(BaseSandbox):
         self.result = result or ExecResult(exit_code=0, stdout="", stderr="")
         self.writes = writes or {}
         self.calls: list[tuple[str, str]] = []
+        self.reads: list[str] = []
         self.delay = 0.0
 
     def shell(self, command: str, timeout: int | None = None) -> ExecResult:
@@ -20,18 +24,19 @@ class MockSandbox(BaseSandbox):
     def python(self, code: str, timeout: int | None = None) -> ExecResult:
         return self._run("python", code)
 
-    def exec(self, command: str, timeout: int | None = None, cwd: str = "/workspace") -> ExecResult:
-        if command == PREPARE_COMMAND:
-            return ExecResult(exit_code=0, stdout=self.files.get(KNOWN_FILES_PATH, b"").decode(), stderr="")
+    def exec(self, command: str, timeout: int | None = None, cwd: str | None = None) -> ExecResult:
         return self._run("exec", command)
 
     def put_file(self, path: str, content: bytes) -> None:
         self.files[path] = content
 
     def get_file(self, path: str) -> bytes:
+        self.reads.append(path)
+        if path not in self.files:
+            raise SandboxError(f"No such file: {path}")
         return self.files[path]
 
-    def list_files(self, path: str = "/workspace") -> list[FileInfo]:
+    def list_files(self, path: str | None = None) -> list[FileInfo]:
         return [
             FileInfo(path=file_path, size=len(content), sha256=hashlib.sha256(content).hexdigest())
             for file_path, content in sorted(self.files.items())

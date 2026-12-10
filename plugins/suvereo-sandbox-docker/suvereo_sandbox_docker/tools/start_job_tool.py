@@ -1,7 +1,7 @@
 from pydantic import BaseModel, Field
+from suvereo_agent_tools import BaseSandboxTool
 
 from suvereo_sandbox_docker.sandbox import DockerSandbox
-from suvereo_sandbox_docker.tools.base_sandbox_tool import BaseSandboxTool
 from suvereo_sandbox_docker.tools.sandbox_jobs import SandboxJobs
 
 
@@ -12,6 +12,7 @@ class StartJobToolInput(BaseModel):
 
 
 class StartJobTool(BaseSandboxTool):
+    SANDBOX = DockerSandbox
     NAME = "start_job"
     DESCRIPTION = (
         "Start a bash command in the background in the sandbox, for work that takes longer than the time limit of "

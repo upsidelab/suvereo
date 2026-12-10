@@ -24,7 +24,7 @@ class MockSandbox(BaseSandbox):
     def python(self, code: str, timeout: int | None = None) -> ExecResult:
         return ExecResult(exit_code=0, stdout="", stderr="")
 
-    def exec(self, command: str, timeout: int | None = None, cwd: str = "/workspace") -> ExecResult:
+    def exec(self, command: str, timeout: int | None = None, cwd: str | None = None) -> ExecResult:
         return ExecResult(exit_code=0, stdout="", stderr="")
 
     def put_file(self, path: str, content: bytes) -> None:
@@ -33,7 +33,7 @@ class MockSandbox(BaseSandbox):
     def get_file(self, path: str) -> bytes:
         return b""
 
-    def list_files(self, path: str = "/workspace") -> list[FileInfo]:
+    def list_files(self, path: str | None = None) -> list[FileInfo]:
         return []
 
 

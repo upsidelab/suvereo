@@ -25,7 +25,7 @@ class ScopedSandbox(BaseSandbox):
         """Run code in the scope's persistent Python session."""
         return self._current_sandbox().python(code, timeout)
 
-    def exec(self, command: str, timeout: int | None = None, cwd: str = "/workspace") -> ExecResult:
+    def exec(self, command: str, timeout: int | None = None, cwd: str | None = None) -> ExecResult:
         """Run a one-off process in the scope's sandbox."""
         return self._current_sandbox().exec(command, timeout, cwd)
 
@@ -37,7 +37,7 @@ class ScopedSandbox(BaseSandbox):
         """Read a file from the scope's sandbox."""
         return self._current_sandbox().get_file(path)
 
-    def list_files(self, path: str = "/workspace") -> list[FileInfo]:
+    def list_files(self, path: str | None = None) -> list[FileInfo]:
         """List the files under a path in the scope's sandbox."""
         return self._current_sandbox().list_files(path)
 

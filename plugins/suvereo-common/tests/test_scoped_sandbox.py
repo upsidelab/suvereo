@@ -51,7 +51,7 @@ class TestScopedSandbox:
         sandbox.list_files()
 
         service.get.return_value.put_file.assert_called_once_with("/workspace/a.txt", b"a")
-        service.get.return_value.list_files.assert_called_once_with("/workspace")
+        service.get.return_value.list_files.assert_called_once_with(None)
 
 
 class DomainInjector(BaseInjector):
