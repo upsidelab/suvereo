@@ -13,7 +13,7 @@ Public interfaces here carry docstrings (purpose, parameters, return values). Py
 - `retrievers/`, `indexing/` — retrieval and vector-store contracts, indexing pipeline contracts
 - `integrations/`, `oauth/` — integration plugin bases and OAuth helpers
 - `agentic_execution/` — contracts for agentic executions (input, result, status, memory)
-- `sandbox/` — sandbox contracts: `BaseSandbox`, `BaseSandboxProvider`, `BaseSandboxService`, specs, scopes, the provider registry base and `ScopedSandbox` behind `injector.sandbox`. `BaseSandbox` declares the folder layout as class constants (`WORKSPACE`, `OUTPUT_DIR`, `STATE_DIR`) that each provider sets. A provider ships its own sandbox tools in `TOOLS`; the agent builder adds them when the agent has a sandbox
+- `sandbox/` — sandbox contracts: `BaseSandbox`, `BaseSandboxProvider`, `BaseSandboxService`, specs, scopes, the provider registry base and `ScopedSandbox` behind `injector.sandbox`. `BaseSandbox` declares the folder layout as class constants (`WORKSPACE`, `OUTPUT_DIR`, `STATE_DIR`) that each provider's sandbox class sets; the provider names that class in `SANDBOX`, and `ScopedSandbox` reads the constants from it through `BaseSandboxService.sandbox_class` without starting a sandbox. A provider ships its own sandbox tools in `TOOLS`; the agent builder adds them when the agent has a sandbox
 - `llm/`, `memory/`, `services/`, `callbacks/`, `config/`, `structures/` — LLM, memory and service contracts, Pydantic config models, content structures
 
 ## Tests

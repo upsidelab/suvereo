@@ -10,7 +10,6 @@ class JobStatusToolInput(BaseModel):
 
 
 class JobStatusTool(BaseSandboxTool):
-    SANDBOX = DockerSandbox
     NAME = "job_status"
     DESCRIPTION = (
         "Show whether a background job started with start_job is running or finished, its exit code and the last "

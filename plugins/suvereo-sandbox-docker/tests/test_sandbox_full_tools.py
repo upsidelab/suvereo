@@ -1,14 +1,13 @@
 import shlex
 
 from sandbox_mocks import MockFailingPutSandbox, MockSandbox, attach_calls, build_tool
+from suvereo_agent_tools import RunPythonTool, RunShellTool
 from suvereo_common.sandbox import ExecResult, SandboxError, SandboxUnavailable
 from suvereo_sandbox_docker import DockerSandbox, DockerSandboxProvider
 from suvereo_sandbox_docker.tools import (
     JobStatusTool,
     ListPackagesTool,
     ReadFileTool,
-    RunPythonTool,
-    RunShellTool,
     StartJobTool,
     StopJobTool,
     WriteFileTool,

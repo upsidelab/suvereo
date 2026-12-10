@@ -15,7 +15,7 @@ class BaseSandbox(ABC):
 
     @abstractmethod
     def shell(self, command: str, timeout: int | None = None) -> ExecResult:
-        """Run a command in the persistent bash session; cwd, env vars and functions carry over between calls."""
+        """Run a command in the persistent shell session; cwd, env vars and functions carry over between calls."""
 
     @abstractmethod
     def python(self, code: str, timeout: int | None = None) -> ExecResult:

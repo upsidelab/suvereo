@@ -1,5 +1,6 @@
-from abc import ABC, abstractmethod
+from abc import ABC
 from collections.abc import Callable
+from typing import Any
 
 from suvereo_common.sandbox import BaseSandbox, ExecResult, SandboxDisabled, SandboxError
 from suvereo_common.tools import BaseFileTool
@@ -8,6 +9,8 @@ from suvereo_agent_tools.tools.sandbox.conversation_locks import ConversationLoc
 from suvereo_agent_tools.tools.sandbox.output_sender import OutputSender
 from suvereo_agent_tools.tools.sandbox.result_formatter import ResultFormatter
 
+OUTPUT_DIR_PLACEHOLDER = "{output_dir}"
+UNKNOWN_OUTPUT_DIR = "the sandbox's output folder"
 SANDBOX_DISABLED_MESSAGE = (
     "The sandbox is turned off for this data set, so no code was run. Tell the user and answer without running code."
 )
@@ -20,10 +23,16 @@ SANDBOX_UNAVAILABLE_MESSAGE = (
 class BaseSandboxTool(BaseFileTool, ABC):
     _conversation_locks = ConversationLocks()
 
-    @property
-    @abstractmethod
-    def SANDBOX(self) -> type[BaseSandbox]:  # noqa: N802
-        pass
+    def __init__(self, *args: Any, **kwargs: Any):
+        super().__init__(*args, **kwargs)
+        if OUTPUT_DIR_PLACEHOLDER in self.DESCRIPTION:
+            self.DESCRIPTION = self.DESCRIPTION.replace(OUTPUT_DIR_PLACEHOLDER, self._output_dir())
+
+    def _output_dir(self) -> str:
+        try:
+            return self._injector.sandbox.OUTPUT_DIR
+        except SandboxError:
+            return UNKNOWN_OUTPUT_DIR
 
     def _run_in_sandbox(self, execute: Callable[[BaseSandbox], ExecResult]) -> str:
         with self._conversation_locks.lock_for(self._conversation_id):
@@ -32,7 +41,7 @@ class BaseSandboxTool(BaseFileTool, ABC):
     def _run_locked(self, execute: Callable[[BaseSandbox], ExecResult]) -> str:
         try:
             sandbox = self._injector.sandbox
-            output_sender = OutputSender(sandbox, self.SANDBOX, self._attach_file)
+            output_sender = OutputSender(sandbox, self._attach_file)
             output_sender.prepare()
             result = execute(sandbox)
         except SandboxDisabled:

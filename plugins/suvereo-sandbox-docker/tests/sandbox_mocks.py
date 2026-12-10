@@ -10,6 +10,10 @@ KNOWN_FILES_PATH = f"{DockerSandbox.STATE_DIR}/{KNOWN_FILES_NAME}"
 
 
 class MockSandbox(BaseSandbox):
+    WORKSPACE = DockerSandbox.WORKSPACE
+    OUTPUT_DIR = DockerSandbox.OUTPUT_DIR
+    STATE_DIR = DockerSandbox.STATE_DIR
+
     def __init__(self, result: ExecResult | None = None, writes: dict[str, bytes] | None = None):
         self.files: dict[str, bytes] = {}
         self.result = result or ExecResult(exit_code=0, stdout="", stderr="")

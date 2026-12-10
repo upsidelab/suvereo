@@ -1,15 +1,15 @@
 import hashlib
 import json
 import threading
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, PropertyMock
 
 import pytest
 from sandbox_mocks import KNOWN_FILES_PATH, MockSandbox, attach_calls, build_tool
+from suvereo_agent_tools import RunPythonTool, RunShellTool
 from suvereo_agent_tools.tools.sandbox import output_sender
 from suvereo_agent_tools.tools.sandbox.result_formatter import MAX_OUTPUT_CHARACTERS, RESET_NOTICE, TIMEOUT_NOTICE
 from suvereo_common.sandbox import ExecResult, SandboxDisabled, SandboxError, SandboxUnavailable
 from suvereo_sandbox_docker import DockerSandbox
-from suvereo_sandbox_docker.tools import RunPythonTool, RunShellTool
 
 
 def _sha256(content: bytes) -> str:
@@ -17,6 +17,21 @@ def _sha256(content: bytes) -> str:
 
 
 class TestSandboxTools:
+    def test_the_description_names_the_sandboxs_output_folder(self):
+        tool = build_tool(RunPythonTool, MockSandbox())
+
+        assert f"Save files for the user to {DockerSandbox.OUTPUT_DIR}:" in tool.DESCRIPTION
+        assert "{output_dir}" in RunPythonTool.DESCRIPTION
+
+    def test_the_description_works_without_a_sandbox(self):
+        injector = MagicMock()
+        type(injector).sandbox = PropertyMock(side_effect=SandboxDisabled())
+        tool = RunShellTool(
+            data_set_id=1, conversation_id=7, llm=MagicMock(), injector=injector, llm_registry=MagicMock()
+        )
+
+        assert "Save files for the user to the sandbox's output folder:" in tool.DESCRIPTION
+
     def test_run_python_runs_the_code_in_the_python_session(self):
         sandbox = MockSandbox(ExecResult(exit_code=0, stdout="42\n", stderr=""))
 

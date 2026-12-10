@@ -9,7 +9,7 @@ from suvereo_common.sandbox import SandboxDisabled, SandboxUnavailable, conversa
 
 from agent.models import AgenticExecution, Conversation, SandboxSession
 from agent.sandbox.services import SandboxService
-from agent.sandbox.tests.sandbox_mocks import MockSandboxTool
+from agent.sandbox.tests.sandbox_mocks import MockSandbox, MockSandboxTool
 from agent.services import ConversationDeletionService
 from catalog.models import DataSet
 from catalog.services import DataSetDeletionService
@@ -21,6 +21,12 @@ SCOPE = "conversation:1"
 
 
 class TestTools:
+    def test_the_data_sets_provider_gives_its_sandbox_class_without_starting_a_sandbox(
+        self, provider, sandbox_data_set
+    ):
+        assert SandboxService().sandbox_class(sandbox_data_set.id) is MockSandbox
+        assert provider.created == []
+
     def test_the_data_sets_provider_gives_its_tools_without_starting_a_sandbox(self, provider, sandbox_data_set):
         assert SandboxService().tools(sandbox_data_set.id) == [MockSandboxTool]
         assert provider.created == []

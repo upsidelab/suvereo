@@ -31,6 +31,7 @@ def shared_client() -> docker.DockerClient:
 
 class DockerSandboxProvider(BaseSandboxProvider):
     NAME = "Docker"
+    SANDBOX = DockerSandbox
     TOOLS = SANDBOX_TOOLS
 
     def __init__(self, client: docker.DockerClient | None = None):

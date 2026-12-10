@@ -43,6 +43,15 @@ class TestScopedSandbox:
         service.get.assert_called_with(3, "conversation:7")
         service.get.return_value.python.assert_called_with("1 + 1", None)
 
+    def test_folders_come_from_the_providers_sandbox_class_without_starting_a_sandbox(self):
+        service = _service()
+        service.sandbox_class.return_value.OUTPUT_DIR = "/out"
+        sandbox = ScopedSandbox(service, 3, "conversation:7")
+
+        assert sandbox.OUTPUT_DIR == "/out"
+        service.sandbox_class.assert_called_once_with(3)
+        service.get.assert_not_called()
+
     def test_file_calls_go_to_the_scopes_sandbox(self):
         service = _service()
         sandbox = ScopedSandbox(service, 3, "conversation:7")
