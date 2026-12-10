@@ -4,12 +4,12 @@ import threading
 from unittest.mock import MagicMock
 
 import pytest
-from sandbox_mocks import MockSandbox, attach_calls, build_tool
+from sandbox_mocks import KNOWN_FILES_PATH, MockSandbox, attach_calls, build_tool
+from suvereo_agent_tools.tools.sandbox import output_sender
+from suvereo_agent_tools.tools.sandbox.result_formatter import MAX_OUTPUT_CHARACTERS, RESET_NOTICE, TIMEOUT_NOTICE
 from suvereo_common.sandbox import ExecResult, SandboxDisabled, SandboxError, SandboxUnavailable
 from suvereo_sandbox_docker import DockerSandbox
-from suvereo_sandbox_docker.tools import RunPythonTool, RunShellTool, output_sender
-from suvereo_sandbox_docker.tools.output_sender import KNOWN_FILES_PATH
-from suvereo_sandbox_docker.tools.result_formatter import MAX_OUTPUT_CHARACTERS, RESET_NOTICE, TIMEOUT_NOTICE
+from suvereo_sandbox_docker.tools import RunPythonTool, RunShellTool
 
 
 def _sha256(content: bytes) -> str:
@@ -114,7 +114,6 @@ class TestSandboxTools:
     def test_a_file_over_the_size_limit_is_reported_once_and_not_read(self, monkeypatch):
         monkeypatch.setattr(output_sender, "MAX_FILE_BYTES", 2)
         sandbox = MockSandbox(writes={f"{DockerSandbox.OUTPUT_DIR}/big.csv": b"abc"})
-        sandbox.get_file = MagicMock()
         tool = build_tool(RunPythonTool, sandbox)
 
         first = tool.run(code="save()")
@@ -122,7 +121,7 @@ class TestSandboxTools:
 
         assert "Problems sending files: big.csv (over" in first
         assert "Problems sending files" not in second
-        sandbox.get_file.assert_not_called()
+        assert f"{DockerSandbox.OUTPUT_DIR}/big.csv" not in sandbox.reads
 
     def test_files_in_subfolders_keep_their_folder_in_the_name(self):
         sandbox = MockSandbox(writes={f"{DockerSandbox.OUTPUT_DIR}/q1/report.csv": b"a"})

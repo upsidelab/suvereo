@@ -1,6 +1,7 @@
 from pydantic import BaseModel, Field
+from suvereo_agent_tools import BaseSandboxTool
 
-from suvereo_sandbox_docker.tools.base_sandbox_tool import BaseSandboxTool
+from suvereo_sandbox_docker.sandbox import DockerSandbox
 from suvereo_sandbox_docker.tools.sandbox_jobs import UNKNOWN_JOB_MESSAGE, SandboxJobs
 
 
@@ -9,6 +10,7 @@ class StopJobToolInput(BaseModel):
 
 
 class StopJobTool(BaseSandboxTool):
+    SANDBOX = DockerSandbox
     NAME = "stop_job"
     DESCRIPTION = "Stop a background job started with start_job, together with the processes it started."
     ARGS_SCHEMA = StopJobToolInput

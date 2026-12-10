@@ -1,6 +1,7 @@
 from pydantic import BaseModel
+from suvereo_agent_tools import BaseSandboxTool
 
-from suvereo_sandbox_docker.tools.base_sandbox_tool import BaseSandboxTool
+from suvereo_sandbox_docker.sandbox import DockerSandbox
 
 LIST_PACKAGES_COMMAND = "python3 -m pip list --format=freeze --disable-pip-version-check"
 
@@ -10,6 +11,7 @@ class ListPackagesToolInput(BaseModel):
 
 
 class ListPackagesTool(BaseSandboxTool):
+    SANDBOX = DockerSandbox
     NAME = "list_packages"
     DESCRIPTION = (
         "List the Python packages installed in the sandbox, with their versions. Check it before relying on a "

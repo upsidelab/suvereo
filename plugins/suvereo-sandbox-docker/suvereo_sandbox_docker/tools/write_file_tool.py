@@ -1,10 +1,10 @@
 import posixpath
 
 from pydantic import BaseModel, Field
+from suvereo_agent_tools import BaseSandboxTool
 from suvereo_common.sandbox import BaseSandbox, ExecResult, SandboxError, SandboxUnavailable
 
 from suvereo_sandbox_docker.sandbox import DockerSandbox
-from suvereo_sandbox_docker.tools.base_sandbox_tool import BaseSandboxTool
 
 
 class WriteFileToolInput(BaseModel):
@@ -13,6 +13,7 @@ class WriteFileToolInput(BaseModel):
 
 
 class WriteFileTool(BaseSandboxTool):
+    SANDBOX = DockerSandbox
     NAME = "write_file"
     DESCRIPTION = (
         "Write a text file in the sandbox, replacing it if it exists; missing folders are created. Use it for "
