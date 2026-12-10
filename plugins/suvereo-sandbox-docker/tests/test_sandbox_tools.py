@@ -23,14 +23,12 @@ class TestSandboxTools:
         assert f"Save files for the user to {DockerSandbox.OUTPUT_DIR}:" in tool.DESCRIPTION
         assert "{output_dir}" in RunPythonTool.DESCRIPTION
 
-    def test_the_description_works_without_a_sandbox(self):
+    def test_the_tool_can_not_be_built_without_a_sandbox(self):
         injector = MagicMock()
         type(injector).sandbox = PropertyMock(side_effect=SandboxDisabled())
-        tool = RunShellTool(
-            data_set_id=1, conversation_id=7, llm=MagicMock(), injector=injector, llm_registry=MagicMock()
-        )
 
-        assert "Save files for the user to the sandbox's output folder:" in tool.DESCRIPTION
+        with pytest.raises(SandboxDisabled):
+            RunShellTool(data_set_id=1, conversation_id=7, llm=MagicMock(), injector=injector, llm_registry=MagicMock())
 
     def test_run_python_runs_the_code_in_the_python_session(self):
         sandbox = MockSandbox(ExecResult(exit_code=0, stdout="42\n", stderr=""))
