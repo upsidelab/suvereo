@@ -12,7 +12,6 @@ class StartJobToolInput(BaseModel):
 
 
 class StartJobTool(BaseSandboxTool):
-    SANDBOX = DockerSandbox
     NAME = "start_job"
     DESCRIPTION = (
         "Start a bash command in the background in the sandbox, for work that takes longer than the time limit of "

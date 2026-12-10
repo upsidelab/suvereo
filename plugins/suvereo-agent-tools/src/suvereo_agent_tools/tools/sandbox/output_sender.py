@@ -12,12 +12,10 @@ PATH_SEPARATORS = re.compile(r"[\\/]+")
 
 
 class OutputSender:
-    def __init__(
-        self, sandbox: BaseSandbox, sandbox_class: type[BaseSandbox], attach: Callable[[str, bytes, str], Any]
-    ):
+    def __init__(self, sandbox: BaseSandbox, attach: Callable[[str, bytes, str], Any]):
         self._sandbox = sandbox
-        self._output_dir = sandbox_class.OUTPUT_DIR
-        self._known_files_path = f"{sandbox_class.STATE_DIR}/{KNOWN_FILES_NAME}"
+        self._output_dir = sandbox.OUTPUT_DIR
+        self._known_files_path = f"{sandbox.STATE_DIR}/{KNOWN_FILES_NAME}"
         self._attach = attach
         self._known_hashes: dict[str, str] = {}
 

@@ -28,6 +28,14 @@ class BaseSandboxService(ABC):
         """End the scope's sandbox."""
 
     @abstractmethod
+    def sandbox_class(self, data_set_id: Any) -> type[BaseSandbox]:
+        """Return the sandbox class of the data set's provider without starting a sandbox.
+
+        Raises SandboxDisabled when the data set has no sandbox and SandboxUnavailable when its provider
+        isn't installed.
+        """
+
+    @abstractmethod
     def tools(self, data_set_id: Any) -> list[type["BaseFileTool"]]:
         """Return the sandbox tools of the data set's provider without starting a sandbox.
 

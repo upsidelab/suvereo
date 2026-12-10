@@ -17,7 +17,6 @@ class ReadFileToolInput(BaseModel):
 
 
 class ReadFileTool(BaseSandboxTool):
-    SANDBOX = DockerSandbox
     NAME = "read_file"
     DESCRIPTION = (
         f"Read a text file in the sandbox, {DEFAULT_LINE_LIMIT} lines at a time, with line numbers and the total "

@@ -13,7 +13,6 @@ class WriteFileToolInput(BaseModel):
 
 
 class WriteFileTool(BaseSandboxTool):
-    SANDBOX = DockerSandbox
     NAME = "write_file"
     DESCRIPTION = (
         "Write a text file in the sandbox, replacing it if it exists; missing folders are created. Use it for "

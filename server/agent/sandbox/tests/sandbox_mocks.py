@@ -15,6 +15,10 @@ MOCK_TEMPLATE = SandboxTemplate(name="python-data", image="suvereo/sandbox-pytho
 
 
 class MockSandbox(BaseSandbox):
+    WORKSPACE = "/workspace"
+    OUTPUT_DIR = "/workspace/output"
+    STATE_DIR = "/workspace/.suvereo"
+
     def __init__(self, ref: str):
         self.ref = ref
 
@@ -49,6 +53,7 @@ class MockSandboxTool(BaseFileTool):
 
 class MockSandboxProvider(BaseSandboxProvider):
     NAME = "Mock"
+    SANDBOX = MockSandbox
     TOOLS = [MockSandboxTool]
     alive: set[str] = set()
     created: list[tuple[ResolvedSandboxResourcesConfig, dict[str, str]]] = []

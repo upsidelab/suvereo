@@ -52,10 +52,15 @@ class SandboxService(BaseSandboxService):
             self._raise_as_sandbox_error(e)
         return sandbox
 
+    def sandbox_class(self, data_set_id: Any) -> type[BaseSandbox]:
+        return self._provider_class(data_set_id).SANDBOX
+
     def tools(self, data_set_id: Any) -> list[type[BaseFileTool]]:
+        return list(self._provider_class(data_set_id).TOOLS)
+
+    def _provider_class(self, data_set_id: Any) -> type[BaseSandboxProvider]:
         try:
-            data_set = self._provider_registry.get_data_set(data_set_id)
-            return list(self._provider_registry.provider_class_for(data_set).TOOLS)
+            return self._provider_registry.provider_class_for(self._provider_registry.get_data_set(data_set_id))
         except BaseException as e:
             self._raise_as_sandbox_error(e)
 
