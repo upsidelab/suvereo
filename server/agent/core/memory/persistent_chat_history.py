@@ -1,5 +1,6 @@
 from typing import Any
 
+from django.db import transaction
 from langchain_core.chat_history import BaseChatMessageHistory
 from langchain_core.messages import AIMessage, BaseMessage, ToolMessage, messages_from_dict
 from suvereo_common.repositories import BaseConversationRepository
@@ -30,17 +31,18 @@ class PersistentChatHistory(BaseChatMessageHistory):
         answer_failed = any(self._is_refused_answer(m) for m in messages)
         messages = [self._readable_answer(m) for m in messages]
         tool_messages = {m.tool_call_id: m for m in messages if isinstance(m, ToolMessage)}
-        for message in messages:
-            if isinstance(message, AIMessage) and message.tool_calls:
-                for index, tool_call in enumerate(message.tool_calls):
-                    narration = message.text if index == 0 else ""
-                    self._store(AIMessage(content=narration, tool_calls=[tool_call]), answer_failed)
-                    if tool_call["id"] in tool_messages:
-                        self._store(tool_messages[tool_call["id"]], answer_failed)
-            elif isinstance(message, ToolMessage):
-                pass  # already persisted paired with its tool call above
-            else:
-                self._store(message, answer_failed)
+        with transaction.atomic():
+            for message in messages:
+                if isinstance(message, AIMessage) and message.tool_calls:
+                    for index, tool_call in enumerate(message.tool_calls):
+                        narration = message.text if index == 0 else ""
+                        self._store(AIMessage(content=narration, tool_calls=[tool_call]), answer_failed)
+                        if tool_call["id"] in tool_messages:
+                            self._store(tool_messages[tool_call["id"]], answer_failed)
+                elif isinstance(message, ToolMessage):
+                    pass  # already persisted paired with its tool call above
+                else:
+                    self._store(message, answer_failed)
 
     @classmethod
     def _readable_answer(cls, message: BaseMessage) -> BaseMessage:
