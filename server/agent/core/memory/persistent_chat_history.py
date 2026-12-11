@@ -67,6 +67,9 @@ class PersistentChatHistory(BaseChatMessageHistory):
             or any(isinstance(block, dict) and block.get("type") == "refusal" for block in blocks)
         )
 
+    def _create_record(self, **fields: Any) -> Message:
+        return self._conversation.messages.create(**fields)
+
     def add_message(self, message: BaseMessage) -> None:
         self._store(message, answer_failed=False)
 
@@ -76,7 +79,7 @@ class PersistentChatHistory(BaseChatMessageHistory):
         elif isinstance(message, ToolMessage):
             self.create_tool_message(message, answer_failed)
         else:
-            self._conversation.messages.create(
+            self._create_record(
                 type=message.type,
                 text=message.text,
                 function_name=getattr(message, "name", None),
@@ -85,7 +88,7 @@ class PersistentChatHistory(BaseChatMessageHistory):
 
     def _create_intermediate_step_message(self, message: AIMessage, answer_failed: bool = False) -> None:
         for index, tool_call in enumerate(message.tool_calls):
-            self._conversation.messages.create(
+            self._create_record(
                 type=Message.MessageType.INTERMEDIATE_STEP,
                 text=message.text.strip() if index == 0 else "",
                 function_name=tool_call["name"],
@@ -95,7 +98,7 @@ class PersistentChatHistory(BaseChatMessageHistory):
             )
 
     def create_tool_message(self, message: ToolMessage, answer_failed: bool = False) -> None:
-        self._conversation.messages.create(
+        self._create_record(
             type=Message.MessageType.FUNCTION,
             text=message.text,
             function_name=message.name,

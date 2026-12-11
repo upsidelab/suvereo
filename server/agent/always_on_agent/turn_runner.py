@@ -1,10 +1,11 @@
 import logging
 
-from agent.always_on_agent.inbox_queue import render_event
+from suvereo_common.always_on_agent import TurnMode
+
+from agent.always_on_agent.conversation import AlwaysOnConversation
 from agent.always_on_agent.registry import AlwaysOnAgentDefinitionRegistry
-from agent.conversation.manager import ConversationManager
-from agent.core.agents.config_overrides import AgentConfigOverrides
-from agent.models import AlwaysOnAgentEvent, AlwaysOnAgentTurn, Message
+from agent.always_on_agent.turn_messages import announce_reply
+from agent.models import AlwaysOnAgentEvent, AlwaysOnAgentTurn
 
 logger = logging.getLogger(__name__)
 
@@ -23,20 +24,10 @@ class TurnRunner:
 
     @staticmethod
     def _handle(event: AlwaysOnAgentEvent, turn: AlwaysOnAgentTurn) -> None:
-        conversation = event.instance.conversation
-        definition = AlwaysOnAgentDefinitionRegistry().get_by_key(event.instance.always_on_agent_key)
-        last_message_id = conversation.messages.order_by("-id").values_list("id", flat=True).first() or 0
-        try:
-            ConversationManager().get_answer(
-                conversation,
-                render_event(event),
-                streaming=False,
-                overrides=AgentConfigOverrides(system_prompt=definition.SYSTEM_PROMPT, tools=definition.TOOLS),
-            )
-        finally:
-            produced = conversation.messages.filter(id__gt=last_message_id)
-            event_message = produced.filter(type=Message.MessageType.HUMAN).order_by("id").first()
-            if event_message is not None:
-                event_message.type = Message.MessageType.EVENT
-                event_message.save(update_fields=["type"])
-            produced.update(turn=turn)
+        instance = event.instance
+        definition = AlwaysOnAgentDefinitionRegistry().get_by_key(instance.always_on_agent_key)
+        definition().handle_event(
+            event.type, event.payload, AlwaysOnConversation(instance.conversation, definition, turn)
+        )
+        if definition.get_event_type(event.type).TURN_MODE is TurnMode.CONVERSATIONAL:
+            announce_reply(instance.conversation)

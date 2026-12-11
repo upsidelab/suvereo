@@ -23,11 +23,6 @@ class AgentConfigOverrides(ArbitraryTypeBaseModel):
     tools: list[ToolConfig] | None = None
     agent_config_patch: dict[str, Any] | None = None
 
-    def with_fallback(self, base: "AgentConfigOverrides") -> "AgentConfigOverrides":
-        return self.model_copy(
-            update={name: getattr(base, name) for name in type(self).model_fields if getattr(self, name) is None}
-        )
-
     def apply(self, config: AgentConfig) -> AgentConfig:
         llm_update: dict[str, Any] = {}
         if self.llm_class is not None:

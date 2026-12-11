@@ -1,4 +1,3 @@
-import json
 from collections.abc import Callable
 
 from django.db import transaction
@@ -67,9 +66,3 @@ class InboxQueue:
     def _is_running(self) -> bool:
         self._instance.refresh_from_db(fields=["status"])
         return self._instance.status == AlwaysOnAgentInstance.Status.RUNNING
-
-
-def render_event(event: AlwaysOnAgentEvent) -> str:
-    # Temporary method
-    # TODO: Implement events type deciding how it is rendered as a LLM message
-    return f"Event of type '{event.type}':\n{json.dumps(event.payload, indent=2)}"

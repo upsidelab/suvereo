@@ -7,7 +7,7 @@ An always-on agent is a long-lived agent woken by events instead of user message
 ## Model
 
 - **Always-on agent** — an `Agent` whose type offers an always-on definition. The agent holds prompt, tools and config; the definition adds the event types it accepts and its initial timers.
-- **Always-on agent instance** — one running copy of an always-on agent. It owns a conversation, an inbox, timers and webhooks, and can be paused or stopped. One agent serves many instances at once, for many users, and a user can run several instances of the same agent. Each instance has one owner: the user who started it. Starting an instance takes no input beyond the definition key, needed only when the agent offers several; anything else it needs arrives later as events.
+- **Always-on agent instance** — one running copy of an always-on agent. It owns a conversation, an inbox, timers and webhooks, and can be paused or stopped. One agent serves many instances at once, for many users, and a user can run several instances of the same agent. Each instance has one owner: the user who started it. Starting an instance takes the definition key and nothing else, as an agentic execution takes its `execution_key`; anything else it needs arrives later as events.
 
 An instance has no config of its own; two setups that need different settings are two agents. How an instance knows and keeps its goal is up to the agent's developer. Edits to the agent apply to running instances from their next turn; initial timers apply only to instances started afterwards. Deleting the agent stops its instances.
 
@@ -16,7 +16,7 @@ An instance has no config of its own; two setups that need different settings ar
 ```
  producers          inbox (per instance)     turn
  user message ┐
- timer        ├──▶  priority, then FIFO ──▶  tool-calling loop ──▶ end_turn
+ timer        ├──▶  priority, then FIFO ──▶  tool-calling loop ──▶ end of turn
  webhook      │     (one turn at a time)     notify_user when needed
  events API   ┘
 ```
@@ -27,11 +27,11 @@ Always-on is not an agent type. It is a definition an agent plugin offers on top
 
 A definition (`BaseAlwaysOnAgentDefinition` in `suvereo-common`, registered in `AVAILABLE_ALWAYS_ON_AGENT_DEFINITIONS`) declares:
 - `ALWAYS_ON_AGENT_KEY` and `AGENT_KEY`: the agent it runs, like `EXECUTION_KEY` and `AGENT_KEY` on an execution definition;
-- `ACCEPTED_EVENT_TYPES`;
+- `ACCEPTED_EVENT_TYPES`: a list of event type classes, like `VALIDATORS` on an execution definition;
 - initial timers;
 - optionally a turn prompt and tools, applied through `AgentConfigOverrides`.
 
-The turn runner builds the agent the way executions do. A silent turn applies the overrides plus forced tool use and `end_turn`; a conversational turn is a plain `get_answer` on the instance conversation. An agent with a definition remains usable for regular conversations; only instance conversations reject direct user messages.
+The turn runner builds the agent the way executions do. Both turn modes are a plain `get_answer` on the instance conversation with the overrides applied; they differ in what happens to the reply. An agent with a definition remains usable for regular conversations; only instance conversations reject direct user messages.
 
 ### Permissions
 
@@ -78,14 +78,14 @@ Each instance has one conversation for its whole lifetime, and compaction keeps 
 
 ### Event types
 
-An event type is a pluggable definition, like agent and integration types. It declares:
+An event type is a `BaseAlwaysOnEventType` subclass that a definition lists in `ACCEPTED_EVENT_TYPES`. It declares:
 - **Payload schema:** validated at ingest; invalid events are rejected.
 - **Defaults:** priority and delivery mode.
 - **Turn prompt (optional):** instructions given to the LLM alongside the event.
 - **Turn mode:** `silent` or `conversational` (see Turn modes).
 - **Turn validators (optional):** rules checked after the turn, e.g. "must call `notify_user`" for a silent turn, or "produced a non-empty reply" for a conversational one. A failed rule is fed back to the agent and the turn retries, following the validator pattern of agentic execution.
 
-Core ships a base set (user message, timer, generic webhook). Plugins add their own, e.g. integration adapters. An always-on definition declares which event types it accepts; others are rejected at ingest. Chat is not a special case: core ships `user.message`, a conversational event type with high default priority, and a plugin can declare further conversational types (e.g. a `review.requested` event that streams a draft). Only the owner can post `user.message` to an instance.
+Core ships a base set (user message, timer, generic webhook) that a definition lists like any other class. Plugins add their own, e.g. integration adapters. Events of types the definition does not list are rejected at ingest. Chat is not a special case: core ships `user.message`, a conversational event type with high default priority, and a plugin can declare further conversational types (e.g. a `review.requested` event that streams a draft). Only the owner can post `user.message` to an instance.
 
 ### Routing
 
@@ -132,7 +132,7 @@ The event type decides how the turn runs. The runner picks the mode per event an
 
 #### Silent turns
 
-The agent runs with forced tool use and ends each turn by calling `end_turn`. It produces no free-text reply, so it reaches humans only through an outbound tool. The channel varies per agent (email, Slack, webhook), and each agent's developer provides the tool. Core ships one example, `notify_user`, which raises an in-app notification to the instance's owner. The recommended practice it illustrates: one outbound tool per agent.
+The agent's reply is not streamed or shown to anyone, so it reaches humans only through an outbound tool. The channel varies per agent (email, Slack, webhook), and each agent's developer provides the tool. Core ships one example, `notify_user`, which raises an in-app notification to the instance's owner. The recommended practice it illustrates: one outbound tool per agent.
 
 #### Conversational turns
 
@@ -183,8 +183,13 @@ Delivered in vertical slices, grouped into phases. Each phase ends with a checkp
 
 ### Phase 1: Core loop
 
-1. **Walking skeleton:** always-on definition, instance, inbox and turn runner. Events enter through the Events API only.
-2. **Turn modes and outbound tool:** silent turns (forced tool use, `notify_user`), conversational turns (`user.message`, streamed reply), turn validators, failed turns and retries. Until this step, instance conversations reject direct user messages.
+1. **Walking skeleton:** always-on definition, instance, inbox and turn runner. Events enter through the Events API only; an event type is just a string key.
+2. **Event types, turn modes and outbound tool:**
+   - **Event types:** event type classes, listed in the definition's `ACCEPTED_EVENT_TYPES`, replace the string keys: payload schema validated at ingest, default priority, turn prompt, turn mode and turn validators. Core ships `user.message`.
+   - **Turn modes:** silent turns (`notify_user`) and conversational turns (`user.message`, streamed reply).
+   - **Failures:** failed turns and retries.
+
+   Until this step, instance conversations reject direct user messages.
 
 *Checkpoint:* an event posted through the API wakes an instance, which acts and notifies its owner; a `user.message` gets a streamed reply.
 

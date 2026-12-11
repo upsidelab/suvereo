@@ -1,7 +1,7 @@
 import pytest
 from model_bakery import baker
 
-from agent.always_on_agent.inbox_queue import InboxQueue, render_event
+from agent.always_on_agent.inbox_queue import InboxQueue
 from agent.always_on_agent.lock import InstanceTurnLock
 from agent.always_on_agent.tasks import process_inbox_queue_task
 from agent.models import AlwaysOnAgentEvent, AlwaysOnAgentInstance, AlwaysOnAgentTurn
@@ -199,10 +199,3 @@ class TestProcessNext:
         add_event(instance)
         InboxQueue(instance).process_next(RecordingTurns())
         assert woken == []
-
-
-@pytest.mark.django_db
-def test_render_event_shows_type_and_payload(instance):
-    text = render_event(add_event(instance, order_id=4521))
-    assert "order.created" in text
-    assert '"order_id": 4521' in text

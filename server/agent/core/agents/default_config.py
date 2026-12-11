@@ -1,4 +1,3 @@
-
 from django.conf import settings
 from pydantic import BaseModel
 from suvereo_common.config import (
@@ -74,9 +73,10 @@ def get_default_config() -> DefaultAgentConfig:
 
 def merge_config(
     partial: AgentConfigWithDefaults,
+    defaults: DefaultAgentConfig | None = None,
 ) -> AgentConfig:
     merged: dict[str, object] = {}
-    defaults = get_default_config()
+    defaults = defaults or get_default_config()
     for name in AgentConfig.model_fields:
         value = getattr(partial, name, None)
 

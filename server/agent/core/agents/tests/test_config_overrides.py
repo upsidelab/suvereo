@@ -126,14 +126,6 @@ class TestAgentConfigOverrides:
 
         assert AgentConfigOverrides(tools=[]).apply(configured).tools == []
 
-    def test_with_fallback_fills_only_the_unset_fields(self):
-        overrides = AgentConfigOverrides(system_prompt="variant").with_fallback(
-            AgentConfigOverrides(system_prompt="base", llm_class=PinnedLLM)
-        )
-
-        assert overrides.system_prompt == "variant"
-        assert overrides.llm_class is PinnedLLM
-
     def test_apply_sets_the_agent_config_patch(self, config):
         patch_ = {"prompt_input": {"tone": "formal"}}
 
