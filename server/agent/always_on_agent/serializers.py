@@ -1,3 +1,4 @@
+from django.db.models import Count
 from drf_yasg.utils import swagger_serializer_method
 from rest_framework import serializers
 
@@ -10,13 +11,15 @@ NAME_BY_PRIORITY = {value: name for name, value in PRIORITY_BY_NAME.items()}
 
 class PriorityNameField(serializers.ChoiceField):
     def __init__(self, **kwargs: object) -> None:
-        super().__init__(choices=list(PRIORITY_BY_NAME), **kwargs)
+        super().__init__(choices=[(value, name) for name, value in PRIORITY_BY_NAME.items()], **kwargs)
 
     def to_representation(self, value: int) -> str:
         return NAME_BY_PRIORITY[value]
 
     def to_internal_value(self, data: object) -> int:
-        return PRIORITY_BY_NAME[super().to_internal_value(data)]
+        if not isinstance(data, str) or data not in PRIORITY_BY_NAME:
+            self.fail("invalid_choice", input=data)
+        return PRIORITY_BY_NAME[data]
 
 
 class EventTypeSerializer(serializers.Serializer):
@@ -35,19 +38,43 @@ class AlwaysOnAgentDefinitionSerializer(serializers.Serializer):
 
 class AlwaysOnAgentInstanceSerializer(serializers.ModelSerializer):
     owner = serializers.IntegerField(source="conversation.user_id", read_only=True)
+    owner_email = serializers.CharField(source="conversation.user.email", read_only=True)
 
     class Meta:
         model = AlwaysOnAgentInstance
-        fields = ["id", "agent", "always_on_agent_key", "owner", "conversation", "status", "paused_by", "created_at"]
+        fields = [
+            "id",
+            "agent",
+            "always_on_agent_key",
+            "owner",
+            "owner_email",
+            "conversation",
+            "status",
+            "paused_by",
+            "created_at",
+        ]
         read_only_fields = fields
+
+
+class EventCountsSerializer(serializers.Serializer):
+    pending = serializers.IntegerField()
+    in_progress = serializers.IntegerField()
+    finished = serializers.IntegerField()
+    failed = serializers.IntegerField()
 
 
 class AlwaysOnAgentInstanceDetailSerializer(AlwaysOnAgentInstanceSerializer):
     event_types = serializers.SerializerMethodField()
+    event_counts = serializers.SerializerMethodField()
 
     class Meta(AlwaysOnAgentInstanceSerializer.Meta):
-        fields = [*AlwaysOnAgentInstanceSerializer.Meta.fields, "event_types"]
+        fields = [*AlwaysOnAgentInstanceSerializer.Meta.fields, "event_types", "event_counts"]
         read_only_fields = fields
+
+    @swagger_serializer_method(serializer_or_field=EventCountsSerializer())
+    def get_event_counts(self, instance: AlwaysOnAgentInstance) -> dict[str, int]:
+        counted = dict(instance.events.values_list("status").annotate(count=Count("id")))
+        return {status: counted.get(status, 0) for status in AlwaysOnAgentEvent.Status.values}
 
     @swagger_serializer_method(serializer_or_field=EventTypeSerializer(many=True))
     def get_event_types(self, instance: AlwaysOnAgentInstance) -> list[dict]:
@@ -64,10 +91,12 @@ class PostEventSerializer(serializers.Serializer):
     priority = PriorityNameField(required=False)
 
 
-class AlwaysOnAgentEventSerializer(serializers.ModelSerializer):
-    priority = PriorityNameField(read_only=True)
-
-    class Meta:
-        model = AlwaysOnAgentEvent
-        fields = ["id", "instance", "type", "input", "priority", "status", "attempts", "created_at"]
-        read_only_fields = fields
+class AlwaysOnAgentEventSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    instance = serializers.IntegerField(source="instance_id")
+    type = serializers.CharField()
+    input = serializers.JSONField()
+    priority = PriorityNameField()
+    status = serializers.ChoiceField(choices=AlwaysOnAgentEvent.Status.choices)
+    attempts = serializers.IntegerField()
+    created_at = serializers.DateTimeField()

@@ -1,7 +1,11 @@
 from .definitions import AlwaysOnAgentDefinitionsView
 from .events import AlwaysOnAgentEventDetailView, AlwaysOnAgentEventsView
-from .instance_controls import PauseInstanceView, ResumeInstanceView, StopInstanceView
-from .instances import AlwaysOnAgentInstanceDetailView, AlwaysOnAgentInstancesView
+from .instance_controls import PauseInstanceView, ResumeInstanceView, TerminateInstanceView
+from .instances import (
+    AlwaysOnAgentInstanceDetailView,
+    AlwaysOnAgentInstancesView,
+    StartAlwaysOnAgentInstanceView,
+)
 
 __all__ = [
     "AlwaysOnAgentDefinitionsView",
@@ -11,5 +15,6 @@ __all__ = [
     "AlwaysOnAgentInstancesView",
     "PauseInstanceView",
     "ResumeInstanceView",
-    "StopInstanceView",
+    "StartAlwaysOnAgentInstanceView",
+    "TerminateInstanceView",
 ]

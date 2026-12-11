@@ -127,7 +127,7 @@ class TestProcessNext:
         InboxQueue(instance).process_next(turns)
         assert [event.input["n"] for event in turns.events] == [1]
 
-    @pytest.mark.parametrize("status", [AlwaysOnAgentInstance.Status.PAUSED, AlwaysOnAgentInstance.Status.STOPPED])
+    @pytest.mark.parametrize("status", [AlwaysOnAgentInstance.Status.PAUSED, AlwaysOnAgentInstance.Status.TERMINATED])
     def test_instance_that_is_not_running_is_not_processed(self, instance, status, woken):
         instance.status = status
         instance.save()

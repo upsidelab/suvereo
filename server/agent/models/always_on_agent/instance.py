@@ -11,7 +11,7 @@ class AlwaysOnAgentInstance(models.Model):
     class Status(models.TextChoices):
         RUNNING = "running", "Running"
         PAUSED = "paused", "Paused"
-        STOPPED = "stopped", "Stopped"
+        TERMINATED = "terminated", "Terminated"
 
     agent = models.ForeignKey("agent.Agent", on_delete=models.PROTECT, related_name="always_on_agent_instances")
     always_on_agent_key = models.CharField(max_length=255)
@@ -39,14 +39,14 @@ class AlwaysOnAgentInstance(models.Model):
     def resume(self) -> None:
         self._transition_to(self.Status.RUNNING)
 
-    def stop(self) -> None:
-        self._transition_to(self.Status.STOPPED)
+    def terminate(self) -> None:
+        self._transition_to(self.Status.TERMINATED)
 
     def _transition_to(self, target: "AlwaysOnAgentInstance.Status", paused_by: AbstractBaseUser | None = None) -> None:
         sources = {
             self.Status.PAUSED: {self.Status.RUNNING},
             self.Status.RUNNING: {self.Status.PAUSED},
-            self.Status.STOPPED: {self.Status.RUNNING, self.Status.PAUSED},
+            self.Status.TERMINATED: {self.Status.RUNNING, self.Status.PAUSED},
         }[target]
         with transaction.atomic():
             locked = type(self).objects.select_for_update().get(pk=self.pk)

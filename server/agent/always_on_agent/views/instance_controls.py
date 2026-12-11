@@ -89,13 +89,13 @@ class ResumeInstanceView(InstanceControlView):
         return super().post(request, instance_id)
 
 
-class StopInstanceView(InstanceControlView):
+class TerminateInstanceView(InstanceControlView):
     def perform(self, instance: AlwaysOnAgentInstance, user: AbstractBaseUser) -> None:
-        instance.stop()
+        instance.terminate()
 
     @swagger_auto_schema(
-        operation_description="Stop an instance for good: it rejects new events and processes no more. Its events "
-        "and history stay readable. A stopped instance cannot be restarted; start a new one instead.",
+        operation_description="Terminate an instance for good: it rejects new events and processes no more. Its events "
+        "and history stay readable. A terminated instance cannot be restarted; start a new one instead.",
         request_body=no_body,
         responses=CONTROL_RESPONSES,
     )

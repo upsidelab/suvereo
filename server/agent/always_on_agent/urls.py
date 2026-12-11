@@ -8,7 +8,8 @@ from agent.always_on_agent.views import (
     AlwaysOnAgentInstancesView,
     PauseInstanceView,
     ResumeInstanceView,
-    StopInstanceView,
+    StartAlwaysOnAgentInstanceView,
+    TerminateInstanceView,
 )
 
 urlpatterns = [
@@ -19,8 +20,13 @@ urlpatterns = [
     ),
     path(
         "api/agents/<int:agent_id>/always-on-agent-instances/",
-        AlwaysOnAgentInstancesView.as_view(),
+        StartAlwaysOnAgentInstanceView.as_view(),
         name="always-on-agent-instances",
+    ),
+    path(
+        "api/always-on-agent-instances/",
+        AlwaysOnAgentInstancesView.as_view(),
+        name="always-on-agent-instance-list",
     ),
     path(
         "api/always-on-agent-instances/<int:instance_id>/",
@@ -48,8 +54,8 @@ urlpatterns = [
         name="always-on-agent-instance-resume",
     ),
     path(
-        "api/always-on-agent-instances/<int:instance_id>/stop/",
-        StopInstanceView.as_view(),
-        name="always-on-agent-instance-stop",
+        "api/always-on-agent-instances/<int:instance_id>/terminate/",
+        TerminateInstanceView.as_view(),
+        name="always-on-agent-instance-terminate",
     ),
 ]

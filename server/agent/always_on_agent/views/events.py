@@ -5,6 +5,7 @@ from django.shortcuts import get_object_or_404
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 from rest_framework import status
+from rest_framework.exceptions import ValidationError
 from rest_framework.generics import ListAPIView, RetrieveAPIView
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
@@ -13,6 +14,7 @@ from suvereo_common.always_on_agent import EventTypeNotAcceptedError, InvalidEve
 
 from account.authorization import PERMISSIONS, has_dataset_perm
 from agent.always_on_agent.serializers import (
+    PRIORITY_BY_NAME,
     AlwaysOnAgentEventSerializer,
     PostEventSerializer,
 )
@@ -22,7 +24,7 @@ from agent.always_on_agent.services import (
     UnknownAlwaysOnAgentError,
 )
 from agent.always_on_agent.views.access import instances_visible_to
-from agent.models import AlwaysOnAgentEvent, AlwaysOnAgentInstance
+from agent.models import AlwaysOnAgentEvent
 
 
 class AlwaysOnAgentEventsView(ListAPIView):
@@ -32,6 +34,11 @@ class AlwaysOnAgentEventsView(ListAPIView):
     def get_queryset(self) -> QuerySet[AlwaysOnAgentEvent]:
         instance = get_object_or_404(instances_visible_to(self.request), pk=self.kwargs["instance_id"])
         events = instance.events.all()
+        priority_filter = self.request.query_params.get("priority")
+        if priority_filter is not None:
+            if priority_filter not in PRIORITY_BY_NAME:
+                raise ValidationError({"priority": [f"Must be one of: {', '.join(PRIORITY_BY_NAME)}."]})
+            events = events.filter(priority=PRIORITY_BY_NAME[priority_filter])
         status_filter = self.request.query_params.get("status")
         if status_filter is None:
             return events.order_by("-id")
@@ -50,7 +57,14 @@ class AlwaysOnAgentEventsView(ListAPIView):
                 description="Only events with this status: pending (the queue), in_progress, finished or failed",
                 type=openapi.TYPE_STRING,
                 enum=AlwaysOnAgentEvent.Status.values,
-            )
+            ),
+            openapi.Parameter(
+                "priority",
+                openapi.IN_QUERY,
+                description="Only events with this priority",
+                type=openapi.TYPE_STRING,
+                enum=list(PRIORITY_BY_NAME),
+            ),
         ],
         responses={
             200: AlwaysOnAgentEventSerializer(many=True),
@@ -67,17 +81,16 @@ class AlwaysOnAgentEventsView(ListAPIView):
         responses={
             202: AlwaysOnAgentEventSerializer(),
             400: "Bad Request — invalid event or input, or the agent does not accept its type.",
-            403: "Forbidden — the owner lacks the push events permission on the instance's data set.",
-            404: "Not Found — no such instance owned by the caller.",
-            409: "Conflict — the instance is stopped, or its always-on definition is no longer registered.",
+            403: "Forbidden — caller can see the instance but is not its owner, or the owner lacks the push events "
+            "permission on the instance's data set.",
+            404: "Not Found — no such instance visible to the caller.",
+            409: "Conflict — the instance is terminated, or its always-on definition is no longer registered.",
         },
     )
     def post(self, request: Request, instance_id: int) -> Response:
-        instance = get_object_or_404(
-            AlwaysOnAgentInstance.objects.select_related("agent", "conversation"),
-            pk=instance_id,
-            conversation__user=request.user,
-        )
+        instance = get_object_or_404(instances_visible_to(request), pk=instance_id)
+        if instance.owner != request.user:
+            self.permission_denied(request, message="Only the owner of an instance can push events to it.")
         if not has_dataset_perm(request.user, PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.PUSH_EVENTS, instance.agent.dataset):
             self.permission_denied(request)
         serializer = PostEventSerializer(data=request.data)
@@ -92,7 +105,7 @@ class AlwaysOnAgentEventsView(ListAPIView):
         except InvalidEventInputError as error:
             return Response({"input": error.errors}, status=status.HTTP_400_BAD_REQUEST)
         except InstanceNotRunningError:
-            return Response({"detail": "The instance is stopped."}, status=status.HTTP_409_CONFLICT)
+            return Response({"detail": "The instance is terminated."}, status=status.HTTP_409_CONFLICT)
         except UnknownAlwaysOnAgentError:
             return Response(
                 {"detail": "The instance's always-on definition is no longer registered."},

@@ -261,3 +261,56 @@ export type AgentDetails = {
   created_at: string;
   updated_at: string;
 };
+
+export type AlwaysOnInstanceStatus = 'running' | 'paused' | 'terminated';
+
+export type AlwaysOnInstance = {
+  id: number;
+  agentId: number;
+  alwaysOnAgentKey: string;
+  ownerId: number;
+  ownerEmail: string;
+  conversationId: number;
+  status: AlwaysOnInstanceStatus;
+  createdAt: string;
+};
+
+export type AlwaysOnEventType = {
+  type: string;
+  inputSchema: Record<string, unknown>;
+  defaultPriority: AlwaysOnEventPriority;
+  turnMode: string;
+};
+
+export type AlwaysOnEventCounts = {
+  pending: number;
+  in_progress: number;
+  finished: number;
+  failed: number;
+};
+
+export type AlwaysOnInstanceDetail = AlwaysOnInstance & {
+  eventTypes: AlwaysOnEventType[];
+  eventCounts: AlwaysOnEventCounts;
+};
+
+export type AlwaysOnEventPriority = 'low' | 'normal' | 'high';
+export type AlwaysOnEventStatus = 'pending' | 'in_progress' | 'finished' | 'failed';
+
+export type AlwaysOnEvent = {
+  id: number;
+  instanceId: number;
+  type: string;
+  input: Record<string, unknown>;
+  priority: AlwaysOnEventPriority;
+  status: AlwaysOnEventStatus;
+  attempts: number;
+  createdAt: string;
+};
+
+export type AlwaysOnDefinition = {
+  key: string;
+  name: string;
+  description: string | null;
+  eventTypes: AlwaysOnEventType[];
+};

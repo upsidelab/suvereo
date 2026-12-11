@@ -209,6 +209,19 @@ class TestConversationView:
 
         assert response.status_code == status.HTTP_404_NOT_FOUND
 
+    def test_view_all_holder_gets_403_posting_to_conversation_they_do_not_own(self, api_client, user):
+        dataset = baker.make(DataSet)
+        agent = baker.make(Agent, deleted_at=None, dataset=dataset)
+        someone_elses_conversation = baker.make(Conversation, agent=agent, data_set=dataset)
+        grant(user, PERMISSIONS.CONVERSATION.VIEW_ALL)
+        url = reverse("conversation-details", kwargs={"conversation_id": someone_elses_conversation.id})
+        payload = {"data_set_id": dataset.id, "question_message": "How are you?", "streaming": False}
+
+        response = api_client.post(url, payload, format="json")
+
+        assert response.status_code == status.HTTP_403_FORBIDDEN
+        assert response.data["detail"] == "Only the owner of a conversation can send messages to it."
+
     def test_admin_cannot_post_to_conversation_they_do_not_own(self, admin_api_client):
         dataset = baker.make(DataSet)
         agent = baker.make(Agent, deleted_at=None, dataset=dataset)
@@ -218,7 +231,7 @@ class TestConversationView:
 
         response = admin_api_client.post(url, payload, format="json")
 
-        assert response.status_code == status.HTTP_404_NOT_FOUND
+        assert response.status_code == status.HTTP_403_FORBIDDEN
 
     def test_admin_can_post_to_own_conversation_without_converse_permission(self, admin_api_client, admin_user):
         dataset = baker.make(DataSet)

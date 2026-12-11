@@ -28,7 +28,7 @@ def data_set_member(data_set, *codenames: str):
 
 def instance_urls(agent, instance):
     return [
-        f"/api/agents/{agent.pk}/always-on-agent-instances/",
+        f"/api/always-on-agent-instances/?agent_id={agent.pk}",
         f"/api/always-on-agent-instances/{instance.pk}/",
         f"/api/always-on-agent-instances/{instance.pk}/events/",
         f"/api/always-on-agent-instances/{instance.pk}/events/{baker.make(AlwaysOnAgentEvent, instance=instance).pk}/",
@@ -124,9 +124,13 @@ class TestPostEvent:
         body = {"type": "order.created", "input": {"order_id": 1}}
         return client.post(f"/api/always-on-agent-instances/{instance.pk}/events/", body, format="json")
 
-    def test_view_all_holder_cannot_push_to_someone_elses_instance(self, other_instance):
+    def test_view_all_holder_gets_403_pushing_to_someone_elses_instance(self, other_instance):
         watcher = client_for(grant(baker.make(User), VIEW_ALL))
-        assert self.push(watcher, other_instance).status_code == 404
+        response = self.push(watcher, other_instance)
+        assert (response.status_code, response.data["detail"]) == (
+            403,
+            "Only the owner of an instance can push events to it.",
+        )
         assert not AlwaysOnAgentEvent.objects.exists()
 
     def test_owner_without_push_events_gets_403(self, instance, user):

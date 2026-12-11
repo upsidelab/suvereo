@@ -11,6 +11,7 @@ import {
   LayersIcon,
   LinkIcon,
   PlayIcon,
+  RadioIcon,
   PlugZapIcon,
   Settings2Icon,
   ShieldIcon,
@@ -33,6 +34,8 @@ export function MainSidebar() {
   const canViewIntegrations = hasDataSetPermission(PERMISSIONS.INTEGRATION.VIEW);
   const canUseExecutions = hasDataSetPermission(PERMISSIONS.AGENTIC_EXECUTION.CREATE)
     || hasDataSetPermission(PERMISSIONS.AGENTIC_EXECUTION.VIEW_ALL);
+  const canUseAlwaysOn = hasDataSetPermission(PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.CREATE)
+    || hasDataSetPermission(PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.VIEW_ALL);
   const canConverse = hasDataSetPermission(PERMISSIONS.CONVERSATION.CONVERSE);
   const canViewAllConversations = hasDataSetPermission(PERMISSIONS.CONVERSATION.VIEW_ALL);
   const canSeeAsk = canConverse || canViewAllConversations;
@@ -154,6 +157,12 @@ export function MainSidebar() {
       link: `/data-sets/${dataSetId}/agentic-executions`,
       key: "agentic-executions",
       icon: <PlayIcon />
+    }] : []),
+    ...(canUseAlwaysOn ? [{
+      title: "Always-On Agents",
+      link: `/data-sets/${dataSetId}/always-on-agents`,
+      key: "always-on-agents",
+      icon: <RadioIcon />
     }] : []),
     ...(canViewIntegrations ? [{
       title: "Integrations",

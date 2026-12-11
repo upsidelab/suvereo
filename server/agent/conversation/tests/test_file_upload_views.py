@@ -119,6 +119,18 @@ class TestConversationFileUploadView:
 
         assert response.status_code == status.HTTP_404_NOT_FOUND
 
+    def test_upload_view_all_holder_gets_forbidden_for_someone_elses_conversation(
+        self, api_client, user, url, conversation
+    ):
+        conversation.user = baker.make("account.User")
+        conversation.save()
+        grant(user, PERMISSIONS.CONVERSATION.VIEW_ALL)
+        data = {"file": SimpleUploadedFile("test.txt", b"test content", content_type="text/plain")}
+
+        response = api_client.post(url, data, format="multipart")
+
+        assert response.status_code == status.HTTP_403_FORBIDDEN
+
     def test_upload_owner_without_converse_permission_gets_forbidden(self, api_client, url):
         # Owns the conversation, but holds no role/permission on its dataset at all.
         test_file = SimpleUploadedFile("test.txt", b"test content", content_type="text/plain")
