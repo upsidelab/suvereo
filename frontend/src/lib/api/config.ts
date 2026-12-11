@@ -4,6 +4,7 @@ import { EmbeddingModelsConfig, ProvidersConfig } from "@/lib/types.ts";
 type ProvidersConfigResponse = {
   language_model_providers: string[];
   embedding_providers: string[];
+  sandbox_providers: string[];
 };
 
 type EmbeddingModelsConfigResponse = {
@@ -18,7 +19,8 @@ export class ConfigApiClient extends BaseApiClient {
 
     return {
       embeddingProviders: result.embedding_providers,
-      languageModelProviders: result.language_model_providers
+      languageModelProviders: result.language_model_providers,
+      sandboxProviders: result.sandbox_providers,
     };
   }
 

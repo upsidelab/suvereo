@@ -16,6 +16,7 @@ import { InfoIcon } from "lucide-react";
 import { formSchema, DataSetFormSchema } from "./data-set-form-schema.ts";
 import { ApiError } from "@/lib/api-error.ts";
 import { Label } from "@/components/ui/label.tsx";
+import { SandboxFields } from "./sandbox-fields.tsx";
 
 const api = new ApiClient(authenticationProviderInstance);
 
@@ -26,6 +27,8 @@ const FORM_FIELD_BY_RESPONSE_KEY: Record<string, keyof DataSetFormSchema> = {
   embedding_provider: "embeddingProvider",
   embedding_model: "embeddingModel",
   embedding_vector_dimensions: "embeddingVectorSize",
+  sandbox_provider: "sandboxProvider",
+  sandbox_persist_workspace: "sandboxPersistWorkspace",
 };
 
 const ADVANCED_FIELDS: (keyof DataSetFormSchema)[] = ["embeddingProvider", "embeddingModel", "embeddingVectorSize"];
@@ -93,6 +96,8 @@ export function DataSetForm({ initialData, onSubmit, submitButtonText, isOnboard
       embeddingProvider: initialData?.embeddingProvider || undefined,
       embeddingModel: initialData?.embeddingModel || undefined,
       embeddingVectorSize: initialData?.embeddingVectorSize || 512,
+      sandboxProvider: initialData?.sandboxProvider || "",
+      sandboxPersistWorkspace: initialData?.sandboxPersistWorkspace || false,
       preconfigureAgents: isOnboarding,
     }
   });
@@ -195,6 +200,7 @@ export function DataSetForm({ initialData, onSubmit, submitButtonText, isOnboard
   const languageModelOptions = optionsFor(initialData?.languageModel, languageModelNames);
   const embeddingProviderOptions = optionsFor(initialData?.embeddingProvider, providersConfig?.embeddingProviders);
   const embeddingModelOptions = optionsFor(initialData?.embeddingModel, embeddingModelsConfig?.models);
+  const sandboxProviderOptions = optionsFor(initialData?.sandboxProvider, providersConfig?.sandboxProviders);
 
   const handleSubmit = async (values: DataSetFormSchema) => {
     setSubmitError(null);
@@ -316,6 +322,10 @@ export function DataSetForm({ initialData, onSubmit, submitButtonText, isOnboard
               />
             </div>
           </div>
+
+          {sandboxProviderOptions && sandboxProviderOptions.length > 0 &&
+            <SandboxFields form={form} providers={sandboxProviderOptions} readOnly={readOnly} />
+          }
         </div>
 
         <Collapsible className="py-4" open={advancedOpen} onOpenChange={setAdvancedOpen}>

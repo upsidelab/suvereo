@@ -7,6 +7,8 @@ export const formSchema = z.object({
   embeddingProvider: z.string().min(1),
   embeddingModel: z.string().min(1),
   embeddingVectorSize: z.coerce.number().min(1).max(3072),
+  sandboxProvider: z.string(),
+  sandboxPersistWorkspace: z.boolean(),
   preconfigureAgents: z.boolean(),
 });
 
