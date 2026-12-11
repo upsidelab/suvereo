@@ -69,7 +69,7 @@ class AlwaysOnAgentService:
         input: dict,
         priority: int | None = None,
     ) -> AlwaysOnAgentEvent:
-        if instance.status == AlwaysOnAgentInstance.Status.STOPPED:
+        if instance.status == AlwaysOnAgentInstance.Status.TERMINATED:
             raise InstanceNotRunningError
         try:
             definition = AlwaysOnAgentDefinitionRegistry().get_by_key(instance.always_on_agent_key)

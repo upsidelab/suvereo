@@ -92,7 +92,7 @@ export class AlwaysOnAgentsApiClient extends BaseApiClient {
     );
   }
 
-  async control(id: number, action: "pause" | "resume" | "stop"): Promise<AlwaysOnInstance> {
+  async control(id: number, action: "pause" | "resume" | "terminate"): Promise<AlwaysOnInstance> {
     return toInstance(await this.request(`/api/always-on-agent-instances/${id}/${action}/`, { method: "POST" }));
   }
 

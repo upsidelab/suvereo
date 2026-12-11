@@ -4,6 +4,7 @@ from django.db.models import QuerySet
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 from rest_framework import status
+from rest_framework.exceptions import ValidationError
 from rest_framework.generics import ListAPIView, RetrieveAPIView
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
@@ -23,6 +24,10 @@ from agent.always_on_agent.services import (
 from agent.always_on_agent.views.access import enforce_create_access, instances_visible_to
 from agent.models import AlwaysOnAgentInstance
 
+ACTIVE = "active"
+ALL = "all"
+ACTIVE_STATUSES = [AlwaysOnAgentInstance.Status.RUNNING, AlwaysOnAgentInstance.Status.PAUSED]
+
 
 class AlwaysOnAgentInstancesView(ListAPIView):
     permission_classes = [IsAuthenticated]
@@ -33,9 +38,21 @@ class AlwaysOnAgentInstancesView(ListAPIView):
         filters = {
             "agent__dataset_id": self.request.query_params.get("data_set_id"),
             "agent_id": self.request.query_params.get("agent_id"),
-            "status": self.request.query_params.get("status"),
         }
-        return instances.filter(**{lookup: value for lookup, value in filters.items() if value})
+        instances = instances.filter(**{lookup: value for lookup, value in filters.items() if value})
+        return self._filter_by_status(instances, self.request.query_params.get("status") or ACTIVE)
+
+    @staticmethod
+    def _filter_by_status(
+        instances: QuerySet[AlwaysOnAgentInstance], status_filter: str
+    ) -> QuerySet[AlwaysOnAgentInstance]:
+        if status_filter == ALL:
+            return instances
+        if status_filter == ACTIVE:
+            return instances.filter(status__in=ACTIVE_STATUSES)
+        if status_filter not in AlwaysOnAgentInstance.Status.values:
+            raise ValidationError({"status": [f"'{status_filter}' is not a valid status."]})
+        return instances.filter(status=status_filter)
 
     @swagger_auto_schema(
         operation_description="List the instances the caller can see, newest first: their own, and everyone's on a "
@@ -50,12 +67,17 @@ class AlwaysOnAgentInstancesView(ListAPIView):
             openapi.Parameter(
                 "status",
                 openapi.IN_QUERY,
-                description="Filter by status",
+                description="Filter by status: running, paused or terminated; active (running and paused); or all. "
+                "Defaults to active, so terminated instances are listed only when asked for.",
                 type=openapi.TYPE_STRING,
-                enum=AlwaysOnAgentInstance.Status.values,
+                enum=[ACTIVE, ALL, *AlwaysOnAgentInstance.Status.values],
+                default=ACTIVE,
             ),
         ],
-        responses={200: AlwaysOnAgentInstanceSerializer(many=True)},
+        responses={
+            200: AlwaysOnAgentInstanceSerializer(many=True),
+            400: "Bad Request — unknown status.",
+        },
     )
     def get(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         return super().get(request, *args, **kwargs)

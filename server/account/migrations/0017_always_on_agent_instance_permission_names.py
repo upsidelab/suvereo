@@ -6,7 +6,7 @@ PERMISSION_NAMES = {
     "agent.add_alwaysonagentinstance": "Start always-on agent instances, and see the ones you started",
     "agent.push_events_alwaysonagentinstance": "Send events to your own always-on agent instances",
     "agent.view_alwaysonagentinstance": "See everyone's always-on agent instances",
-    "agent.manage_alwaysonagentinstance": "Pause, resume and stop anyone's always-on agent instances",
+    "agent.manage_alwaysonagentinstance": "Pause, resume and terminate anyone's always-on agent instances",
 }
 
 

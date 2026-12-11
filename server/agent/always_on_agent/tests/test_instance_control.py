@@ -13,7 +13,7 @@ from catalog.models import DataSet
 Status = AlwaysOnAgentInstance.Status
 VIEW_ALL = PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.VIEW_ALL
 MANAGE_ALL = PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.MANAGE_ALL
-ACTIONS = ["pause", "resume", "stop"]
+ACTIONS = ["pause", "resume", "terminate"]
 
 
 def control(client, instance, action):
@@ -39,25 +39,25 @@ def woken(monkeypatch):
 
 @pytest.mark.django_db
 class TestOwnerControls:
-    def test_pause_then_resume_then_stop(self, api_client, instance):
+    def test_pause_then_resume_then_terminate(self, api_client, instance):
         assert control(api_client, instance, "pause").data["status"] == "paused"
         assert status_of(instance) == Status.PAUSED
         assert control(api_client, instance, "resume").data["status"] == "running"
-        assert control(api_client, instance, "stop").data["status"] == "stopped"
-        assert status_of(instance) == Status.STOPPED
+        assert control(api_client, instance, "terminate").data["status"] == "terminated"
+        assert status_of(instance) == Status.TERMINATED
 
-    def test_stopping_a_paused_instance(self, api_client, instance):
+    def test_terminating_a_paused_instance(self, api_client, instance):
         control(api_client, instance, "pause")
-        assert control(api_client, instance, "stop").status_code == 200
+        assert control(api_client, instance, "terminate").status_code == 200
 
     @pytest.mark.parametrize(
         ("action", "from_status"),
         [
             ("pause", Status.PAUSED),
-            ("pause", Status.STOPPED),
+            ("pause", Status.TERMINATED),
             ("resume", Status.RUNNING),
-            ("resume", Status.STOPPED),
-            ("stop", Status.STOPPED),
+            ("resume", Status.TERMINATED),
+            ("terminate", Status.TERMINATED),
         ],
     )
     def test_transition_not_allowed_from_status_gets_409(self, api_client, instance, action, from_status):
@@ -92,20 +92,22 @@ class TestOwnerControls:
             control(api_client, instance, "resume")
         assert woken == []
 
-    def test_stop_keeps_every_event(self, api_client, instance):
+    def test_terminate_keeps_every_event(self, api_client, instance):
         events = [
             baker.make(AlwaysOnAgentEvent, instance=instance, status=status) for status in AlwaysOnAgentEvent.Status
         ]
-        control(api_client, instance, "stop")
+        control(api_client, instance, "terminate")
         assert set(instance.events.values_list("pk", flat=True)) == {event.pk for event in events}
 
-    def test_stopped_instance_rejects_new_events_and_stays_readable(self, api_client, instance, push_events_permission):
-        control(api_client, instance, "stop")
+    def test_terminated_instance_rejects_new_events_and_stays_readable(
+        self, api_client, instance, push_events_permission
+    ):
+        control(api_client, instance, "terminate")
         body = {"type": "order.created", "input": {"order_id": 1}}
         events_url = f"/api/always-on-agent-instances/{instance.pk}/events/"
         assert api_client.post(events_url, body, format="json").status_code == 409
         assert api_client.get(events_url).status_code == 200
-        assert api_client.get(f"/api/always-on-agent-instances/{instance.pk}/").data["status"] == "stopped"
+        assert api_client.get(f"/api/always-on-agent-instances/{instance.pk}/").data["status"] == "terminated"
 
 
 @pytest.mark.django_db
@@ -135,7 +137,7 @@ class TestWhoCanControl:
         manager = member_with(VIEW_ALL, MANAGE_ALL)
         assert control(manager, instance, "pause").status_code == 200
         assert control(manager, instance, "resume").status_code == 200
-        assert control(manager, instance, "stop").status_code == 200
+        assert control(manager, instance, "terminate").status_code == 200
 
     def test_global_manage_all_holder_can_control(self, instance):
         manager = client_for(grant(baker.make(User), VIEW_ALL, MANAGE_ALL))
@@ -178,9 +180,9 @@ class TestPausedByManager:
         assert control(api_client, instance, "resume").status_code == 403
         assert status_of(instance) == Status.PAUSED
 
-    def test_owner_can_still_stop_what_a_manager_paused(self, api_client, instance, manager):
+    def test_owner_can_still_terminate_what_a_manager_paused(self, api_client, instance, manager):
         control(client_for(manager), instance, "pause")
-        assert control(api_client, instance, "stop").status_code == 200
+        assert control(api_client, instance, "terminate").status_code == 200
 
     def test_manager_can_resume_what_a_manager_paused(self, instance, manager):
         other = baker.make(User)

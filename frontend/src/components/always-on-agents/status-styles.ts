@@ -3,7 +3,7 @@ import { AlwaysOnEventStatus, AlwaysOnInstanceStatus } from "@/lib/types.ts";
 export const INSTANCE_STYLES: Record<AlwaysOnInstanceStatus, [string, string]> = {
   running: ["Running", "bg-green-100 text-green-700"],
   paused: ["Paused", "bg-amber-100 text-amber-700"],
-  stopped: ["Stopped", "bg-muted text-muted-foreground"],
+  terminated: ["Terminated", "bg-muted text-muted-foreground"],
 };
 
 export const EVENT_STYLES: Record<AlwaysOnEventStatus, [string, string]> = {

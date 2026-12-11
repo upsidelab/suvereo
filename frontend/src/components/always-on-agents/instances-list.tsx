@@ -16,7 +16,13 @@ import { PERMISSIONS } from "@/lib/permissions/codes.ts";
 
 const api = new ApiClient(authenticationProviderInstance);
 
-const STATUSES = Object.keys(INSTANCE_STATUS_LABELS) as AlwaysOnInstanceStatus[];
+const ACTIVE = "active";
+const ALL = "all";
+const STATUS_OPTIONS: [string, string][] = [
+  [ACTIVE, "Active"],
+  [ALL, "All statuses"],
+  ...(Object.keys(INSTANCE_STATUS_LABELS) as AlwaysOnInstanceStatus[]).map((s): [string, string] => [s, INSTANCE_STATUS_LABELS[s]]),
+];
 
 export function InstancesList() {
   const { availableAgents, dataSetId, hasDataSetPermission } = useApplicationContext()!;
@@ -26,10 +32,9 @@ export function InstancesList() {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const agentId = searchParams.get("agent_id") ? Number(searchParams.get("agent_id")) : undefined;
-  const status = (searchParams.get("status") as AlwaysOnInstanceStatus | null) ?? undefined;
+  const status = searchParams.get("status") ?? undefined;
   const hasActiveFilters = !!(agentId || status);
 
-  const [hasItems, setHasItems] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
 
   const agentName = (id: number) => availableAgents.find(a => a.id === id)?.name ?? `Agent #${id}`;
@@ -47,15 +52,13 @@ export function InstancesList() {
   const loadItems = useCallback(async (page: number) => {
     if (dataSetId === null) return undefined;
     const result = await api.alwaysOnAgents().listInstances({ datasetId: dataSetId, agentId, status }, page);
-    setHasItems(result.count > 0);
     return result;
   }, [dataSetId, agentId, status]);
 
   return (
     <div>
       <div className="flex flex-wrap-reverse items-center gap-3 gap-y-10 mb-6">
-        {(hasItems || hasActiveFilters) && (
-          <>
+        <>
             <Select value={agentId?.toString() ?? "all"} onValueChange={v => setFilter("agent_id", v === "all" ? undefined : v)}>
               <SelectTrigger className="w-48"><SelectValue placeholder="All agents" /></SelectTrigger>
               <SelectContent>
@@ -64,15 +67,13 @@ export function InstancesList() {
               </SelectContent>
             </Select>
 
-            <Select value={status ?? "all"} onValueChange={v => setFilter("status", v === "all" ? undefined : v)}>
-              <SelectTrigger className="w-48"><SelectValue placeholder="All statuses" /></SelectTrigger>
+            <Select value={status ?? ACTIVE} onValueChange={v => setFilter("status", v === ACTIVE ? undefined : v)}>
+              <SelectTrigger className="w-48"><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All statuses</SelectItem>
-                {STATUSES.map(s => <SelectItem key={s} value={s}>{INSTANCE_STATUS_LABELS[s]}</SelectItem>)}
+                {STATUS_OPTIONS.map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
               </SelectContent>
             </Select>
-          </>
-        )}
+        </>
 
         {canCreate && (
           <Button className="ml-auto shrink-0" onClick={() => setModalOpen(true)}>
@@ -83,7 +84,7 @@ export function InstancesList() {
 
       <PaginatedTable
         loadItems={loadItems}
-        noItemsMessage={hasActiveFilters ? "No always-on agents match your criteria" : "No always-on agents started yet"}
+        noItemsMessage={hasActiveFilters ? "No always-on agents match your criteria" : "No active always-on agents"}
         tableHeaders={canViewAll
           ? ["Status", "Agent", "Definition", "Owner", "Started"]
           : ["Status", "Agent", "Definition", "Started"]}

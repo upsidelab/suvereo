@@ -7,9 +7,9 @@ An always-on agent is a long-lived agent woken by events instead of user message
 ## Model
 
 - **Always-on agent** — an `Agent` whose type offers an always-on definition. The agent holds prompt, tools and config; the definition adds the event types it accepts and its initial timers.
-- **Always-on agent instance** — one running copy of an always-on agent. It owns a conversation, an inbox, timers and webhooks, and can be paused or stopped. One agent serves many instances at once, for many users, and a user can run several instances of the same agent. Each instance has one owner: the user who started it. Starting an instance takes the definition key and nothing else, as an agentic execution takes its `execution_key`; anything else it needs arrives later as events.
+- **Always-on agent instance** — one running copy of an always-on agent. It owns a conversation, an inbox, timers and webhooks, and can be paused or terminated. One agent serves many instances at once, for many users, and a user can run several instances of the same agent. Each instance has one owner: the user who started it. Starting an instance takes the definition key and nothing else, as an agentic execution takes its `execution_key`; anything else it needs arrives later as events.
 
-An instance has no config of its own; two setups that need different settings are two agents. How an instance knows and keeps its goal is up to the agent's developer. Edits to the agent apply to running instances from their next turn; initial timers apply only to instances started afterwards. Deleting the agent stops its instances.
+An instance has no config of its own; two setups that need different settings are two agents. How an instance knows and keeps its goal is up to the agent's developer. Edits to the agent apply to running instances from their next turn; initial timers apply only to instances started afterwards. Deleting the agent terminates its instances.
 
 ## Design
 
@@ -37,13 +37,13 @@ The turn runner builds the agent the way executions do. Both turn modes are a pl
 
 What it can do is bounded by the tools the developer gives it, because it mostly acts on external systems and vertical data that internal permissions do not cover. Ownership gives scope and data-set permissions give reach.
 
-The owner always views and controls their own instance. Only the owner posts events to an instance, and creates and rotates its webhooks, whatever permissions others hold; external systems get access through webhooks the owner creates. The owner can revoke webhooks and pause, resume or stop the instance at any time, even after losing the permissions below.
+The owner always views and controls their own instance. Only the owner posts events to an instance, and creates and rotates its webhooks, whatever permissions others hold; external systems get access through webhooks the owner creates. The owner can revoke webhooks and pause, resume or terminate the instance at any time, even after losing the permissions below.
 
 Roles govern the people around an instance, through data-set permissions:
 - **Create** instances. Requires Push events.
 - **Push events:** checked against the owner's current permission whenever an event enters the inbox, whatever its producer (Events API, webhook, `user.message`, timer). Revoking it stops all new input to the owner's instances and makes their webhooks inert, without touching them. Creating or rotating a webhook also fails without it.
 - **View all:** read the activity and audit of every instance in the data set.
-- **Manage all:** pause, resume and stop any instance in the data set. It has no role in webhooks: stopping an instance already makes its webhooks reject events, and creating one on another's instance would allow pushing events in the owner's name.
+- **Manage all:** pause, resume and terminate any instance in the data set. It has no role in webhooks: terminating an instance already makes its webhooks reject events, and creating one on another's instance would allow pushing events in the owner's name.
 
 ### Reused
 
@@ -60,7 +60,7 @@ Agent 1──* Instance 1──1 Conversation 1──* Message
               └── owner: User
 ```
 
-- **Instance:** agent, always-on definition key, owner, conversation, status (running, paused, stopped).
+- **Instance:** agent, always-on definition key, owner, conversation, status (running, paused, terminated).
 - **Event:** an inbox entry with the fields listed under Inbox, plus the timer or webhook that produced it, if any.
 - **Turn:** one attempt at processing an event: status and error. Its messages link back to it, and the audit is read from them.
 - **Timer:** schedule (one-shot or recurring), next fire time, input, priority.
@@ -156,14 +156,14 @@ Compaction stays overridable, and changes from today's `LLMMemoryCompactor` as f
 ### Autonomy controls
 
 - **Pause:** per instance, reversible. While paused, events and timer firings still queue but the instance is not woken. The instance records who paused it. When that was someone other than the owner (through Manage all), the owner cannot resume it; only a holder of Manage all can.
-- **Stop:** per instance, final. Pending events are dropped, timers cancelled, and the inbox and webhooks reject new events. History stays readable. A stopped instance cannot be restarted; a new instance is started instead.
-- Neither pause nor stop interrupts a running turn; it finishes first.
+- **Terminate:** per instance, final. Pending events are dropped, timers cancelled, and the inbox and webhooks reject new events. History stays readable. A terminated instance cannot be restarted; a new instance is started instead.
+- Neither pause nor terminate interrupts a running turn; it finishes first.
 - **Origin tagging:** events caused by the instance's own actions are tagged, so self-trigger loops can be dropped or deprioritized. One example is a tool updating a ticket, which fires a webhook back to the instance.
 - **Audit:** each turn records which events it consumed, which tools it called and which notifications it raised.
 
 ### UI
 
-- **Instance list** per agent: owner, status; start, pause, resume and stop.
+- **Instance list** per agent: owner, status; start, pause, resume and terminate. The list shows active instances (running and paused) by default; the status filter also offers all statuses and each status on its own.
 - **Instance activity:** turns with their consumed events, tool calls, outbound calls and failures, built on the audit. The owner also gets a chat box that posts `user.message` events, with replies streamed in and a queued state while the event waits.
 - **Webhooks:** create and revoke; a generated secret is shown once.
 - Instance conversations are hidden from the conversation list, like agentic executions.
@@ -199,9 +199,9 @@ Delivered in vertical slices, grouped into phases. Each phase ends with a checkp
 ### Phase 2: Visibility and control
 
 3. **Minimal UI:** instance list, start, activity view.
-4. **Autonomy controls and permissions:** pause, stop, owner rules, data-set permissions.
+4. **Autonomy controls and permissions:** pause, terminate, owner rules, data-set permissions.
 
-*Checkpoint:* instances can be started, watched, paused and stopped from the UI, with permissions enforced.
+*Checkpoint:* instances can be started, watched, paused and terminated from the UI, with permissions enforced.
 
 ### Phase 3: Event sources
 

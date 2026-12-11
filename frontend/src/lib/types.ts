@@ -262,7 +262,7 @@ export type AgentDetails = {
   updated_at: string;
 };
 
-export type AlwaysOnInstanceStatus = 'running' | 'paused' | 'stopped';
+export type AlwaysOnInstanceStatus = 'running' | 'paused' | 'terminated';
 
 export type AlwaysOnInstance = {
   id: number;

@@ -128,8 +128,8 @@ class TestPostEvent:
         assert post_event(api_client, instance).status_code == 409
         assert not AlwaysOnAgentEvent.objects.exists()
 
-    def test_stopped_instance_rejects_events(self, api_client, instance):
-        instance.status = AlwaysOnAgentInstance.Status.STOPPED
+    def test_terminated_instance_rejects_events(self, api_client, instance):
+        instance.status = AlwaysOnAgentInstance.Status.TERMINATED
         instance.save()
         assert post_event(api_client, instance).status_code == 409
 
@@ -297,7 +297,37 @@ class TestListInstancesAcrossAgents:
         response = api_client.get(f"/api/always-on-agent-instances/?data_set_id={data_set.pk}")
         assert [row["owner_email"] for row in response.data["results"]] == [user.email]
         assert api_client.get("/api/always-on-agent-instances/?data_set_id=0").data["results"] == []
-        assert api_client.get("/api/always-on-agent-instances/?status=stopped").data["results"] == []
+        assert api_client.get("/api/always-on-agent-instances/?status=terminated").data["results"] == []
+
+    @pytest.fixture
+    def one_per_status(self, agent, user):
+        return {
+            status: baker.make(
+                AlwaysOnAgentInstance,
+                agent=agent,
+                conversation=baker.make(Conversation, user=user, data_set=agent.dataset, agent=agent),
+                status=status,
+            )
+            for status in AlwaysOnAgentInstance.Status.values
+        }
+
+    def listed(self, api_client, query=""):
+        response = api_client.get(f"/api/always-on-agent-instances/{query}")
+        return {row["status"] for row in response.data["results"]}
+
+    def test_lists_running_and_paused_by_default(self, api_client, one_per_status):
+        assert self.listed(api_client) == {"running", "paused"}
+        assert self.listed(api_client, "?status=active") == {"running", "paused"}
+
+    def test_all_includes_terminated(self, api_client, one_per_status):
+        assert self.listed(api_client, "?status=all") == {"running", "paused", "terminated"}
+
+    @pytest.mark.parametrize("status", AlwaysOnAgentInstance.Status.values)
+    def test_a_single_status_lists_only_it(self, api_client, one_per_status, status):
+        assert self.listed(api_client, f"?status={status}") == {status}
+
+    def test_unknown_status_gets_400(self, api_client, one_per_status):
+        assert api_client.get("/api/always-on-agent-instances/?status=stopped").status_code == 400
 
     def test_unauthenticated(self):
         from rest_framework.test import APIClient

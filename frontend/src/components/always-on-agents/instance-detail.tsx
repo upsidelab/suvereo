@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { PauseIcon, PlayIcon, SquareIcon } from "lucide-react";
+import { BanIcon, PauseIcon, PlayIcon } from "lucide-react";
 import { PageMain } from "@/components/util/page-main.tsx";
 import { PageHeading } from "@/components/util/page-heading.tsx";
 import { NotFound } from "@/pages/not-found.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { InstanceStatusBadge } from "@/components/always-on-agents/status-badges.tsx";
 import { EVENT_STATUS_LABELS } from "@/components/always-on-agents/status-styles.ts";
-import { StopConfirmationModal } from "@/components/always-on-agents/stop-confirmation-modal.tsx";
+import { TerminateConfirmationModal } from "@/components/always-on-agents/terminate-confirmation-modal.tsx";
 import { ApiClient } from "@/lib/api.ts";
 import { authenticationProviderInstance } from "@/lib/authentication-provider.ts";
 import { useApplicationContext } from "@/lib/use-application-context.ts";
@@ -23,7 +23,7 @@ const EVENT_STATUSES = Object.keys(EVENT_STATUS_LABELS) as AlwaysOnEventStatus[]
 const STATUS_DESCRIPTIONS: Record<AlwaysOnInstanceStatus, string> = {
   running: "The agent processes incoming events as they arrive.",
   paused: "Events still queue, but the agent does not process them until you resume.",
-  stopped: "The agent no longer processes events.",
+  terminated: "The agent no longer processes events and cannot be restarted.",
 };
 
 export function InstanceDetail() {
@@ -32,7 +32,7 @@ export function InstanceDetail() {
   const [instance, setInstance] = useState<AlwaysOnInstanceDetail | null>(null);
   const [isAccessDenied, setIsAccessDenied] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [stopOpen, setStopOpen] = useState(false);
+  const [terminateOpen, setTerminateOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const agentName = (id: number) => availableAgents.find(a => a.id === id)?.name ?? `Agent #${id}`;
@@ -59,18 +59,18 @@ export function InstanceDetail() {
     };
   }, [instanceId]);
 
-  const control = useCallback(async (action: "pause" | "resume" | "stop") => {
+  const control = useCallback(async (action: "pause" | "resume" | "terminate") => {
     if (!instance) return;
     setBusy(true);
     setError(null);
     try {
       const updated = await api.alwaysOnAgents().control(instance.id, action);
       setInstance({ ...instance, status: updated.status });
-      setStopOpen(false);
+      setTerminateOpen(false);
     } catch (controlError) {
       const detail = controlError instanceof ApiError ? (controlError.response.data as { detail?: string }).detail : null;
       setError(detail ?? "Something went wrong. Please try again.");
-      setStopOpen(false);
+      setTerminateOpen(false);
     } finally {
       setBusy(false);
     }
@@ -156,7 +156,7 @@ export function InstanceDetail() {
             </div>
             <p className="text-sm text-muted-foreground">{STATUS_DESCRIPTIONS[instance.status]}</p>
 
-            {instance.status !== "stopped" && (
+            {instance.status !== "terminated" && (
               <div className="flex items-center gap-3">
                 {instance.status === "running" ? (
                   <Button variant="outline" disabled={busy} onClick={() => control("pause")}>
@@ -167,8 +167,8 @@ export function InstanceDetail() {
                     <PlayIcon className="h-4 w-4" />Resume
                   </Button>
                 )}
-                <Button variant="destructive" disabled={busy} onClick={() => setStopOpen(true)}>
-                  <SquareIcon className="h-4 w-4" />Stop
+                <Button variant="destructive" disabled={busy} onClick={() => setTerminateOpen(true)}>
+                  <BanIcon className="h-4 w-4" />Terminate
                 </Button>
               </div>
             )}
@@ -176,11 +176,11 @@ export function InstanceDetail() {
         )}
       </div>
 
-      <StopConfirmationModal
-        open={stopOpen}
-        onOpenChange={setStopOpen}
-        onConfirm={() => control("stop")}
-        stopping={busy}
+      <TerminateConfirmationModal
+        open={terminateOpen}
+        onOpenChange={setTerminateOpen}
+        onConfirm={() => control("terminate")}
+        terminating={busy}
       />
     </PageMain>
   );

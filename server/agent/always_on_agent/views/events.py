@@ -84,7 +84,7 @@ class AlwaysOnAgentEventsView(ListAPIView):
             403: "Forbidden — caller can see the instance but is not its owner, or the owner lacks the push events "
             "permission on the instance's data set.",
             404: "Not Found — no such instance visible to the caller.",
-            409: "Conflict — the instance is stopped, or its always-on definition is no longer registered.",
+            409: "Conflict — the instance is terminated, or its always-on definition is no longer registered.",
         },
     )
     def post(self, request: Request, instance_id: int) -> Response:
@@ -105,7 +105,7 @@ class AlwaysOnAgentEventsView(ListAPIView):
         except InvalidEventInputError as error:
             return Response({"input": error.errors}, status=status.HTTP_400_BAD_REQUEST)
         except InstanceNotRunningError:
-            return Response({"detail": "The instance is stopped."}, status=status.HTTP_409_CONFLICT)
+            return Response({"detail": "The instance is terminated."}, status=status.HTTP_409_CONFLICT)
         except UnknownAlwaysOnAgentError:
             return Response(
                 {"detail": "The instance's always-on definition is no longer registered."},
