@@ -8,6 +8,8 @@ class BaseSandbox(ABC):
 
     WORKSPACE: str
     """Folder the sessions start in; the sandbox's files live under it."""
+    INPUT_DIR: str
+    """Folder tools copy the files the user sent into."""
     OUTPUT_DIR: str
     """Folder whose new or changed files tools send to the user."""
     STATE_DIR: str

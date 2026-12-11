@@ -219,6 +219,27 @@ class TestConversationManager:
         mock_get_answer.assert_called_once_with(conversation, message, streaming)
 
     @patch("agent.conversation.manager.ConversationManager.get_answer")
+    def test_respond_to_user_message_returns_answer_before_agent_file_messages(self, mock_get_answer):
+        conversation = baker.make(Conversation, user=self.user, data_set=self.data_set, agent=self.agent)
+
+        def answer(*args, **kwargs):
+            baker.make(Message, conversation=conversation, type=Message.MessageType.AI, text="Here is the report")
+            baker.make(Message, conversation=conversation, type=Message.MessageType.FILE, text="The agent created")
+
+        mock_get_answer.side_effect = answer
+
+        result = self.manager.respond_to_user_message(
+            conversation_id=conversation.id,
+            data_set_id=self.data_set.id,
+            user_id=self.user.id,
+            message="Make a report",
+            streaming=True,
+        )
+
+        assert result.type == Message.MessageType.AI
+        assert result.text == "Here is the report"
+
+    @patch("agent.conversation.manager.ConversationManager.get_answer")
     def test_respond_to_user_message_with_invalid_conversation(self, mock_get_answer):
         """Test responding to message with invalid conversation."""
         # Given

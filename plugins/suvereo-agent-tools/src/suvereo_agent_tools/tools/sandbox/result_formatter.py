@@ -13,10 +13,19 @@ TIMEOUT_NOTICE = "The call ran over its time limit and was interrupted."
 
 
 class ResultFormatter:
-    def format(self, result: ExecResult, sent_files: list[str], send_errors: list[str]) -> str:
+    def format(
+        self,
+        result: ExecResult,
+        sent_files: list[str],
+        send_errors: list[str],
+        new_inputs: list[str],
+        input_errors: list[str],
+    ) -> str:
         sections = [
             (result.state_reset and not result.workspace_cleared, RESET_NOTICE),
             (result.workspace_cleared, WORKSPACE_CLEARED_NOTICE),
+            (new_inputs, f"Files from the user copied into the sandbox: {', '.join(new_inputs)}"),
+            (input_errors, f"Files from the user that couldn't be copied into the sandbox: {'; '.join(input_errors)}"),
             (result.timed_out, TIMEOUT_NOTICE),
             (True, f"Exit code: {result.exit_code}"),
             (result.stdout, f"stdout:\n{self._truncated(result.stdout)}"),
