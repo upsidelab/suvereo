@@ -53,7 +53,10 @@ class SandboxService(BaseSandboxService):
         return sandbox
 
     def sandbox_class(self, data_set_id: Any) -> type[BaseSandbox]:
-        return self._provider_class(data_set_id).SANDBOX
+        provider_class = self._provider_class(data_set_id)
+        if provider_class.SANDBOX is None:
+            raise SandboxUnavailable(f"Sandbox provider '{provider_class.NAME}' doesn't set SANDBOX.")
+        return provider_class.SANDBOX
 
     def tools(self, data_set_id: Any) -> list[type[BaseFileTool]]:
         return list(self._provider_class(data_set_id).TOOLS)

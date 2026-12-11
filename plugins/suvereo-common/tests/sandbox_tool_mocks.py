@@ -1,4 +1,7 @@
+from typing import Any
+
 from pydantic import BaseModel
+from suvereo_common.sandbox import SandboxUnavailable
 from suvereo_common.tools import BaseFileTool
 
 
@@ -10,3 +13,10 @@ class MockSandboxTool(BaseFileTool):
 
     def run(self) -> str:
         return ""
+
+
+class MockUnbuildableSandboxTool(MockSandboxTool):
+    NAME = "run_more_code"
+
+    def __init__(self, *args: Any, **kwargs: Any):
+        raise SandboxUnavailable("host down")

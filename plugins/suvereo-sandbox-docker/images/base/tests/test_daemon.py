@@ -27,7 +27,12 @@ def _framed(content: bytes) -> io.TextIOWrapper:
 
 def _sandboxctl(socket_path, argv, stdin, capsys):
     data = stdin if isinstance(stdin, bytes) else stdin.encode()
-    with patch.object(ctl.settings, "SOCKET_PATH", socket_path), patch("sys.stdin", _framed(data)):
+    output_dir = f"{os.path.dirname(socket_path)}/output"
+    with (
+        patch.object(ctl.settings, "SOCKET_PATH", socket_path),
+        patch.object(ctl.settings, "OUTPUT_DIR", output_dir),
+        patch("sys.stdin", _framed(data)),
+    ):
         exit_code = ctl.main(argv)
     return exit_code, capsys.readouterr()
 
@@ -47,6 +52,14 @@ class TestDaemon:
         _, output = _sandboxctl(socket_path, ["python", "--timeout", "5"], "open('note.txt').read()", capsys)
 
         assert json.loads(output.out)["stdout"] == "'shared\\n'\n"
+
+    def test_sandboxctl_recreates_a_deleted_output_folder(self, socket_path, work_dir, capsys):
+        _sandboxctl(socket_path, ["shell", "--timeout", "5"], "rm -rf output", capsys)
+
+        exit_code, _ = _sandboxctl(socket_path, ["list", f"{work_dir}/output"], "", capsys)
+
+        assert exit_code == 0
+        assert os.path.isdir(f"{work_dir}/output")
 
     def test_an_invalid_request_gets_an_error(self, socket_path):
         assert "error" in ctl.send(socket_path, {"session": "ruby", "code": "", "timeout": 1})

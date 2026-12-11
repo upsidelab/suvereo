@@ -231,19 +231,18 @@ class AgentBuilder(BaseAgentBuilder[ConfigT]):
         if not self._config.sandbox_service:
             return []
         try:
-            tool_classes = self._config.sandbox_service().tools(self._data_set_id)
+            return [
+                self._build_file_tool(
+                    config=FileToolConfig(tool_class=tool_class), default_llm=default_llm, injector=injector
+                )
+                for tool_class in self._config.sandbox_service().tools(self._data_set_id)
+                if tool_class.NAME not in taken_names
+            ]
         except SandboxDisabled:
             return []
         except SandboxError as e:
             logger.warning("The sandbox tools of data set %s are unavailable: %s", self._data_set_id, e)
             return []
-        return [
-            self._build_file_tool(
-                config=FileToolConfig(tool_class=tool_class), default_llm=default_llm, injector=injector
-            )
-            for tool_class in tool_classes
-            if tool_class.NAME not in taken_names
-        ]
 
     def _build_function_tool(self, config: FunctionToolConfig) -> BaseFunctionTool:
         return config.tool_class()
