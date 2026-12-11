@@ -71,7 +71,10 @@ class AlwaysOnAgentService:
     ) -> AlwaysOnAgentEvent:
         if instance.status == AlwaysOnAgentInstance.Status.STOPPED:
             raise InstanceNotRunningError
-        definition = AlwaysOnAgentDefinitionRegistry().get_by_key(instance.always_on_agent_key)
+        try:
+            definition = AlwaysOnAgentDefinitionRegistry().get_by_key(instance.always_on_agent_key)
+        except KeyError as error:
+            raise UnknownAlwaysOnAgentError(instance.always_on_agent_key) from error
         input = definition.validate_event(event_type, input)
         if priority is None:
             priority = AlwaysOnAgentEvent.Priority[definition.get_event_type(event_type).DEFAULT_PRIORITY.upper()].value

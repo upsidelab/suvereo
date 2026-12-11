@@ -123,6 +123,11 @@ class TestPostEvent:
         client.force_authenticate(user=baker.make("account.User"))
         assert post_event(client, instance).status_code == 404
 
+    def test_instance_with_unregistered_definition_gets_409(self, api_client, instance, settings):
+        settings.AVAILABLE_ALWAYS_ON_AGENT_DEFINITIONS = []
+        assert post_event(api_client, instance).status_code == 409
+        assert not AlwaysOnAgentEvent.objects.exists()
+
     def test_stopped_instance_rejects_events(self, api_client, instance):
         instance.status = AlwaysOnAgentInstance.Status.STOPPED
         instance.save()

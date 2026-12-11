@@ -19,6 +19,7 @@ from agent.always_on_agent.serializers import (
 from agent.always_on_agent.services import (
     AlwaysOnAgentService,
     InstanceNotRunningError,
+    UnknownAlwaysOnAgentError,
 )
 from agent.always_on_agent.views.access import instances_visible_to
 from agent.models import AlwaysOnAgentEvent, AlwaysOnAgentInstance
@@ -68,7 +69,7 @@ class AlwaysOnAgentEventsView(ListAPIView):
             400: "Bad Request — invalid event or input, or the agent does not accept its type.",
             403: "Forbidden — the owner lacks the push events permission on the instance's data set.",
             404: "Not Found — no such instance owned by the caller.",
-            409: "Conflict — the instance is stopped.",
+            409: "Conflict — the instance is stopped, or its always-on definition is no longer registered.",
         },
     )
     def post(self, request: Request, instance_id: int) -> Response:
@@ -92,6 +93,11 @@ class AlwaysOnAgentEventsView(ListAPIView):
             return Response({"input": error.errors}, status=status.HTTP_400_BAD_REQUEST)
         except InstanceNotRunningError:
             return Response({"detail": "The instance is stopped."}, status=status.HTTP_409_CONFLICT)
+        except UnknownAlwaysOnAgentError:
+            return Response(
+                {"detail": "The instance's always-on definition is no longer registered."},
+                status=status.HTTP_409_CONFLICT,
+            )
         return Response(AlwaysOnAgentEventSerializer(event).data, status=status.HTTP_202_ACCEPTED)
 
 
