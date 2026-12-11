@@ -72,6 +72,14 @@ class BaseConversationRepository(BaseRepository[T], ABC):
         """Attach a file produced for the user, such as sandbox output, to the conversation and return it."""
         raise NotImplementedError()
 
+    def list_uploaded_files(self, conversation_id: Any) -> dict[Any, str]:
+        """Return the names of the files the user sent in the conversation, by file id."""
+        raise NotImplementedError()
+
+    def read_file(self, conversation_id: Any, file_id: Any) -> bytes:
+        """Return the content of one of the conversation's files."""
+        raise NotImplementedError()
+
 
 class BaseDataSetRepository(BaseRepository[T], ABC):
     """Data access for data sets."""

@@ -1,6 +1,7 @@
 from django.urls import path
 
 from agent.conversation import views
+from agent.conversation.file_views import ConversationFileDownloadView
 
 urlpatterns = (
     path("api/conversations", views.ConversationListView.as_view(), name="conversation-list"),
@@ -9,6 +10,11 @@ urlpatterns = (
         "api/conversations/<int:conversation_id>/upload/",
         views.ConversationFileUploadView.as_view(),
         name="conversation-upload",
+    ),
+    path(
+        "api/conversations/<int:conversation_id>/files/<int:file_id>",
+        ConversationFileDownloadView.as_view(),
+        name="conversation-file-download",
     ),
     path("api/supported-file-types/", views.SupportedFileTypesView.as_view(), name="supported-file-types"),
     path("api/messages/<int:id>/feedback/", views.MessageFeedbackView.as_view()),

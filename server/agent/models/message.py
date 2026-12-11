@@ -1,7 +1,7 @@
 from django.core.exceptions import ValidationError
 from django.db import models
 
-from agent.models.conversation import Conversation
+from agent.models.conversation import Conversation, ConversationFile
 
 
 class Message(models.Model):
@@ -27,6 +27,9 @@ class Message(models.Model):
     tool_call_args = models.JSONField(blank=True, null=True)
     file_name = models.CharField(max_length=256, blank=True, null=True)
     file_type = models.CharField(max_length=50, blank=True, null=True)
+    file = models.ForeignKey(
+        ConversationFile, null=True, blank=True, on_delete=models.SET_NULL, related_name="messages"
+    )
 
     @property
     def langchain_type(self) -> str:

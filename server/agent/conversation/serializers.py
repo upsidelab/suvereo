@@ -77,10 +77,11 @@ class MessageFeedbackSerializer(serializers.ModelSerializer):
 
 class MessagesSerializer(serializers.ModelSerializer):
     text = serializers.SerializerMethodField()
+    file_source = serializers.CharField(source="file.source", default=None, read_only=True)
 
     class Meta:
         model = Message
-        fields = ["id", "text", "type", "file_type", "file_name"]
+        fields = ["id", "text", "type", "file_type", "file_name", "file_id", "file_source"]
 
     def get_text(self, obj: Message) -> str:
         if obj.type == Message.MessageType.FILE:
@@ -105,15 +106,12 @@ class ConversationContentSerializer(serializers.ModelSerializer):
 
 
 class ConversationFileSerializer(serializers.ModelSerializer):
-    filename = serializers.SerializerMethodField()
+    filename = serializers.CharField(read_only=True)
     file_url = serializers.SerializerMethodField()
 
     class Meta:
         model = ConversationFile
-        fields = ["id", "filename", "file_url", "content_type"]
-
-    def get_filename(self, obj: ConversationFile) -> str:
-        return obj.file.name.split("/")[-1] if obj.file else ""
+        fields = ["id", "filename", "file_url", "content_type", "source"]
 
     def get_file_url(self, obj: ConversationFile) -> str:
         return obj.file.url if obj.file else ""

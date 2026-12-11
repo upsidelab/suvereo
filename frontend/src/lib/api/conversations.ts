@@ -124,6 +124,16 @@ export class ConversationsApiClient extends BaseApiClient {
     return await response.json();
   }
 
+  async getFile(conversationId: number, fileId: number): Promise<Blob> {
+    const response = await this.authenticatedFetch(`${this.apiBase}/api/conversations/${conversationId}/files/${fileId}`);
+
+    if (!response.ok) {
+      throw new Error(`Failed to download file: ${response.statusText}`);
+    }
+
+    return await response.blob();
+  }
+
   async updateMessageFeedback(messageId: number | null, feedbackData: FeedbackData): Promise<void> {
     const response = await this.authenticatedFetch(`${this.apiBase}/api/messages/${messageId}/feedback/`, {
       method: 'PATCH',

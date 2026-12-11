@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { PlusIcon } from "lucide-react";
 import { ApiClient, TaskHandle } from "@/lib/api.ts";
@@ -15,6 +15,7 @@ import { MessageError } from "@/components/conversation-view/message-error.tsx";
 import { MessageBubbleTyping } from "@/components/conversation-view/message-bubble-typing.tsx";
 import { ChatWindow } from "@/components/conversation-view/chat-window.tsx";
 import { appendToken, endStreamedMessage, markAsAnswer } from "@/components/conversation-view/streamed-answer.ts";
+import { fileVersions, isAgentFile, toFileMessage } from "@/components/conversation-view/file-messages.ts";
 import { NotFound } from "@/pages/not-found.tsx";
 import { ApiError } from "@/lib/api-error.ts";
 
@@ -29,6 +30,8 @@ export type FileMessageProps = {
   type: "file";
   file_name: string;
   file_type: string;
+  file_id?: number | null;
+  file_source?: "user" | "agent" | null;
 };
 
 export type TextMessageProps = {
@@ -167,6 +170,10 @@ export function ChatSession({ pendingMessage }: ChatSessionProps) {
       tool_done: () => {
         setStatusText(DEFAULT_STATUS_TEXT);
       },
+      file_attached: () => {
+        setMessages((prevMessages) => [...prevMessages, toFileMessage(data.data)]);
+        scrollToLastMessage();
+      },
       error: () => {
         setIsLoading(false);
         setIsAgentLoading(false);
@@ -261,12 +268,11 @@ export function ChatSession({ pendingMessage }: ChatSessionProps) {
     }
   };
 
+  // Uploads stay hidden until the message is sent, so their bubbles get a file id only from the history.
   const addFileMessages = (files: MessageFile[]) => {
     const fileMessages = files.map<FileMessageProps>(file => ({
-      id: null,
-      type: "file",
-      file_name: file.name,
-      file_type: file.type
+      ...toFileMessage({ id: file.id, filename: file.name, source: "user" }),
+      file_id: null,
     }));
 
     setMessages((prev) => [ ...prev, ...fileMessages ]);
@@ -317,12 +323,15 @@ export function ChatSession({ pendingMessage }: ChatSessionProps) {
   };
 
   const isUserMessage = (message: MessageProps) => {
-    return message.type === "human" || message.type === "file";
+    return message.type === "human" || (message.type === "file" && !isAgentFile(message));
   };
+
+  const versions = useMemo(() => fileVersions(messages), [messages]);
 
   if (isConversationUnavailable) {
     return <NotFound />;
   }
+
 
   return (
     <PageMain className="h-full py-0">
@@ -359,7 +368,14 @@ export function ChatSession({ pendingMessage }: ChatSessionProps) {
 
                 if (message.type === "file") {
                   return (
-                    <AttachmentBubble key={index} variant="primary" message={message} inMessageGroup={inMessageGroup} />
+                    <AttachmentBubble
+                      key={index}
+                      variant={isAgentFile(message) ? "secondary" : "primary"}
+                      message={message}
+                      conversationId={conversationId}
+                      version={versions[index]}
+                      inMessageGroup={inMessageGroup}
+                    />
                   );
                 }
 

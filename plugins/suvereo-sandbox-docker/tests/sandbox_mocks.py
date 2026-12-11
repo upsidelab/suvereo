@@ -2,15 +2,18 @@ import hashlib
 import time
 from unittest.mock import MagicMock
 
+from suvereo_agent_tools.tools.sandbox.input_syncer import SYNCED_FILES_NAME
 from suvereo_agent_tools.tools.sandbox.output_sender import KNOWN_FILES_NAME
 from suvereo_common.sandbox import BaseSandbox, ExecResult, FileInfo, SandboxError
 from suvereo_sandbox_docker import DockerSandbox
 
 KNOWN_FILES_PATH = f"{DockerSandbox.STATE_DIR}/{KNOWN_FILES_NAME}"
+SYNCED_FILES_PATH = f"{DockerSandbox.STATE_DIR}/{SYNCED_FILES_NAME}"
 
 
 class MockSandbox(BaseSandbox):
     WORKSPACE = DockerSandbox.WORKSPACE
+    INPUT_DIR = DockerSandbox.INPUT_DIR
     OUTPUT_DIR = DockerSandbox.OUTPUT_DIR
     STATE_DIR = DockerSandbox.STATE_DIR
 
@@ -44,7 +47,7 @@ class MockSandbox(BaseSandbox):
         return [
             FileInfo(path=file_path, size=len(content), sha256=hashlib.sha256(content).hexdigest())
             for file_path, content in sorted(self.files.items())
-            if file_path.startswith(f"{path}/") and file_path != KNOWN_FILES_PATH
+            if file_path.startswith(f"{path}/") and file_path not in (KNOWN_FILES_PATH, SYNCED_FILES_PATH)
         ]
 
     def _run(self, session: str, code: str) -> ExecResult:
@@ -66,6 +69,7 @@ class MockFailingPutSandbox(MockSandbox):
 def build_tool(tool_class, sandbox):
     injector = MagicMock()
     injector.sandbox = sandbox
+    injector.repositories.conversation.list_uploaded_files.return_value = {}
     return tool_class(data_set_id=1, conversation_id=7, llm=MagicMock(), injector=injector, llm_registry=MagicMock())
 
 

@@ -4,6 +4,7 @@ from langchain_core.chat_history import BaseChatMessageHistory
 from langchain_core.messages import AIMessage, BaseMessage, ToolMessage, messages_from_dict
 from suvereo_common.repositories import BaseConversationRepository
 
+from agent.conversation.services.conversation_file_message_service import ConversationFileMessageService
 from agent.models import Message
 
 SYSTEM_NOTICE_TEMPLATE = "[Notice shown to the user: {text}]"
@@ -41,6 +42,7 @@ class PersistentChatHistory(BaseChatMessageHistory):
                 pass  # already persisted paired with its tool call above
             else:
                 self._store(message, answer_failed)
+        ConversationFileMessageService.create_for_new_agent_files(self._conversation.id, answer_failed)
 
     @classmethod
     def _readable_answer(cls, message: BaseMessage) -> BaseMessage:

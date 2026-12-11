@@ -6,10 +6,10 @@ from suvereo_common.sandbox import BaseSandbox, ExecResult, SandboxDisabled, San
 from suvereo_common.tools import BaseFileTool
 
 from suvereo_agent_tools.tools.sandbox.conversation_locks import ConversationLocks
+from suvereo_agent_tools.tools.sandbox.input_syncer import InputSyncer
 from suvereo_agent_tools.tools.sandbox.output_sender import OutputSender
 from suvereo_agent_tools.tools.sandbox.result_formatter import ResultFormatter
 
-OUTPUT_DIR_PLACEHOLDER = "{output_dir}"
 SANDBOX_DISABLED_MESSAGE = (
     "The sandbox is turned off for this agent or data set, so no code was run. "
     "Tell the user and answer without running code."
@@ -25,8 +25,11 @@ class BaseSandboxTool(BaseFileTool, ABC):
 
     def __init__(self, *args: Any, **kwargs: Any):
         super().__init__(*args, **kwargs)
-        if OUTPUT_DIR_PLACEHOLDER in self.DESCRIPTION:
-            self.DESCRIPTION = self.DESCRIPTION.replace(OUTPUT_DIR_PLACEHOLDER, self._injector.sandbox.OUTPUT_DIR)
+        if "{" in self.DESCRIPTION:
+            sandbox = self._injector.sandbox
+            self.DESCRIPTION = self.DESCRIPTION.replace("{input_dir}", sandbox.INPUT_DIR).replace(
+                "{output_dir}", sandbox.OUTPUT_DIR
+            )
 
     def _run_in_sandbox(self, execute: Callable[[BaseSandbox], ExecResult]) -> str:
         with self._conversation_locks.lock_for(self._conversation_id):
@@ -37,6 +40,9 @@ class BaseSandboxTool(BaseFileTool, ABC):
             sandbox = self._injector.sandbox
             output_sender = OutputSender(sandbox, self._attach_file)
             output_sender.prepare()
+            new_inputs, input_errors = InputSyncer(
+                sandbox, self._injector.repositories.conversation, self._conversation_id
+            ).sync()
             result = execute(sandbox)
         except SandboxDisabled:
             return SANDBOX_DISABLED_MESSAGE
@@ -46,7 +52,7 @@ class BaseSandboxTool(BaseFileTool, ABC):
             sent_files, send_errors = output_sender.send_new_files()
         except SandboxError as e:
             sent_files, send_errors = [], [f"the output folder couldn't be read ({e})"]
-        return ResultFormatter().format(result, sent_files, send_errors)
+        return ResultFormatter().format(result, sent_files, send_errors, new_inputs, input_errors)
 
     def _attach_file(self, name: str, content: bytes, content_type: str) -> None:
         self._injector.repositories.conversation.attach_file(self._conversation_id, name, content, content_type)

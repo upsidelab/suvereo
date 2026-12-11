@@ -1,3 +1,5 @@
+import posixpath
+import uuid
 from datetime import datetime
 
 from django.contrib.auth import get_user_model
@@ -12,7 +14,7 @@ from catalog.models import DataSet
 
 
 def conversation_file_path(instance: "ConversationFile", filename: str) -> str:
-    return f"conversations/{instance.conversation.id}/{filename}"
+    return f"conversations/{instance.conversation.id}/{uuid.uuid4().hex}/{filename}"
 
 
 class ConversationQuerySet(models.QuerySet):
@@ -66,11 +68,21 @@ class ConversationFile(models.Model):
         IMAGE = "image", "Image"
         FILE = "file", "File"
 
+    class Source(models.TextChoices):
+        USER = "user", "User"
+        AGENT = "agent", "Agent"
+
     conversation = models.ForeignKey(Conversation, on_delete=models.PROTECT, related_name="files")
-    file = models.FileField(upload_to=conversation_file_path)
+    file = models.FileField(upload_to=conversation_file_path, max_length=255)
     file_category = models.CharField(choices=FileCategory.choices, max_length=32)
     content_type = models.CharField(max_length=255, null=True)
     llm_content = models.TextField(blank=True)
+    source = models.CharField(
+        choices=Source.choices,
+        max_length=16,
+        default=Source.USER,
+        db_comment="Who added the file: the user or the agent.",
+    )
 
     is_hidden = models.BooleanField(default=True)
 
@@ -80,11 +92,15 @@ class ConversationFile(models.Model):
     def __str__(self):
         return self.file.name
 
+    @property
+    def filename(self) -> str:
+        return posixpath.basename(self.file.name)
+
     def get_llm_file_object(self) -> LLMFile:
         return LLMFile(
             id=self.pk,
             content=self.llm_content,
-            filename=self.file.name.split("/")[-1].split(".")[0],
+            filename=self.filename.split(".")[0],
             content_type=self.content_type,
             file_category=self.file_category,
         )

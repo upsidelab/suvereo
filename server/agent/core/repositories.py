@@ -86,7 +86,24 @@ class DjangoConversationRepository(BaseDjangoRepository[Conversation], BaseConve
         return [file.get_llm_file_object() for file in files.exclude(llm_content="").order_by("created_at")]
 
     def attach_file(self, conversation_id: int, name: str, content: bytes, content_type: str) -> ConversationFile:
-        return ConversationFileAttachService().attach(self.get_by_id(conversation_id), name, content, content_type)
+        return ConversationFileAttachService().attach(
+            self.get_by_id(conversation_id), name, content, content_type, ConversationFile.Source.AGENT
+        )
+
+    def list_uploaded_files(self, conversation_id: int) -> dict[int, str]:
+        files = (
+            ConversationFile.objects.filter(
+                conversation_id=conversation_id, is_hidden=False, source=ConversationFile.Source.USER
+            )
+            .only("file")
+            .order_by("pk")
+        )
+        return {file.pk: file.filename for file in files}
+
+    def read_file(self, conversation_id: int, file_id: int) -> bytes:
+        conversation_file = ConversationFile.objects.only("file").get(conversation_id=conversation_id, pk=file_id)
+        with conversation_file.file.open("rb") as file:
+            return file.read()
 
 
 class DjangoDataSetRepository(BaseDjangoRepository[DataSet], BaseDataSetRepository[DataSet]):

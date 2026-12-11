@@ -26,6 +26,11 @@ class ScopedSandbox(BaseSandbox):
         return self._sandbox_class.WORKSPACE
 
     @property
+    def INPUT_DIR(self) -> str:  # noqa: N802
+        """The input folder of the provider's sandbox."""
+        return self._sandbox_class.INPUT_DIR
+
+    @property
     def OUTPUT_DIR(self) -> str:  # noqa: N802
         """The output folder of the provider's sandbox."""
         return self._sandbox_class.OUTPUT_DIR

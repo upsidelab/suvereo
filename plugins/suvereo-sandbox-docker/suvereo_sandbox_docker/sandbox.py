@@ -17,6 +17,7 @@ TIMEOUT_EXIT_CODES = (124, 137)
 
 class DockerSandbox(BaseSandbox):
     WORKSPACE = "/workspace"
+    INPUT_DIR = f"{WORKSPACE}/inputs"
     OUTPUT_DIR = f"{WORKSPACE}/output"
     STATE_DIR = f"{WORKSPACE}/.suvereo"
 
