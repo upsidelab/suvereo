@@ -18,6 +18,12 @@ class DataSet(models.Model):
     is_temporary = models.BooleanField(
         default=False, db_comment="Created for a short-lived purpose, e.g. an evaluation run; hidden and deleted after."
     )
+    sandbox_provider = models.CharField(
+        max_length=255, blank=True, default="", db_comment="NAME of the sandbox provider; empty turns sandboxing off."
+    )
+    sandbox_persist_workspace = models.BooleanField(
+        default=False, db_comment="Keep sandbox workspace files between sandbox sessions."
+    )
 
     objects = DataSetManager()
     all_objects = models.Manager()
