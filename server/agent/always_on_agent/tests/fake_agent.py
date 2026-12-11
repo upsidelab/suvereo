@@ -8,7 +8,7 @@ from suvereo_common.always_on_agent import (
 from suvereo_common.response_validation import BaseResponseValidator, ValidatorFailureResponse, ValidatorSuccessResponse
 
 
-class OrderPayload(BaseModel):
+class OrderInput(BaseModel):
     order_id: int
 
 
@@ -23,7 +23,7 @@ class OrderHandledValidator(BaseResponseValidator[dict]):
 
 class OrderCreatedEventType(BaseAlwaysOnEventType):
     TYPE = "order.created"
-    PAYLOAD_SCHEMA = OrderPayload
+    INPUT_TYPE = OrderInput
     TURN_MODE = TurnMode.SILENT
     TURN_PROMPT = "A new order arrived."
     VALIDATORS = [OrderHandledValidator]
@@ -31,7 +31,7 @@ class OrderCreatedEventType(BaseAlwaysOnEventType):
 
 class OtherHappenedEventType(BaseAlwaysOnEventType):
     TYPE = "other.happened"
-    PAYLOAD_SCHEMA = BaseModel
+    INPUT_TYPE = BaseModel
 
 
 class FakeAlwaysOnAgentDefinition(BaseAlwaysOnAgentDefinition):

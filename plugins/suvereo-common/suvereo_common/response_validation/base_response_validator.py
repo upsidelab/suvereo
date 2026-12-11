@@ -11,7 +11,7 @@ class BaseResponseValidator(ABC, Generic[ContextT]):
     """Pluggable validator that inspects a single LLM response string.
 
     The shared base of every kind of response validation: agentic executions (``BaseExecutionValidator``) and
-    always-on turns. ``ContextT`` is whatever the run was started with: the execution input, or the event payload.
+    always-on turns. ``ContextT`` is whatever the run was started with: the execution input, or the event input.
 
     ``tool_scratchpad`` holds what tools explicitly recorded during the run, not just the final text. This is an
     opt-in contract: only tools that record on it contribute data. A validator that does not need it can ignore it.

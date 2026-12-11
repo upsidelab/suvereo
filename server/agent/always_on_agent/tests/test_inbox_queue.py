@@ -28,32 +28,30 @@ def process_all(instance, run_turn):
         queue.process_next(run_turn)
 
 
-def add_event(instance, priority=NORMAL, **payload):
-    return AlwaysOnAgentEvent.objects.create(
-        instance=instance, type="order.created", payload=payload, priority=priority
-    )
+def add_event(instance, priority=NORMAL, **input):
+    return AlwaysOnAgentEvent.objects.create(instance=instance, type="order.created", input=input, priority=priority)
 
 
-def finished_turn(event, status=AlwaysOnAgentTurn.Status.DONE):
+def finished_turn(event, status=AlwaysOnAgentTurn.Status.FINISHED):
     return event.turns.create(status=status)
 
 
 class RecordingTurns:
-    def __init__(self, failing_payload_keys=()):
+    def __init__(self, failing_input_keys=()):
         self.events = []
-        self._failing = set(failing_payload_keys)
+        self._failing = set(failing_input_keys)
 
     def __call__(self, event):
         self.events.append(event)
-        failed = bool(self._failing & set(event.payload))
-        return finished_turn(event, AlwaysOnAgentTurn.Status.FAILED if failed else AlwaysOnAgentTurn.Status.DONE)
+        failed = bool(self._failing & set(event.input))
+        return finished_turn(event, AlwaysOnAgentTurn.Status.FAILED if failed else AlwaysOnAgentTurn.Status.FINISHED)
 
 
 @pytest.mark.django_db
 class TestPush:
     def test_stores_a_pending_event(self, instance, woken):
         event = InboxQueue(instance).push("order.created", {"order_id": 1}, HIGH)
-        assert (event.instance, event.type, event.payload, event.priority) == (
+        assert (event.instance, event.type, event.input, event.priority) == (
             instance,
             "order.created",
             {"order_id": 1},
@@ -78,7 +76,7 @@ class TestProcessNext:
         add_event(instance, NORMAL, n=3)
         turns = RecordingTurns()
         process_all(instance, turns)
-        assert [event.payload["n"] for event in turns.events] == [2, 1, 3]
+        assert [event.input["n"] for event in turns.events] == [2, 1, 3]
 
     def test_event_is_claimed_before_its_turn_and_done_after(self, instance):
         event = add_event(instance)
@@ -91,24 +89,24 @@ class TestProcessNext:
 
         InboxQueue(instance).process_next(run_turn)
         event.refresh_from_db()
-        assert seen == {"status": AlwaysOnAgentEvent.Status.PROCESSING, "attempts": 1}
-        assert (event.status, event.attempts) == (AlwaysOnAgentEvent.Status.DONE, 1)
+        assert seen == {"status": AlwaysOnAgentEvent.Status.IN_PROGRESS, "attempts": 1}
+        assert (event.status, event.attempts) == (AlwaysOnAgentEvent.Status.FINISHED, 1)
 
     def test_failed_turn_fails_its_event_and_the_inbox_moves_on(self, instance):
         failing = add_event(instance, boom=True)
         following = add_event(instance, n=2)
-        turns = RecordingTurns(failing_payload_keys=["boom"])
+        turns = RecordingTurns(failing_input_keys=["boom"])
         process_all(instance, turns)
         failing.refresh_from_db()
         following.refresh_from_db()
         assert failing.status == AlwaysOnAgentEvent.Status.FAILED
-        assert following.status == AlwaysOnAgentEvent.Status.DONE
+        assert following.status == AlwaysOnAgentEvent.Status.FINISHED
         assert len(turns.events) == 2
 
     def test_events_that_are_not_pending_are_left_alone(self, instance):
         for status in (
-            AlwaysOnAgentEvent.Status.PROCESSING,
-            AlwaysOnAgentEvent.Status.DONE,
+            AlwaysOnAgentEvent.Status.IN_PROGRESS,
+            AlwaysOnAgentEvent.Status.FINISHED,
             AlwaysOnAgentEvent.Status.FAILED,
         ):
             event = add_event(instance)
@@ -127,7 +125,7 @@ class TestProcessNext:
         add_event(instance, n=1)
         turns = RecordingTurns()
         InboxQueue(instance).process_next(turns)
-        assert [event.payload["n"] for event in turns.events] == [1]
+        assert [event.input["n"] for event in turns.events] == [1]
 
     @pytest.mark.parametrize("status", [AlwaysOnAgentInstance.Status.PAUSED, AlwaysOnAgentInstance.Status.STOPPED])
     def test_instance_that_is_not_running_is_not_processed(self, instance, status, woken):
@@ -157,7 +155,7 @@ class TestProcessNext:
         add_event(instance, n=2)
         turns = RecordingTurns()
         InboxQueue(instance).process_next(turns)
-        assert [event.payload["n"] for event in turns.events] == [1]
+        assert [event.input["n"] for event in turns.events] == [1]
         assert woken == [instance.pk]
 
     def test_does_nothing_while_another_worker_holds_the_lock(self, instance):

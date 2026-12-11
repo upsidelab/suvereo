@@ -10,11 +10,11 @@ class InboxQueue:
     def __init__(self, instance: AlwaysOnAgentInstance) -> None:
         self._instance = instance
 
-    def push(self, event_type: str, payload: dict, priority: int) -> AlwaysOnAgentEvent:
+    def push(self, event_type: str, input: dict, priority: int) -> AlwaysOnAgentEvent:
         event = AlwaysOnAgentEvent.objects.create(
             instance=self._instance,
             type=event_type,
-            payload=payload,
+            input=input,
             priority=priority,
         )
         transaction.on_commit(self._wake)
@@ -47,17 +47,17 @@ class InboxQueue:
                 .first()
             )
             if event is not None:
-                event.status = AlwaysOnAgentEvent.Status.PROCESSING
+                event.status = AlwaysOnAgentEvent.Status.IN_PROGRESS
                 event.attempts += 1
                 event.save(update_fields=["status", "attempts", "updated_at"])
             return event
 
     @staticmethod
     def _finish(event: AlwaysOnAgentEvent, turn: AlwaysOnAgentTurn) -> None:
-        succeeded = turn.status == AlwaysOnAgentTurn.Status.DONE
+        succeeded = turn.status == AlwaysOnAgentTurn.Status.FINISHED
 
         # TODO: Implement retry mechanism, defined by events event type
-        event.status = AlwaysOnAgentEvent.Status.DONE if succeeded else AlwaysOnAgentEvent.Status.FAILED
+        event.status = AlwaysOnAgentEvent.Status.FINISHED if succeeded else AlwaysOnAgentEvent.Status.FAILED
         event.save(update_fields=["status", "updated_at"])
 
     def _has_pending(self) -> bool:

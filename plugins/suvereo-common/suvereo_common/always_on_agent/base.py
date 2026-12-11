@@ -4,7 +4,7 @@ from pydantic import ValidationError
 from suvereo_common.always_on_agent.conversation import AlwaysOnConversationInterface
 from suvereo_common.always_on_agent.errors import (
     EventTypeNotAcceptedError,
-    InvalidEventPayloadError,
+    InvalidEventInputError,
     TurnValidationError,
 )
 from suvereo_common.always_on_agent.event_types.base import BaseAlwaysOnEventType
@@ -51,29 +51,29 @@ class BaseAlwaysOnAgentDefinition(DefinitionConfigMixin):
         return next((accepted for accepted in cls.ACCEPTED_EVENT_TYPES if event_type == accepted.TYPE), None)
 
     @classmethod
-    def validate_event(cls, event_type: str, payload: dict) -> dict:
-        """Check that the definition accepts the event and that its payload matches the event type's schema.
+    def validate_event(cls, event_type: str, input: dict) -> dict:
+        """Check that the definition accepts the event and that its input matches the event type's schema.
 
         Args:
             event_type: The ``TYPE`` of the event.
-            payload: The payload as received.
+            input: The input as received.
 
         Returns:
-            The payload as the event type's ``PAYLOAD_SCHEMA`` parses it, with defaults filled in.
+            The input as the event type's ``INPUT_TYPE`` parses it, with defaults filled in.
 
         Raises:
             EventTypeNotAcceptedError: The definition does not list this event type.
-            InvalidEventPayloadError: The payload does not match the schema.
+            InvalidEventInputError: The input does not match the schema.
         """
         accepted = cls.get_event_type(event_type)
         if accepted is None:
             raise EventTypeNotAcceptedError(event_type)
         try:
-            return accepted.PAYLOAD_SCHEMA.model_validate(payload).model_dump(mode="json")
+            return accepted.INPUT_TYPE.model_validate(input).model_dump(mode="json")
         except ValidationError as error:
-            raise InvalidEventPayloadError(error.errors(include_url=False, include_context=False)) from error
+            raise InvalidEventInputError(error.errors(include_url=False, include_context=False)) from error
 
-    def handle_event(self, event_type: str, payload: dict, conversation: AlwaysOnConversationInterface) -> str:
+    def handle_event(self, event_type: str, input: dict, conversation: AlwaysOnConversationInterface) -> str:
         """Run the turn of an event and return the agent's final response.
 
         The event type decides how the turn runs: ``TURN_MODE`` and ``TURN_PROMPT`` shape the message and whether
@@ -82,7 +82,7 @@ class BaseAlwaysOnAgentDefinition(DefinitionConfigMixin):
 
         Args:
             event_type: The ``TYPE`` of the event.
-            payload: The validated payload of the event.
+            input: The validated input of the event.
             conversation: Conversation handle of the instance.
 
         Returns:
@@ -95,11 +95,11 @@ class BaseAlwaysOnAgentDefinition(DefinitionConfigMixin):
         accepted = self.get_event_type(event_type)
         if accepted is None:
             raise EventTypeNotAcceptedError(event_type)
-        message = accepted.render(payload)
+        message = accepted.render(input)
         streaming = accepted.TURN_MODE is TurnMode.CONVERSATIONAL
         for _ in range(self.MAX_RETRIES + 1):
             response = conversation.ask(message, streaming)
-            failure = find_first_failure(accepted.VALIDATORS, response, payload, conversation.tool_scratchpad)
+            failure = find_first_failure(accepted.VALIDATORS, response, input, conversation.tool_scratchpad)
             if failure is None:
                 return response
             if not failure.retry_needed:
