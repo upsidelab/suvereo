@@ -13,7 +13,8 @@ Public interfaces here carry docstrings (purpose, parameters, return values). Py
 - `retrievers/`, `indexing/` — retrieval and vector-store contracts, indexing pipeline contracts
 - `integrations/`, `oauth/` — integration plugin bases and OAuth helpers
 - `agentic_execution/` — contracts for agentic executions (input, result, status, memory)
-- `always_on_agent/` — the always-on definition contract (`BaseAlwaysOnAgentDefinition`)
+- `response_validation/` — validators of LLM responses shared by agentic executions and always-on turns: `BaseResponseValidator`, the validator responses, `find_first_failure` and the `ToolScratchpad` tools record on
+- `always_on_agent/` — the always-on contracts: definition (`BaseAlwaysOnAgentDefinition`, which also validates and handles events), event types (`BaseAlwaysOnEventType`), turn modes, the conversation interface and validators
 - `llm/`, `memory/`, `services/`, `callbacks/`, `config/`, `structures/` — LLM, memory and service contracts, Pydantic config models, content structures
 
 ## Tests

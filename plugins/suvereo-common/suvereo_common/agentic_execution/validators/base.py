@@ -1,11 +1,10 @@
-from abc import ABC, abstractmethod
+from abc import abstractmethod
 
 from suvereo_common.agentic_execution.input import ExecutionInputType
-from suvereo_common.agentic_execution.memory import ToolScratchpad
-from suvereo_common.agentic_execution.validators.response import ValidatorResponse
+from suvereo_common.response_validation import BaseResponseValidator, ToolScratchpad, ValidatorResponse
 
 
-class BaseExecutionValidator(ABC):
+class BaseExecutionValidator(BaseResponseValidator[ExecutionInputType]):
     """Pluggable validator that inspects a single LLM response string.
 
     Attach validators to an agentic execution definition class via ``VALIDATORS``. After each
@@ -25,10 +24,9 @@ class BaseExecutionValidator(ABC):
     """
 
     @abstractmethod
-    def validate(self,
-                 response: str,
-                 execution_input: ExecutionInputType,
-                 tool_scratchpad: ToolScratchpad) -> ValidatorResponse:
+    def validate(
+        self, response: str, execution_input: ExecutionInputType, tool_scratchpad: ToolScratchpad
+    ) -> ValidatorResponse:
         """Inspect the LLM response and return a structured result.
 
         Args:
