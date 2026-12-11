@@ -49,7 +49,6 @@ class DockerSandboxProvider(BaseSandboxProvider):
         try:
             container.start()
             self._wait_until_ready(container)
-            self._create_output_dir(container)
         except BaseException:
             with contextlib.suppress(DockerException):
                 container.remove(force=True)
@@ -77,16 +76,6 @@ class DockerSandboxProvider(BaseSandboxProvider):
             command, PING_TIMEOUT_SECONDS, PING_OUTPUT_BYTES
         )
         return exit_code == 0
-
-    def _create_output_dir(self, container: Container) -> None:
-        command = ["mkdir", "-p", DockerSandbox.OUTPUT_DIR]
-        exit_code, _, stderr = ContainerExec(self._client, container.id).run(
-            command, PING_TIMEOUT_SECONDS, PING_OUTPUT_BYTES
-        )
-        if exit_code != 0:
-            raise SandboxUnavailable(
-                f"The sandbox output folder couldn't be created: {stderr.decode(errors='replace')}"
-            )
 
     def _wait_until_ready(self, container: Container) -> None:
         deadline = time.monotonic() + STARTUP_TIMEOUT_SECONDS

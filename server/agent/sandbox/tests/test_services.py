@@ -27,6 +27,12 @@ class TestTools:
         assert SandboxService().sandbox_class(sandbox_data_set.id) is MockSandbox
         assert provider.created == []
 
+    def test_a_provider_without_a_sandbox_class_is_unavailable(self):
+        data_set = baker.make(DataSet, sandbox_provider="Sandboxless")
+
+        with pytest.raises(SandboxUnavailable, match="doesn't set SANDBOX"):
+            SandboxService().sandbox_class(data_set.id)
+
     def test_the_data_sets_provider_gives_its_tools_without_starting_a_sandbox(self, provider, sandbox_data_set):
         assert SandboxService().tools(sandbox_data_set.id) == [MockSandboxTool]
         assert provider.created == []

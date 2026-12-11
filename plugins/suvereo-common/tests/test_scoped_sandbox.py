@@ -1,7 +1,7 @@
 from unittest.mock import MagicMock
 
 import pytest
-from sandbox_tool_mocks import MockSandboxTool
+from sandbox_tool_mocks import MockSandboxTool, MockUnbuildableSandboxTool
 from suvereo_common.builder import AgentBuilder
 from suvereo_common.config import FileToolConfig
 from suvereo_common.injectors import BaseInjector
@@ -114,6 +114,14 @@ class TestBuilderSandboxTools:
     def test_no_sandbox_tools_without_a_usable_provider(self, error):
         service_class = MagicMock()
         service_class.return_value.tools.side_effect = error
+        builder = _builder(service_class)
+        builder._config.tools = []
+
+        assert builder._build_tools(default_llm=MagicMock(), injector=MagicMock()) == []
+
+    def test_no_sandbox_tools_when_one_can_not_be_built(self):
+        service_class = MagicMock()
+        service_class.return_value.tools.return_value = [MockSandboxTool, MockUnbuildableSandboxTool]
         builder = _builder(service_class)
         builder._config.tools = []
 

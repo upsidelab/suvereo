@@ -15,6 +15,7 @@ def mock_sandbox_setup(monkeypatch):
         [
             "agent.sandbox.tests.sandbox_mocks.MockSandboxProvider",
             "agent.sandbox.tests.sandbox_mocks.MockUnconfiguredSandboxProvider",
+            "agent.sandbox.tests.sandbox_mocks.MockSandboxlessProvider",
         ],
     )
     monkeypatch.setattr(settings, "SANDBOX_TEMPLATES", ["agent.sandbox.tests.sandbox_mocks.MOCK_TEMPLATE"])

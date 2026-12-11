@@ -92,6 +92,11 @@ class MockSandboxProvider(BaseSandboxProvider):
         self.destroyed.append(sandbox_ref)
 
 
+class MockSandboxlessProvider(MockSandboxProvider):
+    NAME = "Sandboxless"
+    SANDBOX = None
+
+
 class MockUnconfiguredSandboxProvider(MockSandboxProvider):
     NAME = "Unconfigured"
 

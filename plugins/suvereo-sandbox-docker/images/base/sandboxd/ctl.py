@@ -1,5 +1,7 @@
 import argparse
+import contextlib
 import json
+import os
 import socket
 import sys
 from typing import BinaryIO
@@ -53,8 +55,14 @@ def run_file_command(args: argparse.Namespace) -> None:
         sys.stdout.write(json.dumps(files.list_files(args.path)) + "\n")
 
 
+def ensure_output_dir() -> None:
+    with contextlib.suppress(OSError):
+        os.makedirs(settings.OUTPUT_DIR, exist_ok=True)
+
+
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
+    ensure_output_dir()
     if args.command in ("put", "get", "list"):
         try:
             run_file_command(args)
