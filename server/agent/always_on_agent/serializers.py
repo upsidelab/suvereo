@@ -38,7 +38,7 @@ class AlwaysOnAgentInstanceSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = AlwaysOnAgentInstance
-        fields = ["id", "agent", "always_on_agent_key", "owner", "conversation", "status", "created_at"]
+        fields = ["id", "agent", "always_on_agent_key", "owner", "conversation", "status", "paused_by", "created_at"]
         read_only_fields = fields
 
 

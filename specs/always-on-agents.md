@@ -155,7 +155,7 @@ Compaction stays overridable, and changes from today's `LLMMemoryCompactor` as f
 
 ### Autonomy controls
 
-- **Pause:** per instance, reversible. While paused, events and timer firings still queue but the instance is not woken.
+- **Pause:** per instance, reversible. While paused, events and timer firings still queue but the instance is not woken. The instance records who paused it. When that was someone other than the owner (through Manage all), the owner cannot resume it; only a holder of Manage all can.
 - **Stop:** per instance, final. Pending events are dropped, timers cancelled, and the inbox and webhooks reject new events. History stays readable. A stopped instance cannot be restarted; a new instance is started instead.
 - Neither pause nor stop interrupts a running turn; it finishes first.
 - **Origin tagging:** events caused by the instance's own actions are tagged, so self-trigger loops can be dropped or deprioritized. One example is a tool updating a ticket, which fires a webhook back to the instance.

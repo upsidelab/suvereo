@@ -152,3 +152,60 @@ class TestWhoCanControl:
         foreign_agent = baker.make(type(agent), dataset=baker.make(DataSet), agent_type=agent.agent_type, config={})
         foreign = AlwaysOnAgentService().start_instance(foreign_agent, baker.make(User), "fake-always-on")
         assert control(member_with(VIEW_ALL, MANAGE_ALL), foreign, "pause").status_code == 404
+
+
+@pytest.mark.django_db
+class TestPausedByManager:
+    @pytest.fixture
+    def manager(self, data_set):
+        member = baker.make(User)
+        assign_role(member, data_set, make_role("manager", VIEW_ALL, MANAGE_ALL))
+        return member
+
+    def test_pausing_records_who_paused(self, api_client, instance, user):
+        control(api_client, instance, "pause")
+        instance.refresh_from_db()
+        assert instance.paused_by == user
+
+    def test_resuming_clears_it(self, api_client, instance):
+        control(api_client, instance, "pause")
+        control(api_client, instance, "resume")
+        instance.refresh_from_db()
+        assert instance.paused_by is None
+
+    def test_owner_cannot_resume_what_a_manager_paused(self, api_client, instance, manager):
+        assert control(client_for(manager), instance, "pause").status_code == 200
+        assert control(api_client, instance, "resume").status_code == 403
+        assert status_of(instance) == Status.PAUSED
+
+    def test_owner_can_still_stop_what_a_manager_paused(self, api_client, instance, manager):
+        control(client_for(manager), instance, "pause")
+        assert control(api_client, instance, "stop").status_code == 200
+
+    def test_manager_can_resume_what_a_manager_paused(self, instance, manager):
+        other = baker.make(User)
+        client = client_for(manager)
+        control(client, instance, "pause")
+        assert control(client, instance, "resume").status_code == 200
+        control(client, instance, "pause")
+        assign_role(other, instance.agent.dataset, make_role("other-manager", VIEW_ALL, MANAGE_ALL))
+        assert control(client_for(other), instance, "resume").status_code == 200
+
+    def test_admin_pause_binds_the_owner_too(self, api_client, instance, admin_api_client):
+        assert control(admin_api_client, instance, "pause").status_code == 200
+        assert control(api_client, instance, "resume").status_code == 403
+        assert control(admin_api_client, instance, "resume").status_code == 200
+
+    def test_owner_resumes_what_the_owner_paused_even_without_manage_all(self, api_client, instance):
+        control(api_client, instance, "pause")
+        assert control(api_client, instance, "resume").status_code == 200
+
+    def test_owner_holding_manage_all_resumes_what_another_manager_paused(self, instance, manager, user):
+        assign_role(user, instance.agent.dataset, make_role("owner-manager", VIEW_ALL, MANAGE_ALL))
+        control(client_for(manager), instance, "pause")
+        assert control(client_for(user), instance, "resume").status_code == 200
+
+    def test_pause_by_a_manager_who_lost_manage_all_still_binds_the_owner(self, api_client, instance, manager):
+        control(client_for(manager), instance, "pause")
+        manager.datasetuserroleassignment_set.all().delete()
+        assert control(api_client, instance, "resume").status_code == 403

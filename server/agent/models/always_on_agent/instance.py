@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib.auth.base_user import AbstractBaseUser
 from django.db import models, transaction
 
@@ -18,6 +19,9 @@ class AlwaysOnAgentInstance(models.Model):
         "agent.Conversation", on_delete=models.PROTECT, related_name="always_on_agent_instance"
     )
     status = models.CharField(max_length=16, choices=Status.choices, default=Status.RUNNING)
+    paused_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -25,8 +29,12 @@ class AlwaysOnAgentInstance(models.Model):
     def owner(self) -> AbstractBaseUser:
         return self.conversation.user
 
-    def pause(self) -> None:
-        self._transition_to(self.Status.PAUSED)
+    @property
+    def paused_by_someone_else(self) -> bool:
+        return self.paused_by_id is not None and self.paused_by_id != self.conversation.user_id
+
+    def pause(self, by: AbstractBaseUser) -> None:
+        self._transition_to(self.Status.PAUSED, paused_by=by)
 
     def resume(self) -> None:
         self._transition_to(self.Status.RUNNING)
@@ -34,7 +42,7 @@ class AlwaysOnAgentInstance(models.Model):
     def stop(self) -> None:
         self._transition_to(self.Status.STOPPED)
 
-    def _transition_to(self, target: "AlwaysOnAgentInstance.Status") -> None:
+    def _transition_to(self, target: "AlwaysOnAgentInstance.Status", paused_by: AbstractBaseUser | None = None) -> None:
         sources = {
             self.Status.PAUSED: {self.Status.RUNNING},
             self.Status.RUNNING: {self.Status.PAUSED},
@@ -45,8 +53,10 @@ class AlwaysOnAgentInstance(models.Model):
             if locked.status not in sources:
                 raise InvalidStatusTransitionError(locked.status)
             locked.status = target
-            locked.save(update_fields=["status", "updated_at"])
+            locked.paused_by = paused_by
+            locked.save(update_fields=["status", "paused_by", "updated_at"])
         self.status = target
+        self.paused_by = paused_by
 
     class Meta:
         ordering = ["-created_at"]
