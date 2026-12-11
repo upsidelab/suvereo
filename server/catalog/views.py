@@ -11,6 +11,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.serializers import BaseSerializer
+from suvereo_common.sandbox import SandboxUnavailable
 
 from account.authorization import (
     PERMISSIONS,
@@ -110,7 +111,10 @@ class DataSetDetailView(RetrieveAPIView):
     )
     @global_permission_required(PERMISSIONS.DATA_SET.DELETE)
     def delete(self, request: Request, *args: Any, **kwargs: Any) -> Response:
-        DataSetDeletionService.delete(self.get_object())
+        try:
+            DataSetDeletionService.delete(self.get_object())
+        except SandboxUnavailable as e:
+            return Response({"detail": str(e)}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
 
         return Response(status=status.HTTP_204_NO_CONTENT)
 

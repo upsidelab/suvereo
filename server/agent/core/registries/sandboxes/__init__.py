@@ -1,1 +1,2 @@
 from .sandbox_provider_registry import SandboxProviderRegistry as SandboxProviderRegistry
+from .sandbox_template_registry import SandboxTemplateRegistry as SandboxTemplateRegistry
