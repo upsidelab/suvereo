@@ -35,12 +35,15 @@ The turn runner builds the agent the way executions do. Both turn modes are a pl
 
 ### Permissions
 
-What it can do is bounded by the tools the developer gives it, because it mostly acts on external systems and vertical data that internal permissions do not cover. Roles govern the people around an instance, through data-set permissions:
-- **Create** instances.
-- **View all:** read the activity and audit of every instance in the data set.
-- **Manage all:** pause, resume and stop any instance in the data set.
+What it can do is bounded by the tools the developer gives it, because it mostly acts on external systems and vertical data that internal permissions do not cover. Ownership gives scope and data-set permissions give reach.
 
-The owner always views and controls their own instance. Only the owner posts events to an instance, whatever permissions others hold; external systems get access through webhooks the owner creates.
+The owner always views and controls their own instance. Only the owner posts events to an instance, and creates and rotates its webhooks, whatever permissions others hold; external systems get access through webhooks the owner creates. The owner can revoke webhooks and pause, resume or stop the instance at any time, even after losing the permissions below.
+
+Roles govern the people around an instance, through data-set permissions:
+- **Create** instances. Requires Push events.
+- **Push events:** checked against the owner's current permission whenever an event enters the inbox, whatever its producer (Events API, webhook, `user.message`, timer). Revoking it stops all new input to the owner's instances and makes their webhooks inert, without touching them. Creating or rotating a webhook also fails without it.
+- **View all:** read the activity and audit of every instance in the data set.
+- **Manage all:** pause, resume and stop any instance in the data set. It has no role in webhooks: stopping an instance already makes its webhooks reject events, and creating one on another's instance would allow pushing events in the owner's name.
 
 ### Reused
 
@@ -103,7 +106,7 @@ An event is addressed to an instance's inbox. Only the owner grants access to it
      "input": { "order_id": 4521, "total": 1299.00, "status": "pending" }
    }
    ```
-2. **Webhooks** — the owner creates webhooks on the instance. Each has its own URL and secret, and is revoked individually. The secret is generated on creation, or configured by the owner when the adapter needs a provider-issued one (e.g. Stripe). External systems send their raw payload there:
+2. **Webhooks** — the owner creates webhooks on the instance. Each has its own URL and secret, and is revoked individually. Only the owner creates, rotates or revokes them; creating and rotating require Push events. The secret is generated on creation, or configured by the owner when the adapter needs a provider-issued one (e.g. Stripe). External systems send their raw payload there:
    ```
    POST /api/always-on-agent-instances/webhooks/{webhook_id}/shopify?key=...
    <raw Shopify order webhook body>
@@ -112,7 +115,7 @@ An event is addressed to an instance's inbox. Only the owner grants access to it
 
 ### Timers
 
-Timers are DB rows owned by an instance. A fired timer becomes an inbox event. Firing is based on Celery beat; the exact mechanism will be investigated during implementation. A timer is one-shot or recurring, and has an input and a priority. Agent config can define timers that every new instance starts with, and instances set their own through tools (`set_timer`, `cancel_timer`).
+Timers are DB rows owned by an instance. A fired timer becomes an inbox event. Firing is based on Celery beat; the exact mechanism will be investigated during implementation. A timer is one-shot or recurring, and has an input and a priority. Like any producer, it is subject to the owner's Push events permission; how blocked firings are handled is decided at implementation. Agent config can define timers that every new instance starts with, and instances set their own through tools (`set_timer`, `cancel_timer`).
 
 ### Failed turns
 
@@ -152,7 +155,7 @@ Compaction stays overridable, and changes from today's `LLMMemoryCompactor` as f
 
 ### Autonomy controls
 
-- **Pause:** per instance, reversible. While paused, events and timer firings still queue but the instance is not woken.
+- **Pause:** per instance, reversible. While paused, events and timer firings still queue but the instance is not woken. The instance records who paused it. When that was someone other than the owner (through Manage all), the owner cannot resume it; only a holder of Manage all can.
 - **Stop:** per instance, final. Pending events are dropped, timers cancelled, and the inbox and webhooks reject new events. History stays readable. A stopped instance cannot be restarted; a new instance is started instead.
 - Neither pause nor stop interrupts a running turn; it finishes first.
 - **Origin tagging:** events caused by the instance's own actions are tagged, so self-trigger loops can be dropped or deprioritized. One example is a tool updating a ticket, which fires a webhook back to the instance.

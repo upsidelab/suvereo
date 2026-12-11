@@ -14,14 +14,16 @@ STARTER_GLOBAL_ROLES: list[StarterRole] = [
     StarterRole(
         name="Agent Interaction",
         description=(
-            "Talk to any agent and run agentic executions, on any data set. Sees only its own "
-            "conversations and executions, and can change nothing."
+            "Talk to any agent, run agentic executions and start always-on agent instances, on any data "
+            "set. Sees only its own conversations, executions and instances, and can change nothing."
         ),
         permissions=[
             PERMISSIONS.DATA_SET.VIEW,
             PERMISSIONS.AGENT.VIEW,
             PERMISSIONS.CONVERSATION.CONVERSE,
             PERMISSIONS.AGENTIC_EXECUTION.CREATE,
+            PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.CREATE,
+            PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.PUSH_EVENTS,
         ],
     ),
     StarterRole(
@@ -80,13 +82,15 @@ STARTER_DATA_SET_ROLES: list[StarterRole] = [
     StarterRole(
         name="Agent Interaction",
         description=(
-            "Talk to this data set's agents and run agentic executions on it. Sees only its own "
-            "conversations and executions."
+            "Talk to this data set's agents, run agentic executions and start always-on agent instances "
+            "on it. Sees only its own conversations, executions and instances."
         ),
         permissions=[
             PERMISSIONS.AGENT.VIEW,
             PERMISSIONS.CONVERSATION.CONVERSE,
             PERMISSIONS.AGENTIC_EXECUTION.CREATE,
+            PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.CREATE,
+            PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.PUSH_EVENTS,
         ],
     ),
     StarterRole(

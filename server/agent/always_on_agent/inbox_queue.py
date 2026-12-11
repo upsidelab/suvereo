@@ -30,6 +30,9 @@ class InboxQueue:
         finally:
             lock.release()
         # More events may be waiting, or one may have been pushed while the lock was held.
+        self.wake_if_pending()
+
+    def wake_if_pending(self) -> None:
         if self._is_running() and self._has_pending():
             self._wake()
 

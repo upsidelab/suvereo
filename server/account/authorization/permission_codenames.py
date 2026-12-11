@@ -33,6 +33,13 @@ class AgenticExecutionPermission(StrEnum):
     VIEW_ALL = "agent.view_agenticexecution"
 
 
+class AlwaysOnAgentInstancePermission(StrEnum):
+    CREATE = "agent.add_alwaysonagentinstance"
+    PUSH_EVENTS = "agent.push_events_alwaysonagentinstance"
+    VIEW_ALL = "agent.view_alwaysonagentinstance"
+    MANAGE_ALL = "agent.manage_alwaysonagentinstance"
+
+
 class UserPermission(StrEnum):
     VIEW = "account.view_user"
     ADD = "account.add_user"
@@ -75,6 +82,7 @@ class PERMISSIONS:
     INTEGRATION = IntegrationPermission
     CONVERSATION = ConversationPermission
     AGENTIC_EXECUTION = AgenticExecutionPermission
+    ALWAYS_ON_AGENT_INSTANCE = AlwaysOnAgentInstancePermission
     USER = UserPermission
     SERVICE_ACCOUNT = ServiceAccountPermission
     GLOBAL_ROLE = GlobalRolePermission

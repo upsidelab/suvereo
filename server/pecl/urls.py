@@ -21,6 +21,7 @@ urlpatterns = [
     path("", include("catalog.task_status.urls")),
     path("", include("agent.urls")),
     path("", include("agent.agentic_execution.urls")),
+    path("", include("agent.always_on_agent.urls")),
     path("", include("agent.task_status.urls")),
     path("", include("account.urls")),
     # Entity records use a /datasets/<id>/<slug>/ catch-all, so include last.

@@ -56,6 +56,10 @@ Roles are built from the permissions below. The code is the name used by the API
 | `conversation.view_all` | See everyone's conversations | Global or data set | `data_set.view` |
 | `agentic_execution.create` | Start agentic executions, and see your own | Global or data set | `agent.view` |
 | `agentic_execution.view_all` | See everyone's agentic executions | Global or data set | `data_set.view` |
+| `always_on_agent_instance.create` | Start always-on agent instances, and see your own | Global or data set | `agent.view`, `always_on_agent_instance.push_events` |
+| `always_on_agent_instance.push_events` | Send events to your own always-on agent instances | Global or data set | `data_set.view` |
+| `always_on_agent_instance.view_all` | See everyone's always-on agent instances | Global or data set | `data_set.view` |
+| `always_on_agent_instance.manage_all` | Pause, resume and stop anyone's always-on agent instances | Global or data set | `always_on_agent_instance.view_all` |
 | `user.view` | See users | Global | |
 | `user.add` | Create users | Global | `user.view` |
 | `user.change` | Edit users | Global | `user.view` |
@@ -91,7 +95,7 @@ cd server
 
 | Role | Global role | Data set role |
 |---|---|---|
-| Agent Interaction | Talk to agents and run agentic executions on any data set. Sees only its own conversations and executions. | The same, on one data set. |
+| Agent Interaction | Talk to agents, run agentic executions and start always-on agent instances on any data set. Sees only its own conversations, executions and instances. | The same, on one data set. |
 | Management | Create, configure and delete data sets, their agents and integrations, and run syncs. Cannot grant access. | Configure, delete and sync one data set's agents and integrations. Cannot rename or delete the data set or grant access. |
 | Access Management | Create and edit users, service accounts and groups, and grant the roles that exist. Cannot create roles, change what a role carries or make anyone an admin. | None. |
 
