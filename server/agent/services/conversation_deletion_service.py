@@ -1,9 +1,9 @@
 from django.db import transaction
 from django.db.models import QuerySet
+from suvereo_common.sandbox import conversation_scope, execution_scope
 
 from agent.models import AgenticExecution, Conversation, Message, SandboxSession
 from agent.models.conversation import ConversationFile
-from agent.sandbox.scopes import conversation_scope, execution_scope
 from agent.sandbox.services import SandboxService
 
 

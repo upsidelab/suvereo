@@ -9,7 +9,7 @@ The core is domain-agnostic and defines no domain entities of its own. It runs s
 ```
 server/       Django backend (API, Celery, WebSocket) — see server/AGENTS.md
 frontend/     React + TypeScript UI — see frontend/AGENTS.md
-plugins/      Core plugins: suvereo-common contracts, LLM providers, MCP integration, tool-calling agent
+plugins/      Core plugins: suvereo-common contracts, LLM providers, MCP integration, tool-calling agent, Docker sandbox
 docs/         Documentation site (Next.js)
 specs/        Design specs, written before implementation
 adrs/         Architectural decision records — the why behind intentional design
