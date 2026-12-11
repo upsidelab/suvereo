@@ -1,6 +1,7 @@
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Agent } from "@/lib/types";
 import { useAgentForm } from "./hooks/use-agent-form";
 import { AgentConfigurationForm } from "./agent-configuration-form";
@@ -42,6 +43,8 @@ export function AgentFormModal({
     agentTypeName,
     toolProvidingIntegrations,
     setToolProvidingIntegrations,
+    sandboxEnabled,
+    setSandboxEnabled,
     config,
     setConfig,
     agentConfigSections,
@@ -88,7 +91,7 @@ export function AgentFormModal({
       loading={readOnly ? false : loadingTypes}
       loadingText="Loading agent types..."
       readOnly={readOnly}
-      dependencies={[type, agentConfigSections, openSections, generalError, fieldErrors]}
+      dependencies={[type, agentConfigSections, openSections, generalError, fieldErrors, sandboxEnabled]}
     >
       {generalError && (
         <div className="p-3 bg-destructive/10 border border-destructive/20 rounded-md">
@@ -143,6 +146,21 @@ export function AgentFormModal({
         {fieldErrors.description && (
           <p className="text-xs text-destructive">{fieldErrors.description}</p>
         )}
+      </div>
+
+      <div className="flex items-start gap-2">
+        <Checkbox
+          id="agent-sandbox-enabled"
+          checked={sandboxEnabled}
+          onCheckedChange={(checked) => setSandboxEnabled(checked === true)}
+          disabled={readOnly}
+        />
+        <div className="flex flex-col gap-1 leading-none">
+          <Label htmlFor="agent-sandbox-enabled">Use sandbox</Label>
+          <p className="text-[0.8rem] text-muted-foreground">
+            Lets the agent run code and create files in an isolated sandbox. The data set needs a sandbox set too.
+          </p>
+        </div>
       </div>
 
       <ToolProvidingIntegrationsPicker

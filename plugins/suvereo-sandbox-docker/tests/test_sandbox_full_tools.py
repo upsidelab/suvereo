@@ -2,6 +2,7 @@ import shlex
 
 from sandbox_mocks import MockFailingPutSandbox, MockSandbox, attach_calls, build_tool
 from suvereo_agent_tools import RunPythonTool, RunShellTool
+from suvereo_agent_tools.tools.sandbox.result_formatter import SENT_FILES_NOTICE
 from suvereo_common.sandbox import ExecResult, SandboxError, SandboxUnavailable
 from suvereo_sandbox_docker import DockerSandbox, DockerSandboxProvider
 from suvereo_sandbox_docker.tools import (
@@ -48,7 +49,7 @@ class TestSandboxFullTools:
         output = tool.run(path=f"{DockerSandbox.OUTPUT_DIR}/report.csv", content="a,b")
 
         assert attach_calls(tool) == [(7, "report.csv", b"a,b", "text/csv")]
-        assert output.endswith("Files sent to the user: report.csv")
+        assert output.endswith(f"Files sent to the user: report.csv. {SENT_FILES_NOTICE}")
 
     def test_a_file_that_cannot_be_written_is_reported_as_an_error(self):
         sandbox = MockFailingPutSandbox(SandboxError("Read-only file system: '/etc/x'"))

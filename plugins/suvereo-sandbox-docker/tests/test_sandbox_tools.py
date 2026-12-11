@@ -10,6 +10,7 @@ from suvereo_agent_tools.tools.sandbox import output_sender
 from suvereo_agent_tools.tools.sandbox.result_formatter import (
     MAX_OUTPUT_CHARACTERS,
     RESET_NOTICE,
+    SENT_FILES_NOTICE,
     TIMEOUT_NOTICE,
     WORKSPACE_CLEARED_NOTICE,
 )
@@ -69,7 +70,7 @@ class TestSandboxTools:
         output = tool.run(code="save()")
 
         assert attach_calls(tool) == [(7, "chart.png", b"new", "image/png"), (7, "report.csv", b"a,b", "text/csv")]
-        assert output.endswith("Files sent to the user: chart.png, report.csv")
+        assert output.endswith(f"Files sent to the user: chart.png, report.csv. {SENT_FILES_NOTICE}")
 
     def test_files_are_sent_once(self):
         sandbox = MockSandbox(writes={f"{DockerSandbox.OUTPUT_DIR}/chart.png": b"same"})
@@ -99,7 +100,7 @@ class TestSandboxTools:
         second = tool.run(code="pass")
 
         assert first.endswith("Problems sending files: chart.png (disk full)")
-        assert second.endswith("Files sent to the user: chart.png")
+        assert second.endswith(f"Files sent to the user: chart.png. {SENT_FILES_NOTICE}")
 
     def test_a_sandbox_error_after_the_run_keeps_the_result(self):
         sandbox = MockSandbox(ExecResult(exit_code=0, stdout="ran\n", stderr=""))

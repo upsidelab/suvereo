@@ -10,6 +10,8 @@ export type DataSetResponse = {
   embedding_provider: string;
   embedding_model: string;
   embedding_vector_dimensions: number;
+  sandbox_provider: string;
+  sandbox_persist_workspace: boolean;
 }
 
 export type CreateDataSetPayload = DataSetResponse & {
@@ -41,6 +43,8 @@ export type UpdateDataSetPayload = {
   name: string;
   language_model_provider: string;
   language_model: string;
+  sandbox_provider: string;
+  sandbox_persist_workspace: boolean;
 }
 
 export class DataSetsApiClient extends BaseApiClient {
@@ -73,6 +77,8 @@ export class DataSetsApiClient extends BaseApiClient {
       embedding_provider: dataSet.embeddingProvider,
       embedding_model: dataSet.embeddingModel,
       embedding_vector_dimensions: dataSet.embeddingVectorSize,
+      sandbox_provider: dataSet.sandboxProvider,
+      sandbox_persist_workspace: dataSet.sandboxPersistWorkspace,
       preconfigure_agents: preconfigureAgents,
     }
 
@@ -178,6 +184,8 @@ export class DataSetsApiClient extends BaseApiClient {
       embeddingProvider: data.embedding_provider,
       embeddingModel: data.embedding_model,
       embeddingVectorSize: data.embedding_vector_dimensions,
+      sandboxProvider: data.sandbox_provider,
+      sandboxPersistWorkspace: data.sandbox_persist_workspace,
       permissions: data.permissions,
     } as DataSet;
   }
@@ -201,6 +209,8 @@ export class DataSetsApiClient extends BaseApiClient {
       name: dataSet.name,
       language_model_provider: dataSet.languageModelProvider,
       language_model: dataSet.languageModel,
+      sandbox_provider: dataSet.sandboxProvider,
+      sandbox_persist_workspace: dataSet.sandboxPersistWorkspace,
     }
 
     const response = await this.authenticatedFetch(`${this.apiBase}/api/data_sets/${dataSetId}`,
