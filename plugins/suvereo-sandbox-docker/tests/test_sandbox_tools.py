@@ -7,6 +7,7 @@ import pytest
 from sandbox_mocks import KNOWN_FILES_PATH, MockSandbox, attach_calls, build_tool
 from suvereo_agent_tools import RunPythonTool, RunShellTool
 from suvereo_agent_tools.tools.sandbox import output_sender
+from suvereo_agent_tools.tools.sandbox.base_sandbox_tool import SANDBOX_DISABLED_MESSAGE
 from suvereo_agent_tools.tools.sandbox.result_formatter import MAX_OUTPUT_CHARACTERS, RESET_NOTICE, TIMEOUT_NOTICE
 from suvereo_common.sandbox import ExecResult, SandboxDisabled, SandboxError, SandboxUnavailable
 from suvereo_sandbox_docker import DockerSandbox
@@ -23,12 +24,15 @@ class TestSandboxTools:
         assert f"Save files for the user to {DockerSandbox.OUTPUT_DIR}:" in tool.DESCRIPTION
         assert "{output_dir}" in RunPythonTool.DESCRIPTION
 
-    def test_the_tool_can_not_be_built_without_a_sandbox(self):
+    def test_without_a_sandbox_the_tool_is_built_and_says_the_sandbox_is_off(self):
         injector = MagicMock()
         type(injector).sandbox = PropertyMock(side_effect=SandboxDisabled())
+        tool = RunShellTool(
+            data_set_id=1, conversation_id=7, llm=MagicMock(), injector=injector, llm_registry=MagicMock()
+        )
 
-        with pytest.raises(SandboxDisabled):
-            RunShellTool(data_set_id=1, conversation_id=7, llm=MagicMock(), injector=injector, llm_registry=MagicMock())
+        assert "Save files for the user to the sandbox's output folder:" in tool.DESCRIPTION
+        assert tool.run(command="ls") == SANDBOX_DISABLED_MESSAGE
 
     def test_run_python_runs_the_code_in_the_python_session(self):
         sandbox = MockSandbox(ExecResult(exit_code=0, stdout="42\n", stderr=""))
