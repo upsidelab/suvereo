@@ -150,8 +150,7 @@ class TestDefinitions:
         assert set(event_types) == {"order.created", "user.message"}
         order = event_types["order.created"]
         assert order["input_schema"]["properties"]["order_id"]["type"] == "integer"
-        assert (order["default_priority"], order["turn_mode"]) == ("normal", "silent")
-        assert event_types["user.message"]["turn_mode"] == "conversational"
+        assert order["default_priority"] == "normal"
 
     def test_agent_without_definitions_gets_empty_list(self, api_client, data_set):
         other = baker.make(Agent, dataset=data_set, agent_type="unknown", config={})

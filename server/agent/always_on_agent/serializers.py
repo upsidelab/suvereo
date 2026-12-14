@@ -26,7 +26,6 @@ class EventTypeSerializer(serializers.Serializer):
     type = serializers.CharField()
     input_schema = serializers.DictField()
     default_priority = serializers.ChoiceField(choices=list(PRIORITY_BY_NAME))
-    turn_mode = serializers.CharField()
 
 
 class AlwaysOnAgentDefinitionSerializer(serializers.Serializer):

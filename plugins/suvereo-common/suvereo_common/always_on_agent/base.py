@@ -8,7 +8,6 @@ from suvereo_common.always_on_agent.errors import (
     TurnValidationError,
 )
 from suvereo_common.always_on_agent.event_types.base import BaseAlwaysOnEventType
-from suvereo_common.always_on_agent.event_types.turn_mode import TurnMode
 from suvereo_common.config.definition_config import DefinitionConfigMixin
 from suvereo_common.response_validation import find_first_failure
 
@@ -51,6 +50,20 @@ class BaseAlwaysOnAgentDefinition(DefinitionConfigMixin):
         return next((accepted for accepted in cls.ACCEPTED_EVENT_TYPES if event_type == accepted.TYPE), None)
 
     @classmethod
+    def render_event(cls, event_type: str, input: dict) -> str:
+        """The message the model reads for an event: the event type's ``event_prompt``.
+
+        Override it to frame events, e.g. to wrap them in markers your system prompt explains.
+
+        Raises:
+            EventTypeNotAcceptedError: The definition does not list this event type.
+        """
+        accepted = cls.get_event_type(event_type)
+        if accepted is None:
+            raise EventTypeNotAcceptedError(event_type)
+        return accepted.event_prompt(input)
+
+    @classmethod
     def validate_event(cls, event_type: str, input: dict) -> dict:
         """Check that the definition accepts the event and that its input matches the event type's schema.
 
@@ -76,9 +89,8 @@ class BaseAlwaysOnAgentDefinition(DefinitionConfigMixin):
     def handle_event(self, event_type: str, input: dict, conversation: AlwaysOnConversationInterface) -> str:
         """Run the turn of an event and return the agent's final response.
 
-        The event type decides how the turn runs: ``TURN_MODE`` and ``TURN_PROMPT`` shape the message and whether
-        the reply is streamed. After each attempt its ``VALIDATORS`` run in order. A failure with feedback is sent
-        back to the agent and the turn retries, up to ``MAX_RETRIES`` times; the scratchpad is kept across retries.
+        The message is ``render_event``. After each attempt its ``VALIDATORS`` run in order. A failure with feedback is
+        sent back to the agent and the turn retries, up to ``MAX_RETRIES`` times; the scratchpad is kept across retries.
 
         Args:
             event_type: The ``TYPE`` of the event.
@@ -95,10 +107,9 @@ class BaseAlwaysOnAgentDefinition(DefinitionConfigMixin):
         accepted = self.get_event_type(event_type)
         if accepted is None:
             raise EventTypeNotAcceptedError(event_type)
-        message = accepted.render(input)
-        streaming = accepted.TURN_MODE is TurnMode.CONVERSATIONAL
+        message = self.render_event(event_type, input)
         for _ in range(self.MAX_RETRIES + 1):
-            response = conversation.ask(message, streaming)
+            response = conversation.ask(message)
             failure = find_first_failure(accepted.VALIDATORS, response, input, conversation.tool_scratchpad)
             if failure is None:
                 return response

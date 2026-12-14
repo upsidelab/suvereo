@@ -31,7 +31,7 @@ A definition (`BaseAlwaysOnAgentDefinition` in `suvereo-common`, registered in `
 - initial timers;
 - optionally a turn prompt and tools, applied through `AgentConfigOverrides`.
 
-The turn runner builds the agent the way executions do. Both turn modes are a plain `get_answer` on the instance conversation with the overrides applied; they differ in what happens to the reply. An agent with a definition remains usable for regular conversations; only instance conversations reject direct user messages.
+The turn runner builds the agent the way executions do. A turn is a plain, non-streamed `get_answer` on the instance conversation with the overrides applied. An agent with a definition remains usable for regular conversations; only instance conversations reject direct user messages.
 
 ### Permissions
 
@@ -85,10 +85,9 @@ An event type is a `BaseAlwaysOnEventType` subclass that a definition lists in `
 - **Input type:** validated at ingest; invalid events are rejected.
 - **Defaults:** priority and delivery mode.
 - **Turn prompt (optional):** instructions given to the LLM alongside the event.
-- **Turn mode:** `silent` or `conversational` (see Turn modes).
-- **Turn validators (optional):** rules checked after the turn, e.g. "must call `notify_user`" for a silent turn, or "produced a non-empty reply" for a conversational one. A failed rule is fed back to the agent and the turn retries, following the validator pattern of agentic execution.
+- **Turn validators (optional):** rules checked after the turn, e.g. "must call `notify_user`", or "produced a non-empty reply". A failed rule is fed back to the agent and the turn retries, following the validator pattern of agentic execution.
 
-Core ships a base set (user message, timer, generic webhook) that a definition lists like any other class. Plugins add their own, e.g. integration adapters. Events of types the definition does not list are rejected at ingest. Chat is not a special case: core ships `user.message`, a conversational event type with high default priority, and a plugin can declare further conversational types (e.g. a `review.requested` event that streams a draft). Only the owner can post `user.message` to an instance.
+Core ships a base set (user message, timer, generic webhook) that a definition lists like any other class. Plugins add their own, e.g. integration adapters. Events of types the definition does not list are rejected at ingest. Chat is not a special case: core ships `user.message`, a conversational event type with high default priority. Only the owner can post `user.message` to an instance. The UI relies on it: a type with `TYPE == "user.message"` must accept an input with a `text` string, and the registry rejects the definition otherwise.
 
 ### Routing
 
@@ -129,19 +128,15 @@ A turn can be abandoned: the worker is killed (hard time limit, out of memory, d
 
 The time limit and the lock's ownership token keep a live turn from being overlapped; recovery handles the turns that never finish.
 
-### Turn modes
+### Event rendering
 
-The event type decides how the turn runs. The runner picks the mode per event and drives the agent accordingly; the agent class has no mode-specific contract. Both use the same inbox, lock and turn pipeline, run on the instance's conversation and keep the agent's tools.
+Every event runs the same way: same inbox, lock and turn pipeline, on the instance's conversation, with the agent's tools. Replies are not streamed. A turn's final AI message is its `reply`, read from the turns endpoint.
 
-#### Silent turns
+The definition's `render_event` renders an event as the message the model reads: by default the event type's `event_prompt(input)`. Core adds no markers or system-prompt text about how to treat events; telling the agent which events are silent and which are conversational is the agent developer's job, in the system prompt and, if wanted, by overriding `render_event`.
 
-The agent's reply is not streamed or shown to anyone, so it reaches humans only through an outbound tool. The channel varies per agent (email, Slack, webhook), and each agent's developer provides the tool. Core ships one example, `notify_user`, which raises an in-app notification to the instance's owner. The recommended practice it illustrates: one outbound tool per agent.
+Most events are not answered to anyone, so the agent reaches humans through an outbound tool. The channel varies per agent (email, Slack, webhook), and each agent's developer provides the tool. Core ships one example, `notify_user`, which raises an in-app notification to the instance's owner. The recommended practice it illustrates: one outbound tool per agent.
 
-#### Conversational turns
-
-The agent may end the turn with a free-text reply. The reply is stored as an ordinary AI message and streamed over WebSocket through the existing conversation handler, keyed to the instance's conversation, to whoever has the instance open. The agent can still call tools, so "stop watching X" or "check Y now" works from chat.
-
-A conversational event waits for the running turn to finish and is taken next by priority; it does not interrupt (see Preemption). While waiting, its event status is shown as queued.
+A `user.message` waits for the running turn to finish and is taken next by priority; it does not interrupt (see Preemption). While waiting, its event status is queued. The agent can still call tools, so "stop watching X" or "check Y now" works from chat. How the UI builds the chat from events and turns is in [always-on-agent-conversation.md](always-on-agent-conversation.md).
 
 Instance conversations accept no direct user messages and are not served by `get_answer`; the only way to talk to an instance is `user.message`.
 
@@ -164,7 +159,7 @@ Compaction stays overridable, and changes from today's `LLMMemoryCompactor` as f
 ### UI
 
 - **Instance list** per agent: owner, status; start, pause, resume and terminate. The list shows active instances (running and paused) by default; the status filter also offers all statuses and each status on its own.
-- **Instance activity:** turns with their consumed events, tool calls, outbound calls and failures, built on the audit. The owner also gets a chat box that posts `user.message` events, with replies streamed in and a queued state while the event waits.
+- **Instance activity:** turns with their consumed events, tool calls, outbound calls and failures, built on the audit. The owner also gets a chat box that posts `user.message` events, with a queued state while the event waits; the chat polls instead of streaming.
 - **Webhooks:** create and revoke; a generated secret is shown once.
 - Instance conversations are hidden from the conversation list, like agentic executions.
 
@@ -187,14 +182,14 @@ Delivered in vertical slices, grouped into phases. Each phase ends with a checkp
 ### Phase 1: Core loop
 
 1. **Walking skeleton:** always-on definition, instance, inbox and turn runner. Events enter through the Events API only; an event type is just a string key.
-2. **Event types, turn modes and outbound tool:**
-   - **Event types:** event type classes, listed in the definition's `ACCEPTED_EVENT_TYPES`, replace the string keys: input type validated at ingest, default priority, turn prompt, turn mode and turn validators. Core ships `user.message`.
-   - **Turn modes:** silent turns (`notify_user`) and conversational turns (`user.message`, streamed reply).
+2. **Event types and outbound tool:**
+   - **Event types:** event type classes, listed in the definition's `ACCEPTED_EVENT_TYPES`, replace the string keys: input type validated at ingest, default priority, turn prompt and turn validators. Core ships `user.message`.
+   - **Outbound tool:** `notify_user`, and `user.message` with its reply read from the turn.
    - **Failures:** failed turns and retries.
 
    Until this step, instance conversations reject direct user messages.
 
-*Checkpoint:* an event posted through the API wakes an instance, which acts and notifies its owner; a `user.message` gets a streamed reply.
+*Checkpoint:* an event posted through the API wakes an instance, which acts and notifies its owner; a `user.message` gets a reply.
 
 ### Phase 2: Visibility and control
 

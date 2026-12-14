@@ -6,10 +6,10 @@ from suvereo_common.always_on_agent import (
     EventTypeNotAcceptedError,
     InvalidEventInputError,
     NonEmptyReplyValidator,
-    TurnMode,
     TurnValidationError,
     UserMessageEventType,
 )
+from suvereo_common.config import AgentConfigWithDefaults
 from suvereo_common.response_validation import (
     BaseResponseValidator,
     ToolScratchpad,
@@ -38,9 +38,11 @@ class BlockingValidator(BaseResponseValidator[dict]):
 class SilentOrder(BaseAlwaysOnEventType):
     TYPE = "order.created"
     INPUT_TYPE = OrderInput
-    TURN_MODE = TurnMode.SILENT
-    TURN_PROMPT = "A new order arrived."
     VALIDATORS = [MarkerRecordedValidator]
+
+    @classmethod
+    def event_prompt(cls, input):
+        return f"A new order arrived: {input['order_id']}"
 
 
 class BlockedOrder(SilentOrder):
@@ -62,30 +64,28 @@ class FakeConversation:
         self._record_marker_on = record_marker_on
         self.tool_scratchpad = ToolScratchpad()
 
-    def ask(self, message, streaming):
-        self.asked.append((message, streaming))
+    def ask(self, message):
+        self.asked.append(message)
         if self._record_marker_on == len(self.asked):
             self.tool_scratchpad.record("marker", True)
         return self._replies.pop(0)
 
 
-class TestValidateEvent:
-    def test_returns_the_input_as_the_schema_parses_it(self):
-        assert Definition.validate_event("order.created", {"order_id": 7}) == {"order_id": 7, "note": "none"}
+class TestRenderEvent:
+    def test_renders_the_event_prompt(self):
+        assert Definition.render_event("order.created", {"order_id": 1}) == "A new order arrived: 1"
 
-    def test_rejects_a_type_the_definition_does_not_list(self):
+    def test_definition_can_frame_events(self):
+        class Framed(Definition):
+            @classmethod
+            def render_event(cls, event_type, input):
+                return f"[event]{super().render_event(event_type, input)}[/event]"
+
+        assert Framed().handle_event("user.message", {"text": "hi"}, FakeConversation(["ok"])) == "ok"
+
+    def test_unknown_event_type_cannot_be_rendered(self):
         with pytest.raises(EventTypeNotAcceptedError):
-            Definition.validate_event("other.happened", {})
-
-    def test_rejects_an_invalid_input_and_reports_why(self):
-        with pytest.raises(InvalidEventInputError) as error:
-            Definition.validate_event("order.created", {"order_id": "abc"})
-
-        assert error.value.errors[0]["loc"] == ("order_id",)
-
-    def test_get_event_type_finds_listed_types_only(self):
-        assert Definition.get_event_type("order.created") is SilentOrder
-        assert Definition.get_event_type("other.happened") is None
+            Definition.render_event("other.happened", {})
 
 
 class TestHandleEvent:
@@ -96,16 +96,14 @@ class TestHandleEvent:
 
         assert response == "done"
         assert len(conversation.asked) == 1
-        message, streaming = conversation.asked[0]
-        assert "A new order arrived." in message
-        assert streaming is False
+        assert conversation.asked[0] == "A new order arrived: 7"
 
-    def test_conversational_events_are_streamed(self):
+    def test_user_message_is_asked_as_its_text(self):
         conversation = FakeConversation(["hello"])
 
-        Definition().handle_event("user.message", {"text": "hi"}, conversation)
+        Definition().handle_event("user.message", {"text": " hi "}, conversation)
 
-        assert conversation.asked == [("hi", True)]
+        assert conversation.asked == ["hi"]
 
     def test_failed_validator_feeds_back_and_retries(self):
         conversation = FakeConversation(["first", "second"], record_marker_on=2)
@@ -113,7 +111,7 @@ class TestHandleEvent:
         response = Definition().handle_event("order.created", {"order_id": 7}, conversation)
 
         assert response == "second"
-        assert conversation.asked[1] == ("Record the marker.", False)
+        assert conversation.asked[1] == "Record the marker."
 
     def test_fails_when_validation_never_passes(self):
         conversation = FakeConversation(["a", "b", "c"])
@@ -135,7 +133,7 @@ class TestHandleEvent:
         conversation = FakeConversation(["  ", "an answer"])
 
         assert Definition().handle_event("user.message", {"text": "hi"}, conversation) == "an answer"
-        assert conversation.asked[1] == (NonEmptyReplyValidator.FEEDBACK_MESSAGE, True)
+        assert conversation.asked[1] == NonEmptyReplyValidator.FEEDBACK_MESSAGE
 
     def test_rejects_a_type_the_definition_does_not_list(self):
         with pytest.raises(EventTypeNotAcceptedError):

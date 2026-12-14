@@ -12,7 +12,6 @@ from agent.always_on_agent.tasks import process_inbox_queue_task
 from agent.always_on_agent.tests.fake_agent import FakeAlwaysOnAgentDefinition
 from agent.conversation.manager import ConversationManager
 from agent.core.agents.default_config import get_default_config
-from agent.core.callbacks import BaseWebSocketHandler
 from agent.models import Agent, AlwaysOnAgentEvent, AlwaysOnAgentInstance, Conversation, Message
 
 DEFINITION_PATH = "agent.always_on_agent.tests.fake_agent.FakeAlwaysOnAgentDefinition"
@@ -44,13 +43,6 @@ def model(monkeypatch):
     monkeypatch.setattr(ConversationManager, "get_answer", fake.get_answer)
     monkeypatch.setattr(process_inbox_queue_task, "delay", lambda instance_id: process_inbox_queue_task(instance_id))
     return fake
-
-
-@pytest.fixture
-def announced(monkeypatch):
-    sent = []
-    monkeypatch.setattr(BaseWebSocketHandler, "send_message", lambda self, message: sent.append(message))
-    return sent
 
 
 @pytest.fixture(autouse=True)
@@ -100,15 +92,12 @@ class TestIngest:
 
 @pytest.mark.django_db
 class TestSilentTurn:
-    def test_runs_without_streaming_and_prompts_event(
-        self, instance, model, announced, django_capture_on_commit_callbacks
-    ):
+    def test_runs_without_streaming_and_prompts_event(self, instance, model, django_capture_on_commit_callbacks):
         model.handle_on_call = 1
         post(instance, "order.created", {"order_id": 7}, django_capture_on_commit_callbacks)
         call = model.calls[0]
         assert call["streaming"] is False
-        assert "A new order arrived." in call["message"]
-        assert announced == []
+        assert call["message"] == "A new order arrived: 7"
 
     def test_failed_validator_feeds_back_and_retries_in_the_same_turn(
         self, instance, model, django_capture_on_commit_callbacks
@@ -130,20 +119,18 @@ class TestSilentTurn:
 
 
 @pytest.mark.django_db
-class TestConversationalTurn:
-    def test_replies_and_announces_over_websocket(self, instance, model, announced, django_capture_on_commit_callbacks):
+class TestUserMessageTurn:
+    def test_asks_the_text_without_streaming(self, instance, model, django_capture_on_commit_callbacks):
         model.replies = ["hello there"]
         event = post(instance, "user.message", {"text": "hi"}, django_capture_on_commit_callbacks)
         call = model.calls[0]
-        assert (call["message"], call["streaming"]) == ("hi", True)
-        assert announced[0]["event"] == "message_created"
-        assert announced[0]["answer_text"] == "hello there"
+        assert call["message"] == "hi"
+        assert call["streaming"] is False
         turn = event.turns.get()
         assert turn.messages.filter(type=Message.MessageType.EVENT).count() == 1
 
-    def test_empty_reply_is_retried(self, instance, model, announced, django_capture_on_commit_callbacks):
+    def test_empty_reply_is_retried(self, instance, model, django_capture_on_commit_callbacks):
         model.replies = ["  ", "now an answer"]
         event = post(instance, "user.message", {"text": "hi"}, django_capture_on_commit_callbacks)
         assert len(model.calls) == 2
         assert event.turns.get().messages.filter(type=Message.MessageType.EVENT).count() == 2
-        assert announced[-1]["answer_text"] == "now an answer"
