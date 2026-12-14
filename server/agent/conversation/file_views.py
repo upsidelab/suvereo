@@ -7,6 +7,9 @@ from rest_framework.views import APIView
 
 from agent.models import Conversation
 
+# A conversation file never changes once saved, so the browser can keep it instead of downloading it on every load.
+CACHE_CONTROL = "private, max-age=86400"
+
 
 class ConversationFileDownloadView(APIView):
     permission_classes = [IsAuthenticated]
@@ -21,9 +24,11 @@ class ConversationFileDownloadView(APIView):
             content = conversation_file.file.open("rb")
         except FileNotFoundError as e:
             raise Http404 from e
-        return FileResponse(
+        response = FileResponse(
             content,
             as_attachment=True,
             filename=conversation_file.filename,
             content_type=conversation_file.content_type or "application/octet-stream",
         )
+        response["Cache-Control"] = CACHE_CONTROL
+        return response

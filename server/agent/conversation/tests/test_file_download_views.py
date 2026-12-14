@@ -38,6 +38,7 @@ class TestConversationFileDownloadView:
         assert b"".join(response.streaming_content) == b"month,total\n"
         assert response["Content-Type"] == "text/csv"
         assert response["Content-Disposition"] == 'attachment; filename="sales.csv"'
+        assert response["Cache-Control"] == "private, max-age=86400"
 
     def test_unauthenticated_returns_401(self, conversation):
         response = APIClient().get(_url(conversation, _file(conversation)))

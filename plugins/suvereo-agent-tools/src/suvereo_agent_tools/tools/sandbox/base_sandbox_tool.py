@@ -10,6 +10,8 @@ from suvereo_agent_tools.tools.sandbox.input_syncer import InputSyncer
 from suvereo_agent_tools.tools.sandbox.output_sender import OutputSender
 from suvereo_agent_tools.tools.sandbox.result_formatter import ResultFormatter
 
+INPUT_DIR_PLACEHOLDER = "{input_dir}"
+OUTPUT_DIR_PLACEHOLDER = "{output_dir}"
 UNKNOWN_INPUT_DIR = "the sandbox's input folder"
 UNKNOWN_OUTPUT_DIR = "the sandbox's output folder"
 SANDBOX_DISABLED_MESSAGE = (
@@ -27,16 +29,15 @@ class BaseSandboxTool(BaseFileTool, ABC):
 
     def __init__(self, *args: Any, **kwargs: Any):
         super().__init__(*args, **kwargs)
-        if "{" in self.DESCRIPTION:
-            input_dir, output_dir = self._folders()
-            self.DESCRIPTION = self.DESCRIPTION.replace("{input_dir}", input_dir).replace("{output_dir}", output_dir)
+        for placeholder, folder in self._folders().items():
+            self.DESCRIPTION = self.DESCRIPTION.replace(placeholder, folder)
 
-    def _folders(self) -> tuple[str, str]:
+    def _folders(self) -> dict[str, str]:
         try:
             sandbox = self._injector.sandbox
-            return sandbox.INPUT_DIR, sandbox.OUTPUT_DIR
+            return {INPUT_DIR_PLACEHOLDER: sandbox.INPUT_DIR, OUTPUT_DIR_PLACEHOLDER: sandbox.OUTPUT_DIR}
         except SandboxError:
-            return UNKNOWN_INPUT_DIR, UNKNOWN_OUTPUT_DIR
+            return {INPUT_DIR_PLACEHOLDER: UNKNOWN_INPUT_DIR, OUTPUT_DIR_PLACEHOLDER: UNKNOWN_OUTPUT_DIR}
 
     def _run_in_sandbox(self, execute: Callable[[BaseSandbox], ExecResult]) -> str:
         with self._conversation_locks.lock_for(self._conversation_id):
