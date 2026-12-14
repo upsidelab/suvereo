@@ -7,6 +7,7 @@ import { NotFound } from "@/pages/not-found.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { InstanceStatusBadge } from "@/components/always-on-agents/status-badges.tsx";
 import { EVENT_STATUS_LABELS } from "@/components/always-on-agents/status-styles.ts";
+import { USER_MESSAGE_TYPE } from "@/components/always-on-agents/chat-history.ts";
 import { TerminateConfirmationModal } from "@/components/always-on-agents/terminate-confirmation-modal.tsx";
 import { ApiClient } from "@/lib/api.ts";
 import { authenticationProviderInstance } from "@/lib/authentication-provider.ts";
@@ -87,6 +88,7 @@ export function InstanceDetail() {
   }
 
   const totalEvents = Object.values(instance.eventCounts).reduce((sum, count) => sum + count, 0);
+  const acceptsUserMessages = instance.eventTypes.some(t => t.type === USER_MESSAGE_TYPE);
   const canControl = instance.ownerEmail === account?.email
     || hasDataSetPermission(PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.MANAGE_ALL);
 
@@ -106,6 +108,15 @@ export function InstanceDetail() {
           <div className="p-3 bg-destructive/10 border border-destructive/20 rounded-md">
             <p className="text-sm text-destructive">{error}</p>
           </div>
+        )}
+
+        {acceptsUserMessages && (
+          <Link
+            to={`/data-sets/${dataSetId}/always-on-agents/${instance.id}/conversation`}
+            className="inline-block text-sm text-primary underline-offset-4 hover:underline"
+          >
+            Open conversation
+          </Link>
         )}
 
         <div className="space-y-3">

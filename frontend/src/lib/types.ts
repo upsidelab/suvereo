@@ -279,7 +279,6 @@ export type AlwaysOnEventType = {
   type: string;
   inputSchema: Record<string, unknown>;
   defaultPriority: AlwaysOnEventPriority;
-  turnMode: string;
 };
 
 export type AlwaysOnEventCounts = {
@@ -306,6 +305,18 @@ export type AlwaysOnEvent = {
   status: AlwaysOnEventStatus;
   attempts: number;
   createdAt: string;
+};
+
+export type AlwaysOnTurnStatus = 'in_progress' | 'finished' | 'failed';
+
+export type AlwaysOnTurn = {
+  id: number;
+  eventId: number;
+  status: AlwaysOnTurnStatus;
+  error: string;
+  startedAt: string;
+  finishedAt: string | null;
+  reply: string | null;
 };
 
 export type AlwaysOnDefinition = {

@@ -5,6 +5,7 @@ import {
   AlwaysOnEventType,
   AlwaysOnInstance,
   AlwaysOnInstanceDetail,
+  AlwaysOnTurn,
   PaginatedResult,
 } from "@/lib/types.ts";
 import { ApiError } from "@/lib/api-error.ts";
@@ -14,7 +15,6 @@ const toEventType = (e: any): AlwaysOnEventType => ({
   type: e.type,
   inputSchema: e.input_schema,
   defaultPriority: e.default_priority,
-  turnMode: e.turn_mode,
 });
 
 const toInstance = (i: any): AlwaysOnInstance => ({
@@ -37,6 +37,16 @@ const toEvent = (e: any): AlwaysOnEvent => ({
   status: e.status,
   attempts: e.attempts,
   createdAt: e.created_at,
+});
+
+const toTurn = (t: any): AlwaysOnTurn => ({
+  id: t.id,
+  eventId: t.event,
+  status: t.status,
+  error: t.error,
+  startedAt: t.started_at,
+  finishedAt: t.finished_at,
+  reply: t.reply,
 });
 
 const mapPage = <T, U>(page: PaginatedResult<T>, map: (item: T) => U): PaginatedResult<U> => ({
@@ -98,12 +108,30 @@ export class AlwaysOnAgentsApiClient extends BaseApiClient {
 
   async listEvents(
     instanceId: number,
-    filters: { status?: string; priority?: string },
-    page: number = 1
+    filters: { status?: string; priority?: string; type?: string },
+    page: number = 1,
+    pageSize?: number
   ): Promise<PaginatedResult<AlwaysOnEvent>> {
     const params = new URLSearchParams({ page: page.toString() });
+    if (pageSize) params.set("page_size", pageSize.toString());
+    if (filters.type) params.set("type", filters.type);
     if (filters.status) params.set("status", filters.status);
     if (filters.priority) params.set("priority", filters.priority);
     return mapPage(await this.request(`/api/always-on-agent-instances/${instanceId}/events/?${params}`), toEvent);
+  }
+
+  async listTurns(instanceId: number, eventIds: number[], pageSize: number = 200): Promise<AlwaysOnTurn[]> {
+    const params = new URLSearchParams({ event_ids: eventIds.join(","), page_size: pageSize.toString() });
+    const page = await this.request(`/api/always-on-agent-instances/${instanceId}/turns/?${params}`);
+    return page.results.map(toTurn);
+  }
+
+  async postEvent(instanceId: number, type: string, input: Record<string, unknown>): Promise<AlwaysOnEvent> {
+    return toEvent(
+      await this.request(`/api/always-on-agent-instances/${instanceId}/events/`, {
+        method: "POST",
+        body: JSON.stringify({ type, input }),
+      })
+    );
   }
 }

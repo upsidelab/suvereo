@@ -24,6 +24,7 @@ import AgentsPage from "@/pages/data-sets/(id)/agents";
 import { AgenticExecutionsPage } from "@/pages/data-sets/(id)/agentic-executions/index.tsx";
 import { AlwaysOnAgentsPage } from "@/pages/data-sets/(id)/always-on-agents/index.tsx";
 import { AlwaysOnInstanceDetailPage } from "@/pages/data-sets/(id)/always-on-agents/(id)/index.tsx";
+import { AlwaysOnInstanceConversationPage } from "@/pages/data-sets/(id)/always-on-agents/(id)/conversation/index.tsx";
 import { AlwaysOnInstanceEventsPage } from "@/pages/data-sets/(id)/always-on-agents/(id)/events/index.tsx";
 import { AgenticExecutionDetailPage } from "@/pages/data-sets/(id)/agentic-executions/(id)/index.tsx";
 import { EntityRecordsPage } from "@/pages/data-sets/(id)/entities/[slug].tsx";
@@ -236,6 +237,16 @@ const router = createBrowserRouter([
             dataSetAnyOf={[PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.CREATE, PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.VIEW_ALL]}
           >
             <AlwaysOnInstanceDetailPage />
+          </RequirePermission>
+        )
+      },
+      {
+        path: '/data-sets/:id/always-on-agents/:instanceId/conversation',
+        element: (
+          <RequirePermission
+            dataSetAnyOf={[PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.CREATE, PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.VIEW_ALL]}
+          >
+            <AlwaysOnInstanceConversationPage />
           </RequirePermission>
         )
       },
