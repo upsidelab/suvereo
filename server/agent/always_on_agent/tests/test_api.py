@@ -248,6 +248,18 @@ class TestListEvents:
         response = api_client.get(f"/api/always-on-agent-instances/{instance.pk}/events/?priority=high")
         assert [row["id"] for row in response.data["results"]] == [high.pk]
 
+    def test_filters_by_type(self, api_client, instance):
+        message = baker.make(AlwaysOnAgentEvent, instance=instance, type="user.message")
+        baker.make(AlwaysOnAgentEvent, instance=instance, type="order.created")
+        response = api_client.get(f"/api/always-on-agent-instances/{instance.pk}/events/?type=user.message")
+        assert [row["id"] for row in response.data["results"]] == [message.pk]
+
+    def test_page_size_is_configurable_up_to_a_limit(self, api_client, instance):
+        baker.make(AlwaysOnAgentEvent, instance=instance, _quantity=30)
+        url = f"/api/always-on-agent-instances/{instance.pk}/events/"
+        assert len(api_client.get(f"{url}?page_size=30").data["results"]) == 30
+        assert len(api_client.get(f"{url}?page_size=1000").data["results"]) == 30
+
     def test_unknown_priority_is_rejected(self, api_client, instance):
         response = api_client.get(f"/api/always-on-agent-instances/{instance.pk}/events/?priority=urgent")
         assert response.status_code == 400

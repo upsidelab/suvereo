@@ -13,6 +13,7 @@ from rest_framework.response import Response
 from suvereo_common.always_on_agent import EventTypeNotAcceptedError, InvalidEventInputError
 
 from account.authorization import PERMISSIONS, has_dataset_perm
+from agent.always_on_agent.pagination import AlwaysOnAgentPagination
 from agent.always_on_agent.serializers import (
     PRIORITY_BY_NAME,
     AlwaysOnAgentEventSerializer,
@@ -30,10 +31,14 @@ from agent.models import AlwaysOnAgentEvent
 class AlwaysOnAgentEventsView(ListAPIView):
     permission_classes = [IsAuthenticated]
     serializer_class = AlwaysOnAgentEventSerializer
+    pagination_class = AlwaysOnAgentPagination
 
     def get_queryset(self) -> QuerySet[AlwaysOnAgentEvent]:
         instance = get_object_or_404(instances_visible_to(self.request), pk=self.kwargs["instance_id"])
         events = instance.events.all()
+        type_filter = self.request.query_params.get("type")
+        if type_filter is not None:
+            events = events.filter(type=type_filter)
         priority_filter = self.request.query_params.get("priority")
         if priority_filter is not None:
             if priority_filter not in PRIORITY_BY_NAME:
@@ -57,6 +62,12 @@ class AlwaysOnAgentEventsView(ListAPIView):
                 description="Only events with this status: pending (the queue), in_progress, finished or failed",
                 type=openapi.TYPE_STRING,
                 enum=AlwaysOnAgentEvent.Status.values,
+            ),
+            openapi.Parameter(
+                "type", openapi.IN_QUERY, description="Only events of this type", type=openapi.TYPE_STRING
+            ),
+            openapi.Parameter(
+                "page_size", openapi.IN_QUERY, description="Page size, at most 200", type=openapi.TYPE_INTEGER
             ),
             openapi.Parameter(
                 "priority",

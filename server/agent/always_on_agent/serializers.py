@@ -3,7 +3,7 @@ from drf_yasg.utils import swagger_serializer_method
 from rest_framework import serializers
 
 from agent.always_on_agent.services import AlwaysOnAgentService
-from agent.models import AlwaysOnAgentEvent, AlwaysOnAgentInstance
+from agent.models import AlwaysOnAgentEvent, AlwaysOnAgentInstance, AlwaysOnAgentTurn
 
 PRIORITY_BY_NAME = {choice.name.lower(): choice.value for choice in AlwaysOnAgentEvent.Priority}
 NAME_BY_PRIORITY = {value: name for name, value in PRIORITY_BY_NAME.items()}
@@ -88,6 +88,16 @@ class PostEventSerializer(serializers.Serializer):
     type = serializers.CharField(max_length=255)
     input = serializers.DictField(default=dict)
     priority = PriorityNameField(required=False)
+
+
+class AlwaysOnAgentTurnSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    event = serializers.IntegerField(source="event_id")
+    status = serializers.ChoiceField(choices=AlwaysOnAgentTurn.Status.choices)
+    error = serializers.CharField()
+    started_at = serializers.DateTimeField()
+    finished_at = serializers.DateTimeField(allow_null=True)
+    reply = serializers.CharField(allow_null=True)
 
 
 class AlwaysOnAgentEventSerializer(serializers.Serializer):
