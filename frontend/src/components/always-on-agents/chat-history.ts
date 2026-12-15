@@ -2,6 +2,8 @@ import { AlwaysOnEvent, AlwaysOnTurn } from "@/lib/types.ts";
 
 export const USER_MESSAGE_TYPE = "user.message";
 
+export const acceptsUserMessages = (acceptedEventTypes: string[]) => acceptedEventTypes.includes(USER_MESSAGE_TYPE);
+
 export type ChatMessageItem = {
   kind: "message";
   eventId: number;

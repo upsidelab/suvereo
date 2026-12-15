@@ -25,6 +25,7 @@ const toInstance = (i: any): AlwaysOnInstance => ({
   ownerEmail: i.owner_email,
   conversationId: i.conversation,
   status: i.status,
+  acceptedEventTypes: i.accepted_event_types,
   createdAt: i.created_at,
 });
 

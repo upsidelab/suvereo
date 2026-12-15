@@ -38,6 +38,11 @@ class AlwaysOnAgentDefinitionSerializer(serializers.Serializer):
 class AlwaysOnAgentInstanceSerializer(serializers.ModelSerializer):
     owner = serializers.IntegerField(source="conversation.user_id", read_only=True)
     owner_email = serializers.CharField(source="conversation.user.email", read_only=True)
+    accepted_event_types = serializers.SerializerMethodField()
+
+    @swagger_serializer_method(serializer_or_field=serializers.ListField(child=serializers.CharField()))
+    def get_accepted_event_types(self, instance: AlwaysOnAgentInstance) -> list[str]:
+        return AlwaysOnAgentService().get_accepted_event_types(instance)
 
     class Meta:
         model = AlwaysOnAgentInstance
@@ -50,6 +55,7 @@ class AlwaysOnAgentInstanceSerializer(serializers.ModelSerializer):
             "conversation",
             "status",
             "paused_by",
+            "accepted_event_types",
             "created_at",
         ]
         read_only_fields = fields

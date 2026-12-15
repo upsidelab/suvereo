@@ -272,6 +272,7 @@ export type AlwaysOnInstance = {
   ownerEmail: string;
   conversationId: number;
   status: AlwaysOnInstanceStatus;
+  acceptedEventTypes: string[];
   createdAt: string;
 };
 

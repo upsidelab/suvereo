@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
-import { BanIcon, PauseIcon, PlayIcon } from "lucide-react";
+import { useNavigate, useParams } from "react-router-dom";
+import { BanIcon, ListIcon, PauseIcon, PlayIcon } from "lucide-react";
 import { PageMain } from "@/components/util/page-main.tsx";
 import { PageHeading } from "@/components/util/page-heading.tsx";
 import { NotFound } from "@/pages/not-found.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { InstanceStatusBadge } from "@/components/always-on-agents/status-badges.tsx";
 import { EVENT_STATUS_LABELS } from "@/components/always-on-agents/status-styles.ts";
-import { USER_MESSAGE_TYPE } from "@/components/always-on-agents/chat-history.ts";
+import { acceptsUserMessages } from "@/components/always-on-agents/chat-history.ts";
+import { ConversationButton } from "@/components/always-on-agents/conversation-button.tsx";
 import { TerminateConfirmationModal } from "@/components/always-on-agents/terminate-confirmation-modal.tsx";
 import { ApiClient } from "@/lib/api.ts";
 import { authenticationProviderInstance } from "@/lib/authentication-provider.ts";
@@ -29,6 +30,7 @@ const STATUS_DESCRIPTIONS: Record<AlwaysOnInstanceStatus, string> = {
 
 export function InstanceDetail() {
   const { id: dataSetId, instanceId } = useParams();
+  const navigate = useNavigate();
   const { availableAgents, account, hasDataSetPermission } = useApplicationContext()!;
   const [instance, setInstance] = useState<AlwaysOnInstanceDetail | null>(null);
   const [isAccessDenied, setIsAccessDenied] = useState(false);
@@ -88,7 +90,11 @@ export function InstanceDetail() {
   }
 
   const totalEvents = Object.values(instance.eventCounts).reduce((sum, count) => sum + count, 0);
-  const acceptsUserMessages = instance.eventTypes.some(t => t.type === USER_MESSAGE_TYPE);
+  const instancePath = `/data-sets/${dataSetId}/always-on-agents/${instance.id}`;
+  const canConverse = acceptsUserMessages(instance.acceptedEventTypes)
+    && instance.status !== "terminated"
+    && instance.ownerEmail === account?.email
+    && hasDataSetPermission(PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.PUSH_EVENTS);
   const canControl = instance.ownerEmail === account?.email
     || hasDataSetPermission(PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.MANAGE_ALL);
 
@@ -108,15 +114,6 @@ export function InstanceDetail() {
           <div className="p-3 bg-destructive/10 border border-destructive/20 rounded-md">
             <p className="text-sm text-destructive">{error}</p>
           </div>
-        )}
-
-        {acceptsUserMessages && (
-          <Link
-            to={`/data-sets/${dataSetId}/always-on-agents/${instance.id}/conversation`}
-            className="inline-block text-sm text-primary underline-offset-4 hover:underline"
-          >
-            Open conversation
-          </Link>
         )}
 
         <div className="space-y-3">
@@ -151,12 +148,17 @@ export function InstanceDetail() {
               </div>
             ))}
           </div>
-          <Link
-            to={`/data-sets/${dataSetId}/always-on-agents/${instance.id}/events`}
-            className="inline-block text-sm text-primary underline-offset-4 hover:underline"
-          >
-            View events queue
-          </Link>
+          <div className="flex items-center gap-3">
+            <ConversationButton
+              showLabel
+              acceptsUserMessages={acceptsUserMessages(instance.acceptedEventTypes)}
+              canConverse={canConverse}
+              onOpen={() => navigate(`${instancePath}/conversation`)}
+            />
+            <Button variant="outline" onClick={() => navigate(`${instancePath}/events`)}>
+              <ListIcon className="h-4 w-4" />Events queue
+            </Button>
+          </div>
         </div>
 
         {canControl && (

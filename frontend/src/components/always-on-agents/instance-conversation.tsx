@@ -1,9 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
-import { ArrowLeftIcon } from "lucide-react";
+import { useParams } from "react-router-dom";
 import { PageMain } from "@/components/util/page-main.tsx";
 import { PageHeading } from "@/components/util/page-heading.tsx";
-import { Button } from "@/components/ui/button.tsx";
 import { NotFound } from "@/pages/not-found.tsx";
 import { ChatWindow } from "@/components/conversation-view/chat-window.tsx";
 import { MessageBubble } from "@/components/conversation-view/message-bubble.tsx";
@@ -90,7 +88,7 @@ function Conversation({ instance }: { instance: AlwaysOnInstanceDetail }) {
 }
 
 export function InstanceConversation() {
-  const { id: dataSetId, instanceId } = useParams();
+  const { instanceId } = useParams();
   const [instance, setInstance] = useState<AlwaysOnInstanceDetail | null>(null);
   const [isAccessDenied, setIsAccessDenied] = useState(false);
 
@@ -131,11 +129,6 @@ export function InstanceConversation() {
           >
             <div className="ml-auto flex items-center gap-3">
               <InstanceStatusBadge status={instance.status} />
-              <Button variant="outline" asChild>
-                <Link to={`/data-sets/${dataSetId}/always-on-agents/${instance.id}`}>
-                  <ArrowLeftIcon className="h-4 w-4" />Instance
-                </Link>
-              </Button>
             </div>
           </PageHeading>
           <Conversation instance={instance} />
