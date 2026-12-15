@@ -14,7 +14,8 @@ class GroupsHeldSerializer(serializers.ListSerializer):
         super().__init__(child=NamedReferenceSerializer(), **kwargs)
 
     def get_attribute(self, user: User) -> list[UserGroup] | None:
-        if not calling_user(self).has_perm(PERMISSIONS.GROUP.VIEW):
+        caller = calling_user(self)
+        if user.pk != caller.pk and not caller.has_perm(PERMISSIONS.GROUP.VIEW):
             return None
         groups = super().get_attribute(user).all()
         return sorted(groups, key=lambda group: (group.name.casefold(), group.id))

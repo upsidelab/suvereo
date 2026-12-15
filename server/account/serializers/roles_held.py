@@ -84,6 +84,10 @@ class RolesReadableBy:
             data_set_ids=None if sees_every_data_set else set(datasets_visible_to(user).values_list("id", flat=True)),
         )
 
+    @classmethod
+    def everything(cls) -> "RolesReadableBy":
+        return cls(global_roles=True, data_set_roles=True, groups=True, data_set_ids=None)
+
     @property
     def any_role(self) -> bool:
         return self.global_roles or self.data_set_roles
@@ -97,7 +101,7 @@ class RolesReadableBy:
         return self.data_set_roles and (self.data_set_ids is None or role_held.data_set.id in self.data_set_ids)
 
 
-# Reads `roles_held_prefetches`; without them each account costs several queries.
+# Needs roles_held_prefetches; without them each account costs several queries.
 class RolesHeldSerializer(serializers.ListSerializer):
     def __init__(self, **kwargs: object) -> None:
         kwargs.setdefault("source", "*")
@@ -107,12 +111,11 @@ class RolesHeldSerializer(serializers.ListSerializer):
 
     # null rather than an empty list when the caller may read no kind of role, so "hidden" never reads as "none".
     def get_attribute(self, user: User) -> User | None:
-        return user if self._readable_by_caller.any_role else None
+        return user if self._readable_for(user).any_role else None
 
     def to_representation(self, user: User) -> list:
-        readable = [
-            role_held for role_held in self._roles_held_by(user) if self._readable_by_caller.can_read(role_held)
-        ]
+        readable_for = self._readable_for(user)
+        readable = [role_held for role_held in self._roles_held_by(user) if readable_for.can_read(role_held)]
         return super().to_representation(sorted(readable, key=lambda role_held: role_held.sort_key))
 
     def _roles_held_by(self, user: User) -> list[RoleHeld]:
@@ -131,7 +134,14 @@ class RolesHeldSerializer(serializers.ListSerializer):
         return [
             RoleHeld(assignment.role, "data_set", data_set=assignment.dataset, via_group=via_group)
             for assignment in assignments
+            # Temporary workspaces (evaluation sandboxes) are hidden everywhere else, so here too.
+            if not assignment.dataset.is_temporary
         ]
+
+    def _readable_for(self, user: User) -> RolesReadableBy:
+        if user.pk == calling_user(self).pk:
+            return RolesReadableBy.everything()
+        return self._readable_by_caller
 
     # A list reuses this field for every row, so the caller's rights are read once per response.
     @cached_property

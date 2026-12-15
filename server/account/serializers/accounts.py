@@ -2,6 +2,7 @@ from rest_framework import serializers
 
 from account.authorization import PUBLIC_CODES
 from account.models import User
+from account.serializers.roles_held import RolesHeldSerializer
 from account.serializers.users import name_field
 
 
@@ -12,12 +13,13 @@ class AccountSerializer(serializers.Serializer):
     last_name = serializers.CharField()
     is_admin = serializers.BooleanField(source="is_superuser")
     permissions = serializers.SerializerMethodField()
+    roles = RolesHeldSerializer()
 
     def get_permissions(self, user: User) -> list[str]:
         return sorted(PUBLIC_CODES[codename] for codename in user.get_all_permissions() if codename in PUBLIC_CODES)
 
 
-# Your own names only: email, admin and everything else stay with the people who manage users.
+# Names only: email and admin stay with the people who manage users.
 class AccountUpdateSerializer(serializers.Serializer):
     first_name = name_field()
     last_name = name_field()

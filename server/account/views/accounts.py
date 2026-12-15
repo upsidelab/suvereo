@@ -5,7 +5,8 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from account.serializers import AccountSerializer, AccountUpdateSerializer
+from account.models import User
+from account.serializers import AccountSerializer, AccountUpdateSerializer, roles_held_prefetches
 
 
 class AccountView(APIView):
@@ -13,8 +14,7 @@ class AccountView(APIView):
 
     @swagger_auto_schema(operation_description="Get the current user's account", responses={200: AccountSerializer})
     def get(self, request: Request) -> Response:
-        serializer = AccountSerializer(request.user)
-        return Response(serializer.data, status=200)
+        return Response(self._account(request), status=200)
 
     @swagger_auto_schema(
         operation_description="Change the current user's first and last name",
@@ -27,4 +27,9 @@ class AccountView(APIView):
         serializer = AccountUpdateSerializer(request.user, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         serializer.save()
-        return Response(AccountSerializer(request.user).data, status=200)
+        return Response(self._account(request), status=200)
+
+    def _account(self, request: Request) -> dict:
+        # A fresh copy: a prefetch cached on request.user would outlive the request where the user object is reused.
+        account = User.objects.prefetch_related(*roles_held_prefetches()).get(pk=request.user.pk)
+        return AccountSerializer(account, context={"request": request}).data
