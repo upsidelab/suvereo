@@ -82,8 +82,6 @@ class AgentRegistry(BaseAgentRegistry):
         agent_class = self.get_agent_class_by_type(conversation.agent.agent_type)
         builder_cls = agent_class.BUILDER_CLASS or AgentBuilder
         config = (config_resolver or ChatConfigResolver()).resolve(agent_class)
-        if not conversation.agent.sandbox_enabled:
-            config = config.model_copy(update={"sandbox_service": None})
         if overrides:
             config = overrides.apply(config)
         return builder_cls(

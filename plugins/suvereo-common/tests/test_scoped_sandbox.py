@@ -21,6 +21,7 @@ def _builder(sandbox_service: type[BaseSandboxService] | None) -> AgentBuilder:
     builder = AgentBuilder(agent_class=MagicMock(), config=config, conversation_id=7)
     builder._data_set_id = 3
     builder._llm_registry = MagicMock()
+    builder._sandbox_service = sandbox_service
     return builder
 
 
