@@ -1,10 +1,7 @@
 import logging
 
-from suvereo_common.always_on_agent import TurnMode
-
 from agent.always_on_agent.conversation import AlwaysOnConversation
 from agent.always_on_agent.registry import AlwaysOnAgentDefinitionRegistry
-from agent.always_on_agent.turn_messages import announce_reply
 from agent.models import AlwaysOnAgentEvent, AlwaysOnAgentTurn
 
 logger = logging.getLogger(__name__)
@@ -29,5 +26,3 @@ class TurnRunner:
         definition().handle_event(
             event.type, event.input, AlwaysOnConversation(instance.conversation, definition, turn)
         )
-        if definition.get_event_type(event.type).TURN_MODE is TurnMode.CONVERSATIONAL:
-            announce_reply(instance.conversation)

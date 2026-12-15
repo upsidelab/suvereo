@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { MouseEvent, useCallback, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Plus } from "lucide-react";
 import { TableCell, TableRow } from "@/components/ui/table.tsx";
@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button.tsx";
 import { DEFAULT_PAGE_PARAM, PaginatedTable } from "@/components/util/paginated-table.tsx";
 import { InstanceStatusBadge } from "@/components/always-on-agents/status-badges.tsx";
 import { INSTANCE_STATUS_LABELS } from "@/components/always-on-agents/status-styles.ts";
+import { acceptsUserMessages } from "@/components/always-on-agents/chat-history.ts";
+import { ConversationButton } from "@/components/always-on-agents/conversation-button.tsx";
 import { StartInstanceModal } from "@/components/always-on-agents/start-instance-modal.tsx";
 import { ApiClient } from "@/lib/api.ts";
 import { authenticationProviderInstance } from "@/lib/authentication-provider.ts";
@@ -25,9 +27,10 @@ const STATUS_OPTIONS: [string, string][] = [
 ];
 
 export function InstancesList() {
-  const { availableAgents, dataSetId, hasDataSetPermission } = useApplicationContext()!;
+  const { account, availableAgents, dataSetId, hasDataSetPermission } = useApplicationContext()!;
   const canCreate = hasDataSetPermission(PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.CREATE);
   const canViewAll = hasDataSetPermission(PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.VIEW_ALL);
+  const canPushEvents = hasDataSetPermission(PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.PUSH_EVENTS);
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -38,6 +41,16 @@ export function InstancesList() {
   const [modalOpen, setModalOpen] = useState(false);
 
   const agentName = (id: number) => availableAgents.find(a => a.id === id)?.name ?? `Agent #${id}`;
+
+  const canConverse = (item: AlwaysOnInstance) => acceptsUserMessages(item.acceptedEventTypes)
+    && item.status !== "terminated"
+    && item.ownerEmail === account?.email
+    && canPushEvents;
+
+  const openConversation = (event: MouseEvent, item: AlwaysOnInstance) => {
+    event.stopPropagation();
+    navigate(`/data-sets/${dataSetId}/always-on-agents/${item.id}/conversation`);
+  };
 
   const setFilter = (key: string, value: string | undefined) => {
     setSearchParams(prev => {
@@ -86,9 +99,9 @@ export function InstancesList() {
         loadItems={loadItems}
         noItemsMessage={hasActiveFilters ? "No always-on agents match your criteria" : "No active always-on agents"}
         tableHeaders={canViewAll
-          ? ["Status", "Agent", "Definition", "Owner", "Started"]
-          : ["Status", "Agent", "Definition", "Started"]}
-        tableHeaderWidths={canViewAll ? ["12%", "22%", "22%", "24%", "20%"] : ["12%", "30%", "30%", "28%"]}
+          ? ["Status", "Agent", "Definition", "Owner", "Started", "Actions"]
+          : ["Status", "Agent", "Definition", "Started", "Actions"]}
+        tableHeaderWidths={canViewAll ? ["12%", "22%", "22%", "24%", "19%", "1%"] : ["12%", "30%", "30%", "27%", "1%"]}
         tableRow={(item: AlwaysOnInstance) => (
           <TableRow
             key={item.id}
@@ -100,6 +113,13 @@ export function InstancesList() {
             <TableCell className="font-mono text-sm">{item.alwaysOnAgentKey}</TableCell>
             {canViewAll && <TableCell>{item.ownerEmail}</TableCell>}
             <TableCell>{new Date(item.createdAt).toLocaleString("en-US")}</TableCell>
+            <TableCell className="text-right">
+              <ConversationButton
+                acceptsUserMessages={acceptsUserMessages(item.acceptedEventTypes)}
+                canConverse={canConverse(item)}
+                onOpen={event => openConversation(event, item)}
+              />
+            </TableCell>
           </TableRow>
         )}
       />

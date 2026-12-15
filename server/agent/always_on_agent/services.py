@@ -39,13 +39,20 @@ class AlwaysOnAgentService:
         return self._describe_event_types(definition)
 
     @staticmethod
+    def get_accepted_event_types(instance: AlwaysOnAgentInstance) -> list[str]:
+        try:
+            definition = AlwaysOnAgentDefinitionRegistry().get_by_key(instance.always_on_agent_key)
+        except KeyError:
+            return []
+        return [event_type.TYPE for event_type in definition.ACCEPTED_EVENT_TYPES]
+
+    @staticmethod
     def _describe_event_types(definition: type[BaseAlwaysOnAgentDefinition]) -> list[dict]:
         return [
             {
                 "type": event_type.TYPE,
                 "input_schema": event_type.INPUT_TYPE.model_json_schema(),
                 "default_priority": event_type.DEFAULT_PRIORITY,
-                "turn_mode": event_type.TURN_MODE.value,
             }
             for event_type in definition.ACCEPTED_EVENT_TYPES
         ]

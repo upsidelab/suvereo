@@ -10,12 +10,11 @@ class AlwaysOnConversationInterface(Protocol):
     appends a message, runs a full agent turn (including tool calls) and returns the agent's final text.
     """
 
-    def ask(self, message: str, streaming: bool) -> str:
+    def ask(self, message: str) -> str:
         """Send a message to the agent and return its response.
 
         Args:
             message: The message to append to the conversation.
-            streaming: Whether the reply is streamed to whoever has the instance open.
 
         Returns:
             The agent's text response after completing its tool-call loop.

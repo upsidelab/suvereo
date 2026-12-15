@@ -272,6 +272,7 @@ export type AlwaysOnInstance = {
   ownerEmail: string;
   conversationId: number;
   status: AlwaysOnInstanceStatus;
+  acceptedEventTypes: string[];
   createdAt: string;
 };
 
@@ -279,7 +280,6 @@ export type AlwaysOnEventType = {
   type: string;
   inputSchema: Record<string, unknown>;
   defaultPriority: AlwaysOnEventPriority;
-  turnMode: string;
 };
 
 export type AlwaysOnEventCounts = {
@@ -306,6 +306,19 @@ export type AlwaysOnEvent = {
   status: AlwaysOnEventStatus;
   attempts: number;
   createdAt: string;
+  finishedAt: string | null;
+};
+
+export type AlwaysOnTurnStatus = 'in_progress' | 'finished' | 'failed';
+
+export type AlwaysOnTurn = {
+  id: number;
+  eventId: number;
+  status: AlwaysOnTurnStatus;
+  error: string;
+  startedAt: string;
+  finishedAt: string | null;
+  reply: string | null;
 };
 
 export type AlwaysOnDefinition = {

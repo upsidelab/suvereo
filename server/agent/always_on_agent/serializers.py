@@ -3,7 +3,7 @@ from drf_yasg.utils import swagger_serializer_method
 from rest_framework import serializers
 
 from agent.always_on_agent.services import AlwaysOnAgentService
-from agent.models import AlwaysOnAgentEvent, AlwaysOnAgentInstance
+from agent.models import AlwaysOnAgentEvent, AlwaysOnAgentInstance, AlwaysOnAgentTurn
 
 PRIORITY_BY_NAME = {choice.name.lower(): choice.value for choice in AlwaysOnAgentEvent.Priority}
 NAME_BY_PRIORITY = {value: name for name, value in PRIORITY_BY_NAME.items()}
@@ -26,7 +26,6 @@ class EventTypeSerializer(serializers.Serializer):
     type = serializers.CharField()
     input_schema = serializers.DictField()
     default_priority = serializers.ChoiceField(choices=list(PRIORITY_BY_NAME))
-    turn_mode = serializers.CharField()
 
 
 class AlwaysOnAgentDefinitionSerializer(serializers.Serializer):
@@ -39,6 +38,11 @@ class AlwaysOnAgentDefinitionSerializer(serializers.Serializer):
 class AlwaysOnAgentInstanceSerializer(serializers.ModelSerializer):
     owner = serializers.IntegerField(source="conversation.user_id", read_only=True)
     owner_email = serializers.CharField(source="conversation.user.email", read_only=True)
+    accepted_event_types = serializers.SerializerMethodField()
+
+    @swagger_serializer_method(serializer_or_field=serializers.ListField(child=serializers.CharField()))
+    def get_accepted_event_types(self, instance: AlwaysOnAgentInstance) -> list[str]:
+        return AlwaysOnAgentService().get_accepted_event_types(instance)
 
     class Meta:
         model = AlwaysOnAgentInstance
@@ -51,6 +55,7 @@ class AlwaysOnAgentInstanceSerializer(serializers.ModelSerializer):
             "conversation",
             "status",
             "paused_by",
+            "accepted_event_types",
             "created_at",
         ]
         read_only_fields = fields
@@ -91,6 +96,16 @@ class PostEventSerializer(serializers.Serializer):
     priority = PriorityNameField(required=False)
 
 
+class AlwaysOnAgentTurnSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    event = serializers.IntegerField(source="event_id")
+    status = serializers.ChoiceField(choices=AlwaysOnAgentTurn.Status.choices)
+    error = serializers.CharField()
+    started_at = serializers.DateTimeField()
+    finished_at = serializers.DateTimeField(allow_null=True)
+    reply = serializers.CharField(allow_null=True)
+
+
 class AlwaysOnAgentEventSerializer(serializers.Serializer):
     id = serializers.IntegerField()
     instance = serializers.IntegerField(source="instance_id")
@@ -100,3 +115,4 @@ class AlwaysOnAgentEventSerializer(serializers.Serializer):
     status = serializers.ChoiceField(choices=AlwaysOnAgentEvent.Status.choices)
     attempts = serializers.IntegerField()
     created_at = serializers.DateTimeField()
+    finished_at = serializers.DateTimeField(allow_null=True)

@@ -6,6 +6,7 @@ from agent.always_on_agent.views import (
     AlwaysOnAgentEventsView,
     AlwaysOnAgentInstanceDetailView,
     AlwaysOnAgentInstancesView,
+    AlwaysOnAgentTurnsView,
     PauseInstanceView,
     ResumeInstanceView,
     StartAlwaysOnAgentInstanceView,
@@ -42,6 +43,11 @@ urlpatterns = [
         "api/always-on-agent-instances/<int:instance_id>/events/<int:event_id>/",
         AlwaysOnAgentEventDetailView.as_view(),
         name="always-on-agent-event-detail",
+    ),
+    path(
+        "api/always-on-agent-instances/<int:instance_id>/turns/",
+        AlwaysOnAgentTurnsView.as_view(),
+        name="always-on-agent-turns",
     ),
     path(
         "api/always-on-agent-instances/<int:instance_id>/pause/",

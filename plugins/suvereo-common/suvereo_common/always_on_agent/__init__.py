@@ -1,7 +1,7 @@
 from .base import BaseAlwaysOnAgentDefinition
 from .conversation import AlwaysOnConversationInterface
 from .errors import EventTypeNotAcceptedError, InvalidEventInputError, TurnValidationError
-from .event_types import BaseAlwaysOnEventType, EventPriority, TurnMode, UserMessageEventType
+from .event_types import BaseAlwaysOnEventType, EventPriority, UserMessageEventType
 from .validators import NonEmptyReplyValidator
 
 __all__ = [
@@ -12,7 +12,6 @@ __all__ = [
     "EventTypeNotAcceptedError",
     "InvalidEventInputError",
     "NonEmptyReplyValidator",
-    "TurnMode",
     "TurnValidationError",
     "UserMessageEventType",
 ]

@@ -14,11 +14,11 @@ class AlwaysOnConversation(AlwaysOnConversationInterface):
         self._config_resolver = AlwaysOnConfigResolver(definition, turn)
         self._tool_scratchpad = ToolScratchpad()
 
-    def ask(self, message: str, streaming: bool) -> str:
+    def ask(self, message: str) -> str:
         return ConversationManager().get_answer(
             self._conversation,
             message,
-            streaming=streaming,
+            streaming=False,
             tool_scratchpad=self._tool_scratchpad,
             config_resolver=self._config_resolver,
         )

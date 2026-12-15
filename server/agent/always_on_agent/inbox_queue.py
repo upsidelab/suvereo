@@ -1,6 +1,7 @@
 from collections.abc import Callable
 
 from django.db import transaction
+from django.utils import timezone
 
 from agent.always_on_agent.lock import InstanceTurnLock
 from agent.models import AlwaysOnAgentEvent, AlwaysOnAgentInstance, AlwaysOnAgentTurn
@@ -61,7 +62,8 @@ class InboxQueue:
 
         # TODO: Implement retry mechanism, defined by events event type
         event.status = AlwaysOnAgentEvent.Status.FINISHED if succeeded else AlwaysOnAgentEvent.Status.FAILED
-        event.save(update_fields=["status", "updated_at"])
+        event.finished_at = timezone.now()
+        event.save(update_fields=["status", "finished_at", "updated_at"])
 
     def _has_pending(self) -> bool:
         return self._instance.events.filter(status=AlwaysOnAgentEvent.Status.PENDING).exists()

@@ -150,8 +150,7 @@ class TestDefinitions:
         assert set(event_types) == {"order.created", "user.message"}
         order = event_types["order.created"]
         assert order["input_schema"]["properties"]["order_id"]["type"] == "integer"
-        assert (order["default_priority"], order["turn_mode"]) == ("normal", "silent")
-        assert event_types["user.message"]["turn_mode"] == "conversational"
+        assert order["default_priority"] == "normal"
 
     def test_agent_without_definitions_gets_empty_list(self, api_client, data_set):
         other = baker.make(Agent, dataset=data_set, agent_type="unknown", config={})
@@ -249,6 +248,18 @@ class TestListEvents:
         response = api_client.get(f"/api/always-on-agent-instances/{instance.pk}/events/?priority=high")
         assert [row["id"] for row in response.data["results"]] == [high.pk]
 
+    def test_filters_by_type(self, api_client, instance):
+        message = baker.make(AlwaysOnAgentEvent, instance=instance, type="user.message")
+        baker.make(AlwaysOnAgentEvent, instance=instance, type="order.created")
+        response = api_client.get(f"/api/always-on-agent-instances/{instance.pk}/events/?type=user.message")
+        assert [row["id"] for row in response.data["results"]] == [message.pk]
+
+    def test_page_size_is_configurable_up_to_a_limit(self, api_client, instance):
+        baker.make(AlwaysOnAgentEvent, instance=instance, _quantity=30)
+        url = f"/api/always-on-agent-instances/{instance.pk}/events/"
+        assert len(api_client.get(f"{url}?page_size=30").data["results"]) == 30
+        assert len(api_client.get(f"{url}?page_size=1000").data["results"]) == 30
+
     def test_unknown_priority_is_rejected(self, api_client, instance):
         response = api_client.get(f"/api/always-on-agent-instances/{instance.pk}/events/?priority=urgent")
         assert response.status_code == 400
@@ -298,6 +309,15 @@ class TestListInstancesAcrossAgents:
         assert [row["owner_email"] for row in response.data["results"]] == [user.email]
         assert api_client.get("/api/always-on-agent-instances/?data_set_id=0").data["results"] == []
         assert api_client.get("/api/always-on-agent-instances/?status=terminated").data["results"] == []
+
+    def test_lists_the_event_types_the_definition_accepts(self, api_client, agent, user, data_set):
+        grant(user, PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.CREATE)
+        api_client.post(f"/api/agents/{agent.pk}/always-on-agent-instances/", START_BODY, format="json")
+        results = api_client.get(f"/api/always-on-agent-instances/?data_set_id={data_set.pk}").data["results"]
+        assert results[0]["accepted_event_types"] == ["order.created", "user.message"]
+        AlwaysOnAgentInstance.objects.update(always_on_agent_key="removed-definition")
+        results = api_client.get(f"/api/always-on-agent-instances/?data_set_id={data_set.pk}").data["results"]
+        assert results[0]["accepted_event_types"] == []
 
     @pytest.fixture
     def one_per_status(self, agent, user):

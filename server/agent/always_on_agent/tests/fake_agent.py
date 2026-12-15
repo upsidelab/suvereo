@@ -2,7 +2,6 @@ from pydantic import BaseModel
 from suvereo_common.always_on_agent import (
     BaseAlwaysOnAgentDefinition,
     BaseAlwaysOnEventType,
-    TurnMode,
     UserMessageEventType,
 )
 from suvereo_common.response_validation import BaseResponseValidator, ValidatorFailureResponse, ValidatorSuccessResponse
@@ -24,9 +23,11 @@ class OrderHandledValidator(BaseResponseValidator[dict]):
 class OrderCreatedEventType(BaseAlwaysOnEventType):
     TYPE = "order.created"
     INPUT_TYPE = OrderInput
-    TURN_MODE = TurnMode.SILENT
-    TURN_PROMPT = "A new order arrived."
     VALIDATORS = [OrderHandledValidator]
+
+    @classmethod
+    def event_prompt(cls, input):
+        return f"A new order arrived: {input['order_id']}"
 
 
 class OtherHappenedEventType(BaseAlwaysOnEventType):

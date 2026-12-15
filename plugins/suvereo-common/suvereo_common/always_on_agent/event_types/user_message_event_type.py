@@ -1,6 +1,5 @@
 from pydantic import BaseModel, Field
 from suvereo_common.always_on_agent.event_types.base import BaseAlwaysOnEventType
-from suvereo_common.always_on_agent.event_types.turn_mode import TurnMode
 from suvereo_common.always_on_agent.validators import NonEmptyReplyValidator
 
 
@@ -11,18 +10,17 @@ class UserMessageInput(BaseModel):
 
 
 class UserMessageEventType(BaseAlwaysOnEventType):
-    """The owner talking to the instance: a conversational turn with a streamed reply.
+    """The owner talking to the instance.
 
-    Add it to a definition's ``ACCEPTED_EVENT_TYPES`` to let the owner chat with the instance.
+    Add it to a definition's ``ACCEPTED_EVENT_TYPES`` to let the owner chat with the instance through default Suvereo UI.
     """
 
     TYPE = "user.message"
     INPUT_TYPE = UserMessageInput
     DEFAULT_PRIORITY = "high"
-    TURN_MODE = TurnMode.CONVERSATIONAL
     VALIDATORS = [NonEmptyReplyValidator]
 
     @classmethod
-    def render(cls, input: dict) -> str:
+    def event_prompt(cls, input: dict) -> str:
         """The owner's text, unchanged."""
         return input["text"].strip()
