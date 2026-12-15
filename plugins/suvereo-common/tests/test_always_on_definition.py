@@ -4,12 +4,10 @@ from suvereo_common.always_on_agent import (
     BaseAlwaysOnAgentDefinition,
     BaseAlwaysOnEventType,
     EventTypeNotAcceptedError,
-    InvalidEventInputError,
     NonEmptyReplyValidator,
     TurnValidationError,
     UserMessageEventType,
 )
-from suvereo_common.config import AgentConfigWithDefaults
 from suvereo_common.response_validation import (
     BaseResponseValidator,
     ToolScratchpad,

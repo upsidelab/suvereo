@@ -1,6 +1,5 @@
 from django.conf import settings
 from suvereo_common.always_on_agent import BaseAlwaysOnAgentDefinition
-
 from utils.base_registry import BaseRegistry
 
 USER_MESSAGE_TYPE = "user.message"
