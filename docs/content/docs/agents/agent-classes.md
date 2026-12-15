@@ -29,7 +29,8 @@ A metaclass checks that every non-abstract agent class defines `NAME`, `AGENT_KE
 | `CONVERSATION_HISTORY_TOKEN_LIMIT` | `int` or `None` | How many tokens of conversation history the agent sends to the model. `None` keeps the default, see [Memory](/docs/agents/memory) |
 | `MEMORY_COMPACTOR_ENABLED` | `bool` | Whether the agent summarises old messages. Defaults to `False` |
 | `BUILDER_CLASS` | builder class or `None` | The builder that assembles the agent. `None` selects the default builder, see [Builder](/docs/agents/builder) |
-| `FILE_UPLOAD` | `bool` | Whether people can attach files in a conversation. Defaults to `False`. `BaseToolCallingAgent` adds the file tools to `TOOLS` when it is `True` |
+| `FILE_UPLOAD` | `bool` | Whether a new agent of this type accepts attached files. Defaults to `False`. Each agent's own setting decides after that |
+| `FILE_TOOLS` | `list` | The file tools the builder adds to an agent that accepts attached files. `BaseToolCallingAgent` sets `FileListTool` and `FileRetrievalTool` |
 
 `AGENT_ARGS` and `PROMPT_INPUT` are both entered in the UI and stored per agent. The intended use differs: `AGENT_ARGS` is for settings that change how the agent behaves, and `PROMPT_INPUT` is for values that go into the system prompt. The framework only stores the values; the agent decides what to do with them.
 
