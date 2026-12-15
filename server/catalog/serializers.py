@@ -2,7 +2,7 @@ from typing import Any
 
 from pydantic import ValidationError as PydanticValidationError
 from rest_framework import serializers
-from suvereo_common.integrations import BaseIntegration, BaseOAuthIntegration
+from suvereo_common.integrations import BaseIntegration, BaseOAuthIntegration, BaseToolProvidingIntegration
 
 from account.authorization import dataset_permission_codes
 from agent.core.registries.embeddings.embedding_provider_registry import EmbeddingProviderRegistry
@@ -110,6 +110,7 @@ class IntegrationSerializer(IntegrationConfigValidationMixin, serializers.ModelS
     needs_reconnect = serializers.SerializerMethodField()
     configurable = serializers.SerializerMethodField()
     config_schema = serializers.SerializerMethodField()
+    provides_tools = serializers.SerializerMethodField()
 
     class Meta:
         model = Integration
@@ -120,6 +121,7 @@ class IntegrationSerializer(IntegrationConfigValidationMixin, serializers.ModelS
             "name",
             "integration_type_name",
             "syncable",
+            "provides_tools",
             "needs_reconnect",
             "configurable",
             "config",
@@ -189,6 +191,10 @@ class IntegrationSerializer(IntegrationConfigValidationMixin, serializers.ModelS
         plugin_class = self._get_plugin_class(integration)
         return plugin_class is not None and plugin_class.CONFIGURATION_ARGS is not None
 
+    def get_provides_tools(self, integration: Integration) -> bool:
+        plugin_class = self._get_plugin_class(integration)
+        return plugin_class is not None and issubclass(plugin_class, BaseToolProvidingIntegration)
+
 
 class IntegrationUpdateSerializer(IntegrationConfigValidationMixin, serializers.ModelSerializer):
     class Meta:
@@ -209,6 +215,7 @@ class IntegrationTypeSerializer(serializers.Serializer):
     name = serializers.CharField()
     integration_type_name = serializers.CharField()
     syncable = serializers.BooleanField()
+    provides_tools = serializers.BooleanField()
     supports_oauth = serializers.BooleanField()
     oauth_field = serializers.CharField(allow_blank=True)
     oauth_refresh_field = serializers.CharField(allow_blank=True)
