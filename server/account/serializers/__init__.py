@@ -14,6 +14,7 @@ from .permissions import (
     PermissionEntitySerializer,
     PermissionOptionSerializer,
 )
+from .roles_held import RoleHeldSerializer, RolesHeldSerializer, roles_held_prefetches
 from .service_accounts import (
     AvailabilityResponseSerializer,
     CreateUpdateServiceAccountSerializer,
@@ -50,6 +51,8 @@ __all__ = [
     "PermissionOptionSerializer",
     "ServiceAccountSerializer",
     "RefreshTokenSerializer",
+    "RoleHeldSerializer",
+    "RolesHeldSerializer",
     "TokenPairResponseSerializer",
     "TokenResponseSerializer",
     "UserReferenceSerializer",
@@ -57,4 +60,5 @@ __all__ = [
     "UserSummarySerializer",
     "UserUpdatePasswordSerializer",
     "UserUpdateSerializer",
+    "roles_held_prefetches",
 ]

@@ -20,6 +20,7 @@ from account.serializers import (
     CreateUpdateServiceAccountSerializer,
     ServiceAccountSerializer,
     TokenResponseSerializer,
+    roles_held_prefetches,
 )
 from account.services import ServiceAccountNameService
 
@@ -74,7 +75,11 @@ class ResetTokenView(APIView):
 class ServiceAccountListView(ListAPIView):
     permission_classes = [IsAuthenticated]
     serializer_class = ServiceAccountSerializer
-    queryset = User.objects.filter(is_service_account=True).order_by("-date_joined")
+    queryset = (
+        User.objects.filter(is_service_account=True)
+        .prefetch_related(*roles_held_prefetches())
+        .order_by("-date_joined", "-id")
+    )
 
     @swagger_auto_schema(
         operation_description="Get list of service accounts",

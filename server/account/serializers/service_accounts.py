@@ -2,6 +2,7 @@ from django.db import transaction
 from rest_framework import serializers
 
 from account.models import User
+from account.serializers.roles_held import RolesHeldSerializer
 from account.serializers.users import OnlyAdminsManageAdminsMixin
 from account.services import ServiceAccountNameService
 
@@ -41,10 +42,11 @@ class CreateUpdateServiceAccountSerializer(OnlyAdminsManageAdminsMixin, serializ
 
 class ServiceAccountSerializer(serializers.ModelSerializer):
     is_admin = serializers.BooleanField(source="is_superuser")
+    roles = RolesHeldSerializer()
 
     class Meta:
         model = User
-        fields = ["id", "email", "date_joined", "is_active", "is_admin"]
+        fields = ["id", "email", "date_joined", "is_active", "is_admin", "roles"]
 
 
 class TokenResponseSerializer(serializers.Serializer):
