@@ -1,4 +1,5 @@
-from urllib.parse import quote
+from enum import StrEnum
+from urllib.parse import urlencode
 
 from django.http import HttpResponse, HttpResponseRedirect
 from django.utils.html import escape
@@ -7,10 +8,15 @@ from django.utils.html import escape
 COMPLETE_PATH = "/oauth/complete"
 
 
-def hand_back(state: str, origin: str) -> HttpResponse:
+class PopupOutcome(StrEnum):
+    CONNECTED = "connected"
+    FAILED = "failed"
+
+
+def hand_back(state: str, origin: str, outcome: PopupOutcome) -> HttpResponse:
     if not origin:
         return message_page("Could not return to the app. Close this window and try again.")
-    return HttpResponseRedirect(f"{origin}{COMPLETE_PATH}?state={quote(state)}")
+    return HttpResponseRedirect(f"{origin}{COMPLETE_PATH}?{urlencode({'state': state, 'outcome': outcome})}")
 
 
 def message_page(text: str) -> HttpResponse:
