@@ -109,3 +109,4 @@ class AlwaysOnAgentEventSerializer(serializers.Serializer):
     status = serializers.ChoiceField(choices=AlwaysOnAgentEvent.Status.choices)
     attempts = serializers.IntegerField()
     created_at = serializers.DateTimeField()
+    finished_at = serializers.DateTimeField(allow_null=True)

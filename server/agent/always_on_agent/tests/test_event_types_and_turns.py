@@ -91,6 +91,24 @@ class TestIngest:
 
 
 @pytest.mark.django_db
+class TestEventFinishedAt:
+    def test_is_set_when_the_event_finishes(self, instance, model, django_capture_on_commit_callbacks):
+        model.handle_on_call = 1
+        event = post(instance, "order.created", {"order_id": 7}, django_capture_on_commit_callbacks)
+        event.refresh_from_db()
+        assert (event.status, event.finished_at is not None) == ("finished", True)
+
+    def test_is_set_when_the_event_fails(self, instance, model, django_capture_on_commit_callbacks):
+        event = post(instance, "order.created", {"order_id": 7}, django_capture_on_commit_callbacks)
+        event.refresh_from_db()
+        assert (event.status, event.finished_at is not None) == ("failed", True)
+
+    def test_is_empty_while_the_event_waits(self, instance):
+        event = baker.make(AlwaysOnAgentEvent, instance=instance)
+        assert event.finished_at is None
+
+
+@pytest.mark.django_db
 class TestSilentTurn:
     def test_runs_without_streaming_and_prompts_event(self, instance, model, django_capture_on_commit_callbacks):
         model.handle_on_call = 1
