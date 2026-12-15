@@ -2,13 +2,28 @@ from rest_framework import serializers
 
 from account.authorization import PUBLIC_CODES
 from account.models import User
+from account.serializers.users import name_field
 
 
 class AccountSerializer(serializers.Serializer):
     id = serializers.IntegerField()
     email = serializers.EmailField()
+    first_name = serializers.CharField()
+    last_name = serializers.CharField()
     is_admin = serializers.BooleanField(source="is_superuser")
     permissions = serializers.SerializerMethodField()
 
     def get_permissions(self, user: User) -> list[str]:
         return sorted(PUBLIC_CODES[codename] for codename in user.get_all_permissions() if codename in PUBLIC_CODES)
+
+
+# Your own names only: email, admin and everything else stay with the people who manage users.
+class AccountUpdateSerializer(serializers.Serializer):
+    first_name = name_field()
+    last_name = name_field()
+
+    def update(self, user: User, validated_data: dict) -> User:
+        for attribute, value in validated_data.items():
+            setattr(user, attribute, value)
+        user.save(update_fields=list(validated_data))
+        return user

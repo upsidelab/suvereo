@@ -45,9 +45,15 @@ class OnlyAdminsManageAdminsMixin:
         return request is None or request.user.is_superuser
 
 
+def name_field() -> serializers.CharField:
+    return serializers.CharField(max_length=150, required=False, allow_blank=True)
+
+
 class UserSerializer(OnlyAdminsManageAdminsMixin, serializers.Serializer):
     id = serializers.IntegerField(read_only=True)
     email = unique_email_field()
+    first_name = name_field()
+    last_name = name_field()
     is_active = serializers.BooleanField()
     is_admin = serializers.BooleanField(source="is_superuser")
     password = serializers.CharField(write_only=True)
@@ -56,6 +62,8 @@ class UserSerializer(OnlyAdminsManageAdminsMixin, serializers.Serializer):
         return User.objects.create_user(
             email=validated_data["email"],
             password=validated_data["password"],
+            first_name=validated_data.get("first_name", ""),
+            last_name=validated_data.get("last_name", ""),
             is_active=validated_data["is_active"],
             is_superuser=validated_data["is_superuser"],
         )
@@ -68,13 +76,15 @@ class UserDetailSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ["id", "email", "is_active", "is_admin", "roles", "groups"]
+        fields = ["id", "email", "first_name", "last_name", "is_active", "is_admin", "roles", "groups"]
         read_only_fields = fields
 
 
 class UserUpdateSerializer(OnlyAdminsManageAdminsMixin, serializers.Serializer):
     id = serializers.IntegerField(read_only=True)
     email = unique_email_field()
+    first_name = name_field()
+    last_name = name_field()
     is_active = serializers.BooleanField()
     is_admin = serializers.BooleanField(source="is_superuser")
 
@@ -103,7 +113,7 @@ class UserUpdatePasswordSerializer(OnlyAdminsManageAdminsMixin, serializers.Seri
 class UserSummarySerializer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields = ["id", "email", "is_service_account"]
+        fields = ["id", "email", "first_name", "last_name", "is_service_account"]
 
 
 class UserReferenceSerializer(serializers.Serializer):

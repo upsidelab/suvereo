@@ -1,4 +1,4 @@
-from .accounts import AccountSerializer
+from .accounts import AccountSerializer, AccountUpdateSerializer
 from .auth import RefreshTokenSerializer, TokenPairResponseSerializer
 from .dataset_roles import (
     DatasetGroupRoleAssignmentSerializer,
@@ -35,6 +35,7 @@ from .users import (
 
 __all__ = [
     "AccountSerializer",
+    "AccountUpdateSerializer",
     "AvailabilityResponseSerializer",
     "CreateUpdateServiceAccountSerializer",
     "DatasetGroupRoleAssignmentSerializer",

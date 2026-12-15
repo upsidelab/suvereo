@@ -33,11 +33,15 @@ class TestListingAdmins:
             {
                 "id": User.objects.get(email="admin@example.com").id,
                 "email": "admin@example.com",
+                "first_name": "",
+                "last_name": "",
                 "is_service_account": False,
             },
             {
                 "id": User.objects.get(email="bot@example.com").id,
                 "email": "bot@example.com",
+                "first_name": "",
+                "last_name": "",
                 "is_service_account": True,
             },
         ]
