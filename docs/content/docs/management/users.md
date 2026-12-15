@@ -15,6 +15,10 @@ Click **New User** and fill in:
 
 A new user has no access to any data set until they are given a role. Grant one from **Instance** → **Roles**, from the data set's **Manage Access** page, or by adding the user to a group.
 
+## Who to Ask for Access
+
+Set `ECL_SUPPORT_CONTACT` to an email address, or to a team or channel name, to tell people who to ask when they have no access yet. The account API returns it as `support_contact`; when the setting is empty, it is `null`.
+
 ## Editing a User
 
 **Edit** changes the email, deactivates or reactivates the account, and turns admin access on or off. Deactivating a user prevents them from signing in and keeps their account and history.
