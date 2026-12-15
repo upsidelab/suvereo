@@ -37,6 +37,7 @@ const toEvent = (e: any): AlwaysOnEvent => ({
   status: e.status,
   attempts: e.attempts,
   createdAt: e.created_at,
+  finishedAt: e.finished_at,
 });
 
 const toTurn = (t: any): AlwaysOnTurn => ({

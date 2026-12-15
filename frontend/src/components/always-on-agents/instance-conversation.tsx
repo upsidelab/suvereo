@@ -25,7 +25,10 @@ const api = new ApiClient(authenticationProviderInstance);
 function SummaryRow({ item }: { item: ChatSummaryItem }) {
   const parts = [];
   if (item.processed) parts.push(`Processed ${item.processed} ${item.processed === 1 ? "event" : "events"}`);
-  if (item.waiting) parts.push(`${item.waiting} waiting`);
+  if (item.waiting) {
+    const noun = item.waiting === 1 ? "event" : "events";
+    parts.push(item.processed ? `${item.waiting} waiting` : `${item.waiting} ${noun} waiting`);
+  }
   return <p className="text-center text-xs text-muted-foreground">{parts.join(" · ")}</p>;
 }
 

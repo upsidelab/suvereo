@@ -305,6 +305,7 @@ export type AlwaysOnEvent = {
   status: AlwaysOnEventStatus;
   attempts: number;
   createdAt: string;
+  finishedAt: string | null;
 };
 
 export type AlwaysOnTurnStatus = 'in_progress' | 'finished' | 'failed';
