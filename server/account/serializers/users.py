@@ -4,6 +4,8 @@ from rest_framework.exceptions import PermissionDenied
 from rest_framework.validators import UniqueValidator
 
 from account.models import User
+from account.serializers.groups_held import GroupsHeldSerializer
+from account.serializers.roles_held import RolesHeldSerializer
 from account.services import LastAdminGuard, RefreshTokenRevocationService
 
 
@@ -57,6 +59,17 @@ class UserSerializer(OnlyAdminsManageAdminsMixin, serializers.Serializer):
             is_active=validated_data["is_active"],
             is_superuser=validated_data["is_superuser"],
         )
+
+
+class UserDetailSerializer(serializers.ModelSerializer):
+    is_admin = serializers.BooleanField(source="is_superuser", read_only=True)
+    roles = RolesHeldSerializer()
+    groups = GroupsHeldSerializer()
+
+    class Meta:
+        model = User
+        fields = ["id", "email", "is_active", "is_admin", "roles", "groups"]
+        read_only_fields = fields
 
 
 class UserUpdateSerializer(OnlyAdminsManageAdminsMixin, serializers.Serializer):

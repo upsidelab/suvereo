@@ -8,6 +8,7 @@ from .dataset_roles import (
 )
 from .global_roles import GlobalRoleDetailSerializer, GlobalRoleReferenceSerializer, GlobalRoleSerializer
 from .groups import GroupDetailSerializer, GroupReferenceSerializer, GroupSerializer
+from .groups_held import GroupsHeldSerializer
 from .permissions import (
     GrantedPermissionsMixin,
     PermissionCodeField,
@@ -18,11 +19,13 @@ from .roles_held import RoleHeldSerializer, RolesHeldSerializer, roles_held_pref
 from .service_accounts import (
     AvailabilityResponseSerializer,
     CreateUpdateServiceAccountSerializer,
+    ServiceAccountDetailSerializer,
     ServiceAccountSerializer,
     TokenResponseSerializer,
 )
 from .users import (
     OnlyAdminsManageAdminsMixin,
+    UserDetailSerializer,
     UserReferenceSerializer,
     UserSerializer,
     UserSummarySerializer,
@@ -45,16 +48,19 @@ __all__ = [
     "GroupDetailSerializer",
     "GroupReferenceSerializer",
     "GroupSerializer",
+    "GroupsHeldSerializer",
     "OnlyAdminsManageAdminsMixin",
     "PermissionCodeField",
     "PermissionEntitySerializer",
     "PermissionOptionSerializer",
+    "ServiceAccountDetailSerializer",
     "ServiceAccountSerializer",
     "RefreshTokenSerializer",
     "RoleHeldSerializer",
     "RolesHeldSerializer",
     "TokenPairResponseSerializer",
     "TokenResponseSerializer",
+    "UserDetailSerializer",
     "UserReferenceSerializer",
     "UserSerializer",
     "UserSummarySerializer",

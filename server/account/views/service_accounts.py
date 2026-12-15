@@ -18,11 +18,16 @@ from account.models import User
 from account.serializers import (
     AvailabilityResponseSerializer,
     CreateUpdateServiceAccountSerializer,
+    ServiceAccountDetailSerializer,
     ServiceAccountSerializer,
     TokenResponseSerializer,
     roles_held_prefetches,
 )
 from account.services import ServiceAccountNameService
+
+SERVICE_ACCOUNT_ID_PARAMETER = openapi.Parameter(
+    "id", openapi.IN_PATH, description="ID of the service account", type=openapi.TYPE_INTEGER
+)
 
 
 class CheckServiceNameView(APIView):
@@ -50,9 +55,7 @@ class ResetTokenView(APIView):
 
     @swagger_auto_schema(
         operation_description="Revoke and regenerate a token for a service account",
-        manual_parameters=[
-            openapi.Parameter("id", openapi.IN_PATH, description="ID of the service account", type=openapi.TYPE_INTEGER)
-        ],
+        manual_parameters=[SERVICE_ACCOUNT_ID_PARAMETER],
         responses={200: TokenResponseSerializer},
     )
     @global_permission_required(PERMISSIONS.SERVICE_ACCOUNT.CHANGE)
@@ -105,11 +108,21 @@ class ServiceAccountView(APIView):
     permission_classes = [IsAuthenticated]
 
     @swagger_auto_schema(
+        operation_description="Retrieve a service account, with the roles and groups it holds",
+        responses={200: ServiceAccountDetailSerializer},
+        manual_parameters=[SERVICE_ACCOUNT_ID_PARAMETER],
+    )
+    @global_permission_required(PERMISSIONS.SERVICE_ACCOUNT.VIEW)
+    def get(self, request: Request, id: int) -> Response:
+        service_accounts = User.objects.filter(is_service_account=True).prefetch_related(*roles_held_prefetches())
+        service_account = get_object_or_404(service_accounts, id=id)
+        serializer = ServiceAccountDetailSerializer(service_account, context={"request": request})
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    @swagger_auto_schema(
         operation_description="Update a service account",
         request_body=CreateUpdateServiceAccountSerializer,
-        manual_parameters=[
-            openapi.Parameter("id", openapi.IN_PATH, description="ID of the service account", type=openapi.TYPE_INTEGER)
-        ],
+        manual_parameters=[SERVICE_ACCOUNT_ID_PARAMETER],
     )
     @global_permission_required(PERMISSIONS.SERVICE_ACCOUNT.CHANGE)
     def patch(self, request: Request, id: int) -> Response:

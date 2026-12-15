@@ -2,6 +2,7 @@ from django.db import transaction
 from rest_framework import serializers
 
 from account.models import User
+from account.serializers.groups_held import GroupsHeldSerializer
 from account.serializers.roles_held import RolesHeldSerializer
 from account.serializers.users import OnlyAdminsManageAdminsMixin
 from account.services import ServiceAccountNameService
@@ -47,6 +48,13 @@ class ServiceAccountSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ["id", "email", "date_joined", "is_active", "is_admin", "roles"]
+
+
+class ServiceAccountDetailSerializer(ServiceAccountSerializer):
+    groups = GroupsHeldSerializer()
+
+    class Meta(ServiceAccountSerializer.Meta):
+        fields = [*ServiceAccountSerializer.Meta.fields, "groups"]
 
 
 class TokenResponseSerializer(serializers.Serializer):

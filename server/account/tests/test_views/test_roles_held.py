@@ -185,6 +185,13 @@ class TestRolesHeldVisibility:
         everything = {"Reporting", "Group Reporting", "Agent Interaction", "Group Ingestion"}
         assert {entry["name"] for entry in _roles_of(response, holding_every_kind_of_role)} == everything - left_out
 
+    def test_roles_are_null_for_a_caller_who_can_read_no_kind_of_role(self, user, holding_every_kind_of_role):
+        grant(user, PERMISSIONS.SERVICE_ACCOUNT.VIEW, PERMISSIONS.GROUP.VIEW)
+
+        response = client_for(user).get(URL)
+
+        assert _roles_of(response, holding_every_kind_of_role) is None
+
     def test_serializing_without_a_request_is_refused(self, service_account):
         with pytest.raises(ImproperlyConfigured):
             ServiceAccountSerializer(service_account).to_representation(service_account)

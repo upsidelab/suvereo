@@ -18,6 +18,13 @@ from account.models import (
 from catalog.models import DataSet
 
 
+def calling_user(field: serializers.Field) -> User:
+    request = field.context.get("request")
+    if request is None:
+        raise ImproperlyConfigured(f"{type(field).__name__} needs the request in its context.")
+    return request.user
+
+
 @dataclass(frozen=True)
 class RoleHeld:
     role: GlobalRole | DatasetRole
@@ -77,6 +84,10 @@ class RolesReadableBy:
             data_set_ids=None if sees_every_data_set else set(datasets_visible_to(user).values_list("id", flat=True)),
         )
 
+    @property
+    def any_role(self) -> bool:
+        return self.global_roles or self.data_set_roles
+
     # An entry is shown only when the caller could read everything it names.
     def can_read(self, role_held: RoleHeld) -> bool:
         if role_held.via_group is not None and not self.groups:
@@ -91,11 +102,17 @@ class RolesHeldSerializer(serializers.ListSerializer):
     def __init__(self, **kwargs: object) -> None:
         kwargs.setdefault("source", "*")
         kwargs.setdefault("read_only", True)
+        kwargs.setdefault("allow_null", True)
         super().__init__(child=RoleHeldSerializer(), **kwargs)
 
+    # null rather than an empty list when the caller may read no kind of role, so "hidden" never reads as "none".
+    def get_attribute(self, user: User) -> User | None:
+        return user if self._readable_by_caller.any_role else None
+
     def to_representation(self, user: User) -> list:
-        readable_by_caller = self._readable_by_caller
-        readable = [role_held for role_held in self._roles_held_by(user) if readable_by_caller.can_read(role_held)]
+        readable = [
+            role_held for role_held in self._roles_held_by(user) if self._readable_by_caller.can_read(role_held)
+        ]
         return super().to_representation(sorted(readable, key=lambda role_held: role_held.sort_key))
 
     def _roles_held_by(self, user: User) -> list[RoleHeld]:
@@ -119,10 +136,7 @@ class RolesHeldSerializer(serializers.ListSerializer):
     # A list reuses this field for every row, so the caller's rights are read once per response.
     @cached_property
     def _readable_by_caller(self) -> RolesReadableBy:
-        request = self.context.get("request")
-        if request is None:
-            raise ImproperlyConfigured("RolesHeldSerializer needs the request in its context.")
-        return RolesReadableBy.caller(request.user)
+        return RolesReadableBy.caller(calling_user(self))
 
 
 def roles_held_prefetches() -> list[str | Prefetch]:
