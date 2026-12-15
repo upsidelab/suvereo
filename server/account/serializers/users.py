@@ -4,7 +4,7 @@ from rest_framework.exceptions import PermissionDenied
 from rest_framework.validators import UniqueValidator
 
 from account.models import User
-from account.services import RefreshTokenRevocationService
+from account.services import LastAdminGuard, RefreshTokenRevocationService
 
 
 def unique_email_field() -> serializers.EmailField:
@@ -20,13 +20,27 @@ def unique_email_field() -> serializers.EmailField:
 
 class OnlyAdminsManageAdminsMixin:
     def validate(self, attrs: dict) -> dict:
-        request = self.context.get("request")
-        if request is not None and not request.user.is_superuser:
-            if attrs.get("is_superuser"):
-                raise PermissionDenied("Only an admin can grant admin access.")
-            if self.instance is not None and self.instance.is_superuser:
-                raise PermissionDenied("Only an admin can modify an admin account.")
+        if attrs.get("is_superuser") and not self._requested_by_admin():
+            raise PermissionDenied("Only an admin can grant admin access.")
+        if self.instance is not None:
+            self._refuse_admin_target(self.instance)
         return super().validate(attrs)
+
+    # Updates go through here: the account may have become an admin since validate saw it.
+    def lock_for_update(self, instance: User, changes: dict) -> User:
+        guard = LastAdminGuard()
+        locked = guard.lock_for_change(instance, changes)
+        self._refuse_admin_target(locked)
+        guard.ensure_an_admin_remains(locked, changes)
+        return locked
+
+    def _refuse_admin_target(self, user: User) -> None:
+        if user.is_superuser and not self._requested_by_admin():
+            raise PermissionDenied("Only an admin can modify an admin account.")
+
+    def _requested_by_admin(self) -> bool:
+        request = self.context.get("request")
+        return request is None or request.user.is_superuser
 
 
 class UserSerializer(OnlyAdminsManageAdminsMixin, serializers.Serializer):
@@ -52,9 +66,11 @@ class UserUpdateSerializer(OnlyAdminsManageAdminsMixin, serializers.Serializer):
     is_admin = serializers.BooleanField(source="is_superuser")
 
     def update(self, instance: User, validated_data: dict) -> User:
-        for attribute, value in validated_data.items():
-            setattr(instance, attribute, value)
-        instance.save()
+        with transaction.atomic():
+            instance = self.lock_for_update(instance, validated_data)
+            for attribute, value in validated_data.items():
+                setattr(instance, attribute, value)
+            instance.save(update_fields=list(validated_data))
         return instance
 
 
@@ -64,8 +80,9 @@ class UserUpdatePasswordSerializer(OnlyAdminsManageAdminsMixin, serializers.Seri
 
     def update(self, instance: User, validated_data: dict) -> User:
         with transaction.atomic():
+            instance = self.lock_for_update(instance, validated_data)
             instance.set_password(validated_data["password"])
-            instance.save()
+            instance.save(update_fields=["password"])
             RefreshTokenRevocationService().revoke_all(instance)
         return instance
 

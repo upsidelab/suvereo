@@ -1,3 +1,4 @@
+from django.db import transaction
 from rest_framework import serializers
 
 from account.models import User
@@ -24,11 +25,13 @@ class CreateUpdateServiceAccountSerializer(OnlyAdminsManageAdminsMixin, serializ
         )
 
     def update(self, instance: User, validated_data: dict) -> User:
-        if "name" in validated_data:
-            instance.email = self._build_service_account_email(validated_data.pop("name"))
-        for attribute, value in validated_data.items():
-            setattr(instance, attribute, value)
-        instance.save()
+        with transaction.atomic():
+            instance = self.lock_for_update(instance, validated_data)
+            if "name" in validated_data:
+                validated_data["email"] = self._build_service_account_email(validated_data.pop("name"))
+            for attribute, value in validated_data.items():
+                setattr(instance, attribute, value)
+            instance.save(update_fields=list(validated_data))
         return instance
 
     def _build_service_account_email(self, name: str) -> str:
