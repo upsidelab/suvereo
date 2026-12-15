@@ -157,6 +157,13 @@ class AgentListSerializer(AgentTypeNameMixin, ParentDataContextSerializerMixin, 
         ]
 
 
+class AgentWithActivitySerializer(AgentListSerializer):
+    last_activity_at = serializers.DateTimeField(read_only=True, allow_null=True)  # annotated by AgentView
+
+    class Meta(AgentListSerializer.Meta):
+        fields = [*AgentListSerializer.Meta.fields, "last_activity_at"]
+
+
 class ToolProvidingIntegrationOptionSerializer(IntegrationSerializer):
     integration_type_name = None
     syncable = None
