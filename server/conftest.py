@@ -52,6 +52,5 @@ def conversation(user, data_set):
 
 @pytest.fixture(autouse=True)
 def temp_media_root():
-    tmp_dir = tempfile.mkdtemp()
-    with override_settings(DEFAULT_FILE_STORAGE="django.core.files.storage.FileSystemStorage", MEDIA_ROOT=tmp_dir):
+    with tempfile.TemporaryDirectory() as tmp_dir, override_settings(MEDIA_ROOT=tmp_dir):
         yield
