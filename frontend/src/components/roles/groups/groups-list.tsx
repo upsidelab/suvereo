@@ -98,16 +98,18 @@ export function GroupsList() {
                 <TableCell className="text-muted-foreground">
                   {reachLines(group).map((line) => <p key={line}>{line}</p>)}
                 </TableCell>
-                <TableCell className="flex space-x-4">
-                  <GroupModal group={group} onSaved={load} />
-                  {canDeleteGroups && (
-                    <Button
-                      variant="secondary"
-                      onClick={() => { setError(null); setGroupToDelete(group); setIsDeleteDialogOpen(true); }}
-                    >
-                      Delete
-                    </Button>
-                  )}
+                <TableCell>
+                  <div className="flex gap-4">
+                    <GroupModal group={group} onSaved={load} />
+                    {canDeleteGroups && (
+                      <Button
+                        variant="secondary"
+                        onClick={() => { setError(null); setGroupToDelete(group); setIsDeleteDialogOpen(true); }}
+                      >
+                        Delete
+                      </Button>
+                    )}
+                  </div>
                 </TableCell>
               </TableRow>
             ))}

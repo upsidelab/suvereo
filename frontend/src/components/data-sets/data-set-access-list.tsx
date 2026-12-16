@@ -151,8 +151,10 @@ export function DataSetAccessList({ dataSetId }: DataSetAccessListProps) {
                   )}
                 </TableCell>
                 <TableCell width="20%">{row.role.name}</TableCell>
-                <TableCell className="flex space-x-4" width="20%">
-                  <Button onClick={() => handleRevoke(row)} variant="secondary">Remove</Button>
+                <TableCell width="20%">
+                  <div className="flex gap-4">
+                    <Button onClick={() => handleRevoke(row)} variant="secondary">Remove</Button>
+                  </div>
                 </TableCell>
               </TableRow>
             ))}

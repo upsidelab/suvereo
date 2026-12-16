@@ -87,7 +87,7 @@ export function FormModal({
           {children}
         </div>
         {showFade && (
-          <div className="absolute bottom-0 left-0 right-0 h-4 bg-gradient-to-t from-background to-transparent pointer-events-none"></div>
+          <div className="absolute bottom-0 left-0 right-0 h-4 bg-gradient-to-t from-surface-raised to-transparent pointer-events-none"></div>
         )}
       </div>
     </ConfigurationModal>

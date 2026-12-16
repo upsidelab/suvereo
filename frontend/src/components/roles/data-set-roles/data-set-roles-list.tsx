@@ -94,16 +94,18 @@ export function DataSetRolesList() {
             {roles.map((role) => (
               <TableRow key={role.id}>
                 <TableCell>{role.name}</TableCell>
-                <TableCell className="flex space-x-4">
-                  <DataSetRoleModal role={role} takenNames={takenNames} onSaved={load} />
-                  {canDeleteRoles && (
-                    <Button
-                      variant="secondary"
-                      onClick={() => { setError(null); setRoleToDelete(role); setIsDeleteDialogOpen(true); }}
-                    >
-                      Delete
-                    </Button>
-                  )}
+                <TableCell>
+                  <div className="flex gap-4">
+                    <DataSetRoleModal role={role} takenNames={takenNames} onSaved={load} />
+                    {canDeleteRoles && (
+                      <Button
+                        variant="secondary"
+                        onClick={() => { setError(null); setRoleToDelete(role); setIsDeleteDialogOpen(true); }}
+                      >
+                        Delete
+                      </Button>
+                    )}
+                  </div>
                 </TableCell>
               </TableRow>
             ))}

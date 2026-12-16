@@ -98,16 +98,18 @@ export function GlobalRolesList() {
                   </span>
                 )}
               </TableCell>
-              <TableCell className="flex space-x-4">
-                <GlobalRoleModal role={role} takenNames={takenNames} onSaved={load} />
-                {canDeleteRoles && !role.isBuiltIn && (
-                  <Button
-                    variant="secondary"
-                    onClick={() => { setError(null); setGroupToDelete(role); setIsDeleteDialogOpen(true); }}
-                  >
-                    Delete
-                  </Button>
-                )}
+              <TableCell>
+                <div className="flex gap-4">
+                  <GlobalRoleModal role={role} takenNames={takenNames} onSaved={load} />
+                  {canDeleteRoles && !role.isBuiltIn && (
+                    <Button
+                      variant="secondary"
+                      onClick={() => { setError(null); setGroupToDelete(role); setIsDeleteDialogOpen(true); }}
+                    >
+                      Delete
+                    </Button>
+                  )}
+                </div>
               </TableCell>
             </TableRow>
           ))}

@@ -62,12 +62,14 @@ export function ServiceAccountsList() {
                 <TableCell width="5%">{item.isActive && <Check size={16} />}</TableCell>
                 <TableCell width="5%">{item.isAdmin && <Check size={16} />}</TableCell>
                 {canChangeServiceAccounts && (
-                  <TableCell className="flex space-x-4" width="20%">
-                    <EditServiceAccountModal
-                      serviceAccount={item}
-                      onServiceAccountUpdated={() => setVersion(version + 1)}
-                    />
-                    <TokenResetModal serviceAccount={item} />
+                  <TableCell width="20%">
+                    <div className="flex gap-4">
+                      <EditServiceAccountModal
+                        serviceAccount={item}
+                        onServiceAccountUpdated={() => setVersion(version + 1)}
+                      />
+                      <TokenResetModal serviceAccount={item} />
+                    </div>
                   </TableCell>
                 )}
               </TableRow>

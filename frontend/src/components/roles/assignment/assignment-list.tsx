@@ -19,7 +19,7 @@ export function AssignmentList({ items, columnLabel, emptyMessage, removeLabel, 
   const showsKind = items.some((item) => item.kind !== undefined);
 
   return (
-    <ScrollArea className="grow min-h-0 w-full rounded-md border px-4 py-2">
+    <ScrollArea className="grow min-h-0 w-full">
       {items.length === 0 ? (
         <p className="text-sm text-muted-foreground">{emptyMessage}</p>
       ) : (

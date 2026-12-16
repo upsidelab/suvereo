@@ -31,6 +31,7 @@ export default {
   			lg: 'var(--radius)',
   			md: 'calc(var(--radius) - 2px)',
   			sm: 'calc(var(--radius) - 4px)',
+  			xs: 'var(--radius-xs)',
   			badge: 'var(--radius-badge)',
   			nav: 'var(--radius-nav)',
   			control: 'var(--radius-control)',
@@ -58,6 +59,13 @@ export default {
   			enter: 'var(--easing-enter)',
   			exit: 'var(--easing-exit)',
   		},
+  		// `bg-destructive` is the button's red, too dark for text in the dark theme.
+  		textColor: {
+  			destructive: {
+  				DEFAULT: token('--status-danger-text'),
+  				foreground: token('--destructive-foreground'),
+  			},
+  		},
   		width: {
   			sidebar: 'var(--size-sidebar)',
   			content: 'var(--size-content)',
@@ -67,6 +75,7 @@ export default {
   		},
   		height: {
   			topbar: 'var(--size-topbar)',
+  			'control-sm': 'var(--size-control-sm)',
   		},
   		colors: {
   			background: token('--background'),

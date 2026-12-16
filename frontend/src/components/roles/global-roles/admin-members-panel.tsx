@@ -111,7 +111,7 @@ export function AdminMembersPanel() {
           <Button onClick={handleAdd} disabled={!selectedSubject}>Add</Button>
         </div>
       )}
-      <ScrollArea className="grow min-h-0 w-full rounded-md border px-4 py-2">
+      <ScrollArea className="grow min-h-0 w-full">
         {members.length === 0
           ? !listError && <p className="text-sm text-muted-foreground">No admins yet.</p>
           : (
