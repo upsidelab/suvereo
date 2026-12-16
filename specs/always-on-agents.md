@@ -7,7 +7,7 @@ An always-on agent is a long-lived agent woken by events instead of user message
 ## Model
 
 - **Always-on agent** — an `Agent` whose type offers an always-on definition. The agent holds prompt, tools and config; the definition adds the event types it accepts and its initial timers.
-- **Always-on agent instance** — one running copy of an always-on agent. It owns a conversation, an inbox, timers and webhooks, and can be paused or terminated. One agent serves many instances at once, for many users, and a user can run several instances of the same agent. Each instance has one owner: the user who started it. Starting an instance takes the definition key and nothing else, as an agentic execution takes its `execution_key`; anything else it needs arrives later as events.
+- **Always-on agent instance** — one running copy of an always-on agent. It owns a conversation, an inbox, timers and a list of owners, and can be paused or terminated. One agent serves many instances at once, for many users, and a user can run several instances of the same agent. An instance has one or more owners: users or service accounts. The one who starts it is its first owner and is recorded as its creator. Starting an instance takes the definition key and nothing else, as an agentic execution takes its `execution_key`; anything else it needs arrives later as events.
 
 An instance has no config of its own; two setups that need different settings are two agents. How an instance knows and keeps its goal is up to the agent's developer. Edits to the agent apply to running instances from their next turn; initial timers apply only to instances started afterwards. Deleting the agent terminates its instances.
 
@@ -17,8 +17,7 @@ An instance has no config of its own; two setups that need different settings ar
  producers          inbox (per instance)     turn
  user message ┐
  timer        ├──▶  priority, then FIFO ──▶  tool-calling loop ──▶ end of turn
- webhook      │     (one turn at a time)     notify_user when needed
- events API   ┘
+ events API   ┘     (one turn at a time)     outbound tools when needed
 ```
 
 ### Agent type
@@ -37,13 +36,14 @@ The turn runner builds the agent the way executions do. A turn is a plain, non-s
 
 What it can do is bounded by the tools the developer gives it, because it mostly acts on external systems and vertical data that internal permissions do not cover. Ownership gives scope and data-set permissions give reach.
 
-The owner always views and controls their own instance. Only the owner posts events to an instance, and creates and rotates its webhooks, whatever permissions others hold; external systems get access through webhooks the owner creates. The owner can revoke webhooks and pause, resume or terminate the instance at any time, even after losing the permissions below.
+Owners are equals: any owner can see the instance, push events to it and, with the permissions below, control it and change who owns it. The creator is an owner like any other, so an instance outlives the account that started it: another owner takes over, and an administrator can step in through Manage all. Holding a row is not enough on its own; each action needs the matching permission, so an integration's service account can own an instance and push to it without being able to pause it or add owners.
 
 Roles govern the people around an instance, through data-set permissions:
-- **Create** instances. Requires Push events.
-- **Push events:** checked against the owner's current permission whenever an event enters the inbox, whatever its producer (Events API, webhook, `user.message`, timer). Revoking it stops all new input to the owner's instances and makes their webhooks inert, without touching them. Creating or rotating a webhook also fails without it.
+- **Create** instances. Requires Push events and Manage.
+- **Push events:** an owner needs it to push events, checked against their own current permission whenever an event enters the inbox through the Events API. Revoking it stops that account's pushes everywhere and leaves its ownership in place, inert. An owner added without it stays inert until it is granted.
+- **Manage:** an owner needs it to pause, resume and terminate the instance and to add and remove owners. Without it an owner can still push and see.
 - **View all:** read the activity and audit of every instance in the data set.
-- **Manage all:** pause, resume and terminate any instance in the data set. It has no role in webhooks: terminating an instance already makes its webhooks reject events, and creating one on another's instance would allow pushing events in the owner's name.
+- **Manage all:** pause, resume and terminate any instance in the data set, and add and remove its owners, without being one. It is how an instance with no owner left is taken over. Pushed events record who pushed them, so adding an owner never lets anyone push in another's name.
 
 ### Reused
 
@@ -56,15 +56,15 @@ Agent 1──* Instance 1──1 Conversation 1──* Message
               │                               │ *
               ├──* Event 1──* Turn 1──────────┘
               ├──* Timer   ──fires──▶ Event
-              ├──* Webhook ──posts──▶ Event
-              └── owner: User
+              ├──* Owner ──▶ User (user or service account)
+              └── created by: User
 ```
 
-- **Instance:** agent, always-on definition key, owner, conversation, status (running, paused, terminated).
-- **Event:** an inbox entry with the fields listed under Inbox, plus the timer or webhook that produced it, if any.
+- **Instance:** agent, always-on definition key, creator, conversation, status (running, paused, terminated).
+- **Event:** an inbox entry with the fields listed under Inbox, plus the user or service account that pushed it, if any.
 - **Turn:** one attempt at processing an event: status and error. Its messages link back to it, and the audit is read from them.
 - **Timer:** schedule (one-shot or recurring), next fire time, input, priority.
-- **Webhook:** source, hashed key, encrypted secret, revoked flag.
+- **Owner:** instance, user (or service account), who added it and when. One row per pair. Starting an instance adds its creator.
 
 `Message` gains the `EVENT` type and an optional link to its turn. Event types are code, not rows.
 
@@ -85,15 +85,15 @@ An event type is a `BaseAlwaysOnEventType` subclass that a definition lists in `
 - **Input type:** validated at ingest; invalid events are rejected.
 - **Defaults:** priority and delivery mode.
 - **Turn prompt (optional):** instructions given to the LLM alongside the event.
-- **Turn validators (optional):** rules checked after the turn, e.g. "must call `notify_user`", or "produced a non-empty reply". A failed rule is fed back to the agent and the turn retries, following the validator pattern of agentic execution.
+- **Turn validators (optional):** rules checked after the turn, e.g. "must call an outbound tool", or "produced a non-empty reply". A failed rule is fed back to the agent and the turn retries, following the validator pattern of agentic execution.
 
-Core ships a base set (user message, timer, generic webhook) that a definition lists like any other class. Plugins add their own, e.g. integration adapters. Events of types the definition does not list are rejected at ingest. Chat is not a special case: core ships `user.message`, a conversational event type with high default priority. Only the owner can post `user.message` to an instance. The UI relies on it: a type with `TYPE == "user.message"` must accept an input with a `text` string, and the registry rejects the definition otherwise.
+Core ships a base set (user message, timer) that a definition lists like any other class. Plugins add their own, e.g. integration adapters. Events of types the definition does not list are rejected at ingest. Chat is not a special case: core ships `user.message`, a conversational event type with high default priority.
 
 ### Routing
 
-An event is addressed to an instance's inbox. Only the owner grants access to it.
+An event is addressed to an instance's inbox. Only its owners push to it.
 
-1. **Events API** — the owner posts an event envelope (example input):
+1. **Events API** — an owner posts an event envelope (example input):
    ```
    POST /api/always-on-agent-instances/{instance_id}/events
    Authorization: Bearer ...
@@ -105,12 +105,14 @@ An event is addressed to an instance's inbox. Only the owner grants access to it
      "input": { "order_id": 4521, "total": 1299.00, "status": "pending" }
    }
    ```
-2. **Webhooks** — the owner creates webhooks on the instance. Each has its own URL and secret, and is revoked individually. Only the owner creates, rotates or revokes them; creating and rotating require Push events. The secret is generated on creation, or configured by the owner when the adapter needs a provider-issued one (e.g. Stripe). External systems send their raw payload there:
-   ```
-   POST /api/always-on-agent-instances/webhooks/{webhook_id}/shopify?key=...
-   <raw Shopify order webhook body>
-   ```
-   The `source` segment selects an adapter. The adapter verifies the request signature against the webhook's secret and maps the raw body to an envelope: type, idempotency key from the provider's delivery ID, and priority. Integration plugins provide adapters. Without an adapter, the raw body is stored as the payload.
+
+Every owner posts to the same endpoint, and the event records who pushed it. External systems push as a service account that is an owner of the instance, authenticated with its API key.
+
+### Owners
+
+An instance belongs to its owners, who are users or service accounts and equal in what they may do. The creator is the first owner. Owners add and remove owners, so ownership outlives whoever started the instance, and Manage all is the way back in when none is left.
+
+Adding an owner requires being allowed to see that account, through View users or View service accounts. Those are global permissions, so a Manage holder with data-set roles alone can remove owners but not add any, and the UI says so. Groups cannot own an instance (see extensions).
 
 ### Timers
 
@@ -134,7 +136,7 @@ Every event runs the same way: same inbox, lock and turn pipeline, on the instan
 
 The definition's `render_event` renders an event as the message the model reads: by default the event type's `event_prompt(input)`. Core adds no markers or system-prompt text about how to treat events; telling the agent which events are silent and which are conversational is the agent developer's job, in the system prompt and, if wanted, by overriding `render_event`.
 
-Most events are not answered to anyone, so the agent reaches humans through an outbound tool. The channel varies per agent (email, Slack, webhook), and each agent's developer provides the tool. Core ships one example, `notify_user`, which raises an in-app notification to the instance's owner. The recommended practice it illustrates: one outbound tool per agent.
+Most events are not answered to anyone, so the agent reaches humans through an outbound tool. The channel varies per agent (email, Slack, webhook, an in-app notification), and each agent's developer provides the tool. Core ships no outbound tool and no notification system; the docs describe the recommended practice of one outbound tool per agent, with a notification as an example.
 
 A `user.message` waits for the running turn to finish and is taken next by priority; it does not interrupt (see Preemption). While waiting, its event status is queued. The agent can still call tools, so "stop watching X" or "check Y now" works from chat. How the UI builds the chat from events and turns is in [always-on-agent-conversation.md](always-on-agent-conversation.md).
 
@@ -150,17 +152,21 @@ Compaction stays overridable, and changes from today's `LLMMemoryCompactor` as f
 
 ### Autonomy controls
 
-- **Pause:** per instance, reversible. While paused, events and timer firings still queue but the instance is not woken. The instance records who paused it. When that was someone other than the owner (through Manage all), the owner cannot resume it; only a holder of Manage all can.
-- **Terminate:** per instance, final. Pending events are dropped, timers cancelled, and the inbox and webhooks reject new events. History stays readable. A terminated instance cannot be restarted; a new instance is started instead.
+- **Pause:** per instance, reversible. While paused, events and timer firings still queue but the instance is not woken. The instance records who paused it. Anyone allowed to control the instance can resume it; to keep an account from resuming it, revoke its Manage permission.
+- **Terminate:** per instance, final. Pending events are dropped, timers cancelled, and the inbox rejects new events. History stays readable. A terminated instance cannot be restarted; a new instance is started instead.
 - Neither pause nor terminate interrupts a running turn; it finishes first.
-- **Origin tagging:** events caused by the instance's own actions are tagged, so self-trigger loops can be dropped or deprioritized. One example is a tool updating a ticket, which fires a webhook back to the instance.
-- **Audit:** each turn records which events it consumed, which tools it called and which notifications it raised.
+- **Origin tagging:** events caused by the instance's own actions are tagged, so self-trigger loops can be dropped or deprioritized. One example is a tool updating a ticket, which sends an event back to the instance.
+- **Audit:** each turn records which events it consumed, and which tools it called, outbound ones included.
 
 ### UI
 
-- **Instance list** per agent: owner, status; start, pause, resume and terminate. The list shows active instances (running and paused) by default; the status filter also offers all statuses and each status on its own.
-- **Instance activity:** turns with their consumed events, tool calls, outbound calls and failures, built on the audit. The owner also gets a chat box that posts `user.message` events, with a queued state while the event waits; the chat polls instead of streaming.
-- **Webhooks:** create and revoke; a generated secret is shown once.
+- **Visibility:** the section is shown to whoever holds at least one of Create, Push events, Manage or View all on the data set. Ownership is not looked up for this: an owner left with none of them has nothing to do there.
+- **Instance list:** status, agent, definition, who started it and when. It shows active instances (running and paused) by default; the status filter also offers all statuses and each status on its own. Each row has a chat button, and a Manage icon for those who can manage that instance. Starting an instance is from the list.
+- **Instance page:** the lifecycle status, who started it, when, the owners (shown to owners and View all holders), the accepted event types, and the event counts per status, with the same colors as the events queue. Buttons lead to the chat, the events queue and, for those who can manage the instance, the Manage dialog.
+- **Manage dialog**, shared by the list and the instance page, with two tabs:
+  - **Owners:** the owners, with a picker of users and service accounts to add more. What the picker offers follows the caller's View users and View service accounts.
+  - **Lifecycle:** pause, resume and terminate, with a confirmation for terminate.
+- **Instance activity:** turns with their consumed events, tool calls, outbound calls and failures, built on the audit. Owners also get a chat box that posts `user.message` events, with a queued state while the event waits; the chat polls instead of streaming.
 - Instance conversations are hidden from the conversation list, like agentic executions.
 
 ## Naming
@@ -184,42 +190,44 @@ Delivered in vertical slices, grouped into phases. Each phase ends with a checkp
 1. **Walking skeleton:** always-on definition, instance, inbox and turn runner. Events enter through the Events API only; an event type is just a string key.
 2. **Event types and outbound tool:**
    - **Event types:** event type classes, listed in the definition's `ACCEPTED_EVENT_TYPES`, replace the string keys: input type validated at ingest, default priority, turn prompt and turn validators. Core ships `user.message`.
-   - **Outbound tool:** `notify_user`, and `user.message` with its reply read from the turn.
+   - **User messages:** `user.message` with its reply read from the turn.
    - **Failures:** failed turns and retries.
 
    Until this step, instance conversations reject direct user messages.
 
-*Checkpoint:* an event posted through the API wakes an instance, which acts and notifies its owner; a `user.message` gets a reply.
+*Checkpoint:* an event posted through the API wakes an instance, which acts through its tools; a `user.message` gets a reply.
 
 ### Phase 2: Visibility and control
 
 3. **Minimal UI:** instance list, start, activity view.
-4. **Autonomy controls and permissions:** pause, terminate, owner rules, data-set permissions.
+4. **Autonomy controls and permissions:** pause, terminate, owners, data-set permissions.
 
 *Checkpoint:* instances can be started, watched, paused and terminated from the UI, with permissions enforced.
 
 ### Phase 3: Event sources
 
 5. **Timers:** firing, `set_timer` / `cancel_timer`, initial timers from agent config.
-6. **Webhooks:** create and revoke, secrets, generic adapter, UI management.
+6. **Owners:** owners add and remove other users and service accounts; UI management.
 
-*Checkpoint:* an instance runs on its own from schedules and external systems.
+*Checkpoint:* an instance runs on its own from schedules and events pushed by others.
 
 ### Phase 4: Long-running readiness
 
 7. **Compaction:** token-pressure trigger, noise dropping, between-turn scheduling.
 8. **Hardening:** recovery of abandoned turns and stalled inboxes, delivery modes and dead letters, event source, idempotency (key), origin tagging.
 
-*Checkpoint:* an instance survives days of mixed timer and webhook traffic, including failures, killed workers and self-trigger loops.
+*Checkpoint:* an instance survives days of mixed timer and pushed-event traffic, including failures, killed workers and self-trigger loops.
 
 ### Phase 5: Release
 
-9. **Docs and `AGENTS.md` updates.**
+9. **Docs and `AGENTS.md` updates.** The docs cover how an agent reaches users, with a notification tool as an example.
 10. **ADR:** record the design decisions behind always-on agents.
 
 ## Next steps / extensions
 
-- Open instances: an instance is private (only the owner posts events) or open (any user with the data-set permission to post to always-on agents can post).
+- Open instances: an instance is private (only its owners post events) or open (any user with the data-set permission to post to always-on agents can post).
+- Group owners: a group as an owner, so membership decides who owns the instance. Left out because membership changes would silently change who can push or manage.
+- Reassigning the instance's conversation to another owner.
 - Per-turn history compaction (opt-in): a finished turn is collapsed into one line instead of its full tool calls and results, e.g. "event X failed: tool `y` errored with arguments `z`".
 - Batching: several pending events processed in one turn, to cut cost on bursty sources.
 - Preemption: events of the most critical priority interrupt a running turn instead of waiting for the next one.
