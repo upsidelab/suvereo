@@ -56,6 +56,7 @@ class AgentBuilder(BaseAgentBuilder[ConfigT]):
         self._data_set_id = None
         self._agent_id = None
         self._sandbox_service = None
+        self._file_upload = False
         self._injector = None
 
     def build(self) -> BaseAgent:
@@ -66,6 +67,7 @@ class AgentBuilder(BaseAgentBuilder[ConfigT]):
         self._agent_id = self._repositories.conversation.get_agent_id(self.conversation_id)
         agent = self._repositories.agent.get_by_id(self._agent_id)
         self._sandbox_service = self._config.sandbox_service if agent.sandbox_enabled else None
+        self._file_upload = agent.file_upload
         self._llm_registry = self._build_llm_registry()
         self._embeddings_registry = self._build_embeddings_registry()
         self._llm = self._build_llm(self._config.llm)
@@ -225,7 +227,22 @@ class AgentBuilder(BaseAgentBuilder[ConfigT]):
                 tools.append(self._build_file_tool(config=tool_config, injector=injector, default_llm=default_llm))
             else:
                 continue
+        tools += self._build_upload_file_tools(default_llm, injector, {tool.NAME for tool in tools})
         return tools + self._build_sandbox_tools(default_llm, injector, {tool.NAME for tool in tools})
+
+    def _build_upload_file_tools(
+        self, default_llm: BaseLanguageModel, injector: BaseInjector, taken_names: set[str]
+    ) -> list[BaseFileTool]:
+        """The agent class's ``FILE_TOOLS``, when the agent accepts uploaded files; names the agent already uses are skipped."""
+        if not self._file_upload:
+            return []
+        return [
+            self._build_file_tool(
+                config=FileToolConfig(tool_class=tool_class), default_llm=default_llm, injector=injector
+            )
+            for tool_class in self._agent_class.FILE_TOOLS
+            if tool_class.NAME not in taken_names
+        ]
 
     def _build_sandbox_tools(
         self, default_llm: BaseLanguageModel, injector: BaseInjector, taken_names: set[str]

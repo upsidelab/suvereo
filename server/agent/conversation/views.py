@@ -32,7 +32,6 @@ from agent.conversation.serializers import (
 from agent.conversation.services import ConversationFileMessageService
 from agent.conversation.tasks import process_file_upload_task, respond_to_user_message_task
 from agent.conversation.turn_lock import ConversationTurnLock
-from agent.core.registries.agents.agent_registry import AgentRegistry, AgentRegistryError
 from agent.core.registries.language_models import LanguageModelRegistry
 from agent.core.repositories import DjangoDataSetRepository
 from agent.models import Conversation, Message
@@ -227,14 +226,7 @@ class ConversationFileUploadView(APIView):
             # 403, not 404 - same reasoning as ConversationView.post.
             self.permission_denied(request)
 
-        try:
-            agent_class = AgentRegistry().get_agent_class_by_type(conversation.agent.agent_type)
-        except AgentRegistryError:
-            return Response(
-                {"detail": "This conversation's agent type is unavailable, so file upload is not supported."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-        if not agent_class.FILE_UPLOAD:
+        if not conversation.agent.file_upload:
             return Response(
                 {"detail": "This conversation's agent does not accept file uploads."},
                 status=status.HTTP_400_BAD_REQUEST,

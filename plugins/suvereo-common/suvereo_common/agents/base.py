@@ -13,6 +13,7 @@ from suvereo_common.utils import RequiredFieldsModel
 if TYPE_CHECKING:
     from suvereo_common.builder import BaseAgentBuilder
     from suvereo_common.config import AgentConfig, ToolConfig
+    from suvereo_common.tools import BaseFileTool
 
 logger = logging.getLogger(__name__)
 
@@ -30,7 +31,9 @@ class BaseAgent(ABC, metaclass=AgentExtraArgsClassBaseMeta):
       each field is available in the prompt as ``{field_name}``. Stored like ``AGENT_ARGS``.
     - ``TOOLS``: the tool configs of the agent. The settings of each tool (``CONFIGURATION_ARGS``) are stored
       per agent as well, keyed by the tool's ``NAME``.
-    - ``FILE_UPLOAD``: whether agents of this type accept uploaded files.
+    - ``FILE_UPLOAD``: whether a new agent of this type accepts uploaded files. Each agent stores its own
+      setting, which decides from then on.
+    - ``FILE_TOOLS``: the file tools the builder adds to an agent that accepts uploaded files.
     - ``SYSTEM_PROMPT``: the system prompt template; the fields of ``PROMPT_INPUT`` fill its variables.
       Required, like ``NAME`` and ``AGENT_KEY``: a concrete agent class that leaves any of them
       undefined or empty fails at import time.
@@ -55,6 +58,7 @@ class BaseAgent(ABC, metaclass=AgentExtraArgsClassBaseMeta):
     TOOLS: list["ToolConfig"] = []
 
     FILE_UPLOAD: bool = False
+    FILE_TOOLS: list[type["BaseFileTool"]] = []
     SYSTEM_PROMPT: str
     CONVERSATION_HISTORY_TOKEN_LIMIT: int | None = None
     MEMORY_COMPACTOR_ENABLED: bool = False

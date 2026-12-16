@@ -84,7 +84,7 @@ class AgentSerializer(ParentDataContextSerializerMixin, serializers.ModelSeriali
             "sandbox_enabled",
             "tool_providing_integrations",
         ]
-        read_only_fields = ["id", "created_at", "updated_at", "file_upload"]
+        read_only_fields = ["id", "created_at", "updated_at"]
 
     def get_fields(self) -> dict[str, serializers.Field]:
         fields = super().get_fields()
@@ -128,21 +128,8 @@ class AgentSerializer(ParentDataContextSerializerMixin, serializers.ModelSeriali
             class_obj = AgentRegistry().get_agent_class_by_type(agent_type)
         except Exception as e:
             raise APIException(f"Error loading agent: {str(e)}") from e
-        validated_data["file_upload"] = class_obj.FILE_UPLOAD
+        validated_data.setdefault("file_upload", class_obj.FILE_UPLOAD)
         return super().create(validated_data)
-
-    def update(self, instance: Agent, validated_data: dict) -> Agent:
-        agent_type = self.context.get("agent_type")
-        if not agent_type:
-            raise AssertionError("Missing 'agent_type' in field context")
-
-        try:
-            class_obj = AgentRegistry().get_agent_class_by_type(agent_type)
-        except Exception as e:
-            raise APIException(f"Error loading agent: {str(e)}") from e
-
-        validated_data["file_upload"] = class_obj.FILE_UPLOAD
-        return super().update(instance, validated_data)
 
 
 class AgentListSerializer(ParentDataContextSerializerMixin, serializers.ModelSerializer):
