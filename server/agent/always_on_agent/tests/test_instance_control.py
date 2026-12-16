@@ -13,6 +13,7 @@ from catalog.models import DataSet
 Status = AlwaysOnAgentInstance.Status
 VIEW_ALL = PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.VIEW_ALL
 MANAGE_ALL = PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.MANAGE_ALL
+MANAGE = PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.MANAGE
 ACTIONS = ["pause", "resume", "terminate"]
 
 
@@ -39,6 +40,10 @@ def woken(monkeypatch):
 
 @pytest.mark.django_db
 class TestOwnerControls:
+    @pytest.fixture(autouse=True)
+    def owner_holds_manage(self, user):
+        grant(user, MANAGE)
+
     def test_pause_then_resume_then_terminate(self, api_client, instance):
         assert control(api_client, instance, "pause").data["status"] == "paused"
         assert status_of(instance) == Status.PAUSED
@@ -116,7 +121,7 @@ class TestWhoCanControl:
     def member_with(self, data_set):
         def make(*codenames):
             member = baker.make(User)
-            assign_role(member, data_set, make_role("member-role", *codenames))
+            assign_role(member, data_set, make_role(f"member-role-{len(codenames)}-{member.pk}", *codenames))
             return client_for(member)
 
         return make
@@ -128,6 +133,36 @@ class TestWhoCanControl:
     @pytest.mark.parametrize("action", ACTIONS)
     def test_unauthenticated_gets_401(self, instance, action):
         assert control(APIClient(), instance, action).status_code == 401
+
+    @pytest.mark.parametrize("action", ACTIONS)
+    def test_owner_without_manage_gets_403(self, api_client, instance, action):
+        assert control(api_client, instance, action).status_code == 403
+        assert status_of(instance) == Status.RUNNING
+
+    def test_owner_with_manage_on_the_data_set_can_control(self, instance, user, data_set):
+        assign_role(user, data_set, make_role("owner-role", MANAGE))
+        client = client_for(user)
+
+        assert control(client, instance, "pause").status_code == 200
+        assert control(client, instance, "resume").status_code == 200
+        assert control(client, instance, "terminate").status_code == 200
+
+    def test_manage_on_another_data_set_does_not_apply_to_an_owner(self, instance, user):
+        assign_role(user, baker.make(DataSet), make_role("elsewhere-role", MANAGE))
+
+        assert control(client_for(user), instance, "pause").status_code == 403
+
+    def test_manage_without_owning_the_instance_gets_403_when_it_is_visible(self, instance, member_with):
+        assert control(member_with(MANAGE, VIEW_ALL), instance, "pause").status_code == 403
+
+    def test_manage_without_owning_the_instance_gets_404_when_it_is_not_visible(self, instance, member_with):
+        assert control(member_with(MANAGE), instance, "pause").status_code == 404
+
+    def test_removed_owner_with_manage_no_longer_controls_it(self, instance, user):
+        grant(user, MANAGE)
+        instance.owners.filter(user=user).delete()
+
+        assert control(client_for(user), instance, "pause").status_code == 404
 
     def test_view_all_holder_cannot_control(self, instance, member_with):
         assert control(member_with(VIEW_ALL), instance, "pause").status_code == 403
@@ -157,12 +192,16 @@ class TestWhoCanControl:
 
 
 @pytest.mark.django_db
-class TestPausedByManager:
+class TestPausedBy:
     @pytest.fixture
     def manager(self, data_set):
         member = baker.make(User)
         assign_role(member, data_set, make_role("manager", VIEW_ALL, MANAGE_ALL))
         return member
+
+    @pytest.fixture(autouse=True)
+    def owner_holds_manage(self, user):
+        grant(user, MANAGE)
 
     def test_pausing_records_who_paused(self, api_client, instance, user):
         control(api_client, instance, "pause")
@@ -175,39 +214,13 @@ class TestPausedByManager:
         instance.refresh_from_db()
         assert instance.paused_by is None
 
-    def test_owner_cannot_resume_what_a_manager_paused(self, api_client, instance, manager):
+    def test_an_owner_resumes_what_a_manager_of_every_instance_paused(self, api_client, instance, manager):
         assert control(client_for(manager), instance, "pause").status_code == 200
-        assert control(api_client, instance, "resume").status_code == 403
-        assert status_of(instance) == Status.PAUSED
 
-    def test_owner_can_still_terminate_what_a_manager_paused(self, api_client, instance, manager):
-        control(client_for(manager), instance, "pause")
-        assert control(api_client, instance, "terminate").status_code == 200
-
-    def test_manager_can_resume_what_a_manager_paused(self, instance, manager):
-        other = baker.make(User)
-        client = client_for(manager)
-        control(client, instance, "pause")
-        assert control(client, instance, "resume").status_code == 200
-        control(client, instance, "pause")
-        assign_role(other, instance.agent.dataset, make_role("other-manager", VIEW_ALL, MANAGE_ALL))
-        assert control(client_for(other), instance, "resume").status_code == 200
-
-    def test_admin_pause_binds_the_owner_too(self, api_client, instance, admin_api_client):
-        assert control(admin_api_client, instance, "pause").status_code == 200
-        assert control(api_client, instance, "resume").status_code == 403
-        assert control(admin_api_client, instance, "resume").status_code == 200
-
-    def test_owner_resumes_what_the_owner_paused_even_without_manage_all(self, api_client, instance):
-        control(api_client, instance, "pause")
         assert control(api_client, instance, "resume").status_code == 200
+        assert status_of(instance) == Status.RUNNING
 
-    def test_owner_holding_manage_all_resumes_what_another_manager_paused(self, instance, manager, user):
-        assign_role(user, instance.agent.dataset, make_role("owner-manager", VIEW_ALL, MANAGE_ALL))
-        control(client_for(manager), instance, "pause")
-        assert control(client_for(user), instance, "resume").status_code == 200
+    def test_a_manager_of_every_instance_resumes_what_an_owner_paused(self, api_client, instance, manager):
+        control(api_client, instance, "pause")
 
-    def test_pause_by_a_manager_who_lost_manage_all_still_binds_the_owner(self, api_client, instance, manager):
-        control(client_for(manager), instance, "pause")
-        manager.datasetuserroleassignment_set.all().delete()
-        assert control(api_client, instance, "resume").status_code == 403
+        assert control(client_for(manager), instance, "resume").status_code == 200

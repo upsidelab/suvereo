@@ -8,7 +8,14 @@ from agent.always_on_agent.tasks import process_inbox_queue_task
 from agent.always_on_agent.tests.fake_agent import FakeAlwaysOnAgentDefinition
 from agent.conversation.manager import ConversationManager
 from agent.core.agents.default_config import get_default_config
-from agent.models import Agent, AlwaysOnAgentEvent, AlwaysOnAgentInstance, Conversation, Message
+from agent.models import (
+    Agent,
+    AlwaysOnAgentEvent,
+    AlwaysOnAgentInstance,
+    AlwaysOnAgentInstanceOwner,
+    Conversation,
+    Message,
+)
 
 OTHER_DEFINITION_PATH = "agent.always_on_agent.tests.fake_agent.OtherFakeAlwaysOnAgentDefinition"
 handled: list[str] = []
@@ -42,7 +49,12 @@ def push_events_permission(user):
 
 @pytest.fixture
 def create_permission(user):
-    grant(user, PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.CREATE, PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.PUSH_EVENTS)
+    grant(
+        user,
+        PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.CREATE,
+        PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.PUSH_EVENTS,
+        PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.MANAGE,
+    )
 
 
 START_BODY = {"always_on_agent_key": FakeAlwaysOnAgentDefinition.ALWAYS_ON_AGENT_KEY}
@@ -56,11 +68,12 @@ def post_event(client, instance, **overrides):
 @pytest.mark.django_db
 @pytest.mark.usefixtures("create_permission")
 class TestStartInstance:
-    def test_owner_starts_running_instance_with_own_conversation(self, api_client, agent, user):
+    def test_creator_starts_running_instance_with_own_conversation(self, api_client, agent, user):
         response = api_client.post(f"/api/agents/{agent.pk}/always-on-agent-instances/", START_BODY, format="json")
         assert response.status_code == 201
         instance = AlwaysOnAgentInstance.objects.get(pk=response.data["id"])
-        assert (instance.owner, instance.status) == (user, AlwaysOnAgentInstance.Status.RUNNING)
+        assert (instance.created_by_user, instance.status) == (user, AlwaysOnAgentInstance.Status.RUNNING)
+        assert [owner.user for owner in instance.owners.all()] == [user]
         assert instance.conversation.agent == agent
         assert instance.always_on_agent_key == FakeAlwaysOnAgentDefinition.ALWAYS_ON_AGENT_KEY
 
@@ -306,7 +319,7 @@ class TestListInstancesAcrossAgents:
         grant(user, PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.CREATE)
         api_client.post(f"/api/agents/{agent.pk}/always-on-agent-instances/", START_BODY, format="json")
         response = api_client.get(f"/api/always-on-agent-instances/?data_set_id={data_set.pk}")
-        assert [row["owner_email"] for row in response.data["results"]] == [user.email]
+        assert [row["created_by_user_email"] for row in response.data["results"]] == [user.email]
         assert api_client.get("/api/always-on-agent-instances/?data_set_id=0").data["results"] == []
         assert api_client.get("/api/always-on-agent-instances/?status=terminated").data["results"] == []
 
@@ -321,15 +334,19 @@ class TestListInstancesAcrossAgents:
 
     @pytest.fixture
     def one_per_status(self, agent, user):
-        return {
+        instances = {
             status: baker.make(
                 AlwaysOnAgentInstance,
                 agent=agent,
                 conversation=baker.make(Conversation, user=user, data_set=agent.dataset, agent=agent),
+                created_by_user=user,
                 status=status,
             )
             for status in AlwaysOnAgentInstance.Status.values
         }
+        for instance in instances.values():
+            baker.make(AlwaysOnAgentInstanceOwner, instance=instance, user=user)
+        return instances
 
     def listed(self, api_client, query=""):
         response = api_client.get(f"/api/always-on-agent-instances/{query}")

@@ -12,7 +12,6 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from suvereo_common.always_on_agent import EventTypeNotAcceptedError, InvalidEventInputError
 
-from account.authorization import PERMISSIONS, has_dataset_perm
 from agent.always_on_agent.pagination import AlwaysOnAgentPagination
 from agent.always_on_agent.serializers import (
     PRIORITY_BY_NAME,
@@ -24,7 +23,7 @@ from agent.always_on_agent.services import (
     InstanceNotRunningError,
     UnknownAlwaysOnAgentError,
 )
-from agent.always_on_agent.views.access import instances_visible_to
+from agent.always_on_agent.views.access import can_push_events, instances_visible_to
 from agent.models import AlwaysOnAgentEvent
 
 
@@ -87,28 +86,28 @@ class AlwaysOnAgentEventsView(ListAPIView):
 
     @swagger_auto_schema(
         operation_description="Push an event to the inbox of an instance, validated against the schema of its type. "
-        "Only the instance's owner can, and only while they hold the push events permission on its data set.",
+        "Only an owner of the instance can, and only while they hold the push events permission on its data set.",
         request_body=PostEventSerializer,
         responses={
             202: AlwaysOnAgentEventSerializer(),
             400: "Bad Request — invalid event or input, or the agent does not accept its type.",
-            403: "Forbidden — caller can see the instance but is not its owner, or the owner lacks the push events "
-            "permission on the instance's data set.",
+            403: "Forbidden — caller can see the instance but is not one of its owners, "
+            "or lacks the push events permission on the instance's data set.",
             404: "Not Found — no such instance visible to the caller.",
             409: "Conflict — the instance is terminated, or its always-on definition is no longer registered.",
         },
     )
     def post(self, request: Request, instance_id: int) -> Response:
         instance = get_object_or_404(instances_visible_to(request), pk=instance_id)
-        if instance.owner != request.user:
-            self.permission_denied(request, message="Only the owner of an instance can push events to it.")
-        if not has_dataset_perm(request.user, PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.PUSH_EVENTS, instance.agent.dataset):
+        if not can_push_events(request.user, instance):
             self.permission_denied(request)
         serializer = PostEventSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
         try:
-            event = AlwaysOnAgentService().post_event(instance, data["type"], data["input"], data.get("priority"))
+            event = AlwaysOnAgentService().post_event(
+                instance, data["type"], data["input"], data.get("priority"), request.user
+            )
         except EventTypeNotAcceptedError as error:
             return Response(
                 {"type": [f"The agent does not accept '{error}' events."]}, status=status.HTTP_400_BAD_REQUEST

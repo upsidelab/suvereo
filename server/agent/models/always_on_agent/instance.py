@@ -28,14 +28,6 @@ class AlwaysOnAgentInstance(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
-    @property
-    def owner(self) -> AbstractBaseUser:
-        return self.conversation.user
-
-    @property
-    def paused_by_someone_else(self) -> bool:
-        return self.paused_by_id is not None and self.paused_by_id != self.conversation.user_id
-
     def pause(self, by: AbstractBaseUser) -> None:
         self._transition_to(self.Status.PAUSED, paused_by=by)
 

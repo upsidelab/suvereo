@@ -6,6 +6,7 @@ from .instances import (
     AlwaysOnAgentInstancesView,
     StartAlwaysOnAgentInstanceView,
 )
+from .owners import OwnerDetailView, OwnersView
 from .turns import AlwaysOnAgentTurnsView
 
 __all__ = [
@@ -15,6 +16,8 @@ __all__ = [
     "AlwaysOnAgentInstanceDetailView",
     "AlwaysOnAgentInstancesView",
     "AlwaysOnAgentTurnsView",
+    "OwnerDetailView",
+    "OwnersView",
     "PauseInstanceView",
     "ResumeInstanceView",
     "StartAlwaysOnAgentInstanceView",

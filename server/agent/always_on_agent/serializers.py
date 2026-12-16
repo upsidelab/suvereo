@@ -3,7 +3,12 @@ from drf_yasg.utils import swagger_serializer_method
 from rest_framework import serializers
 
 from agent.always_on_agent.services import AlwaysOnAgentService
-from agent.models import AlwaysOnAgentEvent, AlwaysOnAgentInstance, AlwaysOnAgentTurn
+from agent.models import (
+    AlwaysOnAgentEvent,
+    AlwaysOnAgentInstance,
+    AlwaysOnAgentInstanceOwner,
+    AlwaysOnAgentTurn,
+)
 
 PRIORITY_BY_NAME = {choice.name.lower(): choice.value for choice in AlwaysOnAgentEvent.Priority}
 NAME_BY_PRIORITY = {value: name for name, value in PRIORITY_BY_NAME.items()}
@@ -36,8 +41,7 @@ class AlwaysOnAgentDefinitionSerializer(serializers.Serializer):
 
 
 class AlwaysOnAgentInstanceSerializer(serializers.ModelSerializer):
-    owner = serializers.IntegerField(source="conversation.user_id", read_only=True)
-    owner_email = serializers.CharField(source="conversation.user.email", read_only=True)
+    created_by_user_email = serializers.CharField(source="created_by_user.email", read_only=True, default=None)
     accepted_event_types = serializers.SerializerMethodField()
 
     @swagger_serializer_method(serializer_or_field=serializers.ListField(child=serializers.CharField()))
@@ -50,8 +54,8 @@ class AlwaysOnAgentInstanceSerializer(serializers.ModelSerializer):
             "id",
             "agent",
             "always_on_agent_key",
-            "owner",
-            "owner_email",
+            "created_by_user",
+            "created_by_user_email",
             "conversation",
             "status",
             "paused_by",
@@ -114,5 +118,20 @@ class AlwaysOnAgentEventSerializer(serializers.Serializer):
     priority = PriorityNameField()
     status = serializers.ChoiceField(choices=AlwaysOnAgentEvent.Status.choices)
     attempts = serializers.IntegerField()
+    pushed_by = serializers.IntegerField(source="pushed_by_id", allow_null=True)
     created_at = serializers.DateTimeField()
     finished_at = serializers.DateTimeField(allow_null=True)
+
+
+class AddOwnerSerializer(serializers.Serializer):
+    user = serializers.IntegerField()
+
+
+class AlwaysOnAgentInstanceOwnerSerializer(serializers.ModelSerializer):
+    user_email = serializers.CharField(source="user.email", read_only=True)
+    is_service_account = serializers.BooleanField(source="user.is_service_account", read_only=True)
+
+    class Meta:
+        model = AlwaysOnAgentInstanceOwner
+        fields = ["id", "user", "user_email", "is_service_account", "added_by", "created_at"]
+        read_only_fields = fields

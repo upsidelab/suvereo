@@ -127,10 +127,7 @@ class TestPostEvent:
     def test_view_all_holder_gets_403_pushing_to_someone_elses_instance(self, other_instance):
         watcher = client_for(grant(baker.make(User), VIEW_ALL))
         response = self.push(watcher, other_instance)
-        assert (response.status_code, response.data["detail"]) == (
-            403,
-            "Only the owner of an instance can push events to it.",
-        )
+        assert response.status_code == 403
         assert not AlwaysOnAgentEvent.objects.exists()
 
     def test_owner_without_push_events_gets_403(self, instance, user):
