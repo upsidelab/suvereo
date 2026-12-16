@@ -235,7 +235,6 @@ CELERY_BROKER_URL = env.str("ECL_CELERY_BROKER_URL")
 CELERY_RESULT_BACKEND = env.str("ECL_CELERY_RESULT_BACKEND")
 CELERY_TIMEZONE = env.str("ECL_CELERY_TIMEZONE")
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
-CELERY_IMPORTS = ["agent.sandbox.tasks"]
 CELERY_BEAT_SCHEDULE = {
     "clean_uploaded_files": {
         "task": "agent.conversation.tasks.clean_uploaded_files",
@@ -244,10 +243,6 @@ CELERY_BEAT_SCHEDULE = {
     "flush_expired_tokens": {
         "task": "account.tasks.flush_expired_tokens",
         "schedule": timedelta(days=1),
-    },
-    "destroy_idle_sandboxes": {
-        "task": "agent.sandbox.tasks.destroy_idle_sandboxes",
-        "schedule": timedelta(minutes=5),
     },
 }
 
@@ -260,6 +255,9 @@ CATALOG_EMBEDDING_PROVIDERS = [
 ]
 
 from pecl.sandbox_settings import *  # noqa: E402, F401, F403
+from pecl.sandbox_settings import SANDBOX_CELERY_BEAT_SCHEDULE  # noqa: E402
+
+CELERY_BEAT_SCHEDULE |= SANDBOX_CELERY_BEAT_SCHEDULE
 
 # Configuration of installed plugins
 INSTALLED_DOMAIN_DEFINITIONS: list[str] = []
