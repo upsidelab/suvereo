@@ -1,23 +1,12 @@
-from importlib import import_module
-
-from suvereo_common.repositories import BaseDataSetRepository
-from suvereo_common.sandbox import BaseSandboxProvider, BaseSandboxProviderRegistry, SandboxDisabled
+from suvereo_common.sandbox import BaseSandboxProvider, BaseSandboxProviderRegistry, SandboxDisabled, SandboxUnavailable
 from utils.base_registry import BaseRegistry
 
-from agent.core.repositories import DjangoDataSetRepository
+from catalog.models import DataSet
 from pecl import settings
 
 
 class SandboxProviderRegistry(BaseRegistry[BaseSandboxProvider], BaseSandboxProviderRegistry):
     plugin_base = BaseSandboxProvider
-
-    def __init__(self, data_set_repo: BaseDataSetRepository | None = None):
-        if data_set_repo is None:
-            module_path, class_name = settings.CATALOG_MODELS["data_set"].rsplit(".", 1)
-            data_set_model = getattr(import_module(module_path), class_name)
-            self._data_set_repo = DjangoDataSetRepository(data_set_model)
-        else:
-            self._data_set_repo = data_set_repo
 
     def get_provider_classes(self) -> list[type[BaseSandboxProvider]]:
         return [self._get_plugin_class_by_path(path) for path in settings.SANDBOX_PROVIDERS]
@@ -29,7 +18,23 @@ class SandboxProviderRegistry(BaseRegistry[BaseSandboxProvider], BaseSandboxProv
         return {cls.NAME: cls for cls in self.get_provider_classes()}[name]
 
     def provider_for_dataset(self, data_set_id: int) -> BaseSandboxProvider:
-        data_set = self._data_set_repo.get_by_id(data_set_id)
-        if not data_set.sandbox_provider:
+        return self.provider_instance_for(self.get_data_set(data_set_id))
+
+    @staticmethod
+    def get_data_set(data_set_id: int) -> DataSet | None:
+        return DataSet.all_objects.filter(pk=data_set_id).first()
+
+    def provider_instance_for(self, data_set: DataSet | None) -> BaseSandboxProvider:
+        if data_set is None or not data_set.sandbox_provider:
             raise SandboxDisabled()
-        return self.provider_class_by_name(data_set.sandbox_provider)()
+        return self.provider_instance_by_name(data_set.sandbox_provider)
+
+    def provider_instance_by_name(self, name: str) -> BaseSandboxProvider:
+        try:
+            provider_class = self.provider_class_by_name(name)
+        except KeyError as e:
+            raise SandboxUnavailable(f"Sandbox provider '{name}' isn't installed.") from e
+        try:
+            return provider_class()
+        except Exception as e:
+            raise SandboxUnavailable(f"Sandbox provider '{name}' could not start: {e}") from e
