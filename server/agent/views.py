@@ -42,6 +42,7 @@ class AgentTypesView(APIView):
             {
                 "name": agent_class.NAME,
                 "key": agent_class.AGENT_KEY,
+                "file_upload": agent_class.FILE_UPLOAD,
                 **agent_type_config_schema(agent_class),
             }
             for agent_class in agent_registry.get_plugin_classes()
