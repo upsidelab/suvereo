@@ -16,7 +16,7 @@ from suvereo_agent_tools.tools.sandbox.result_formatter import (
     WORKSPACE_CLEARED_NOTICE,
 )
 from suvereo_common.sandbox import ExecResult, SandboxDisabled, SandboxError, SandboxUnavailable
-from suvereo_sandbox_docker import DockerSandbox
+from suvereo_sandbox_unix_base import UnixSandbox
 
 
 def _sha256(content: bytes) -> str:
@@ -27,7 +27,7 @@ class TestSandboxTools:
     def test_the_description_names_the_sandboxs_output_folder(self):
         tool = build_tool(RunPythonTool, MockSandbox())
 
-        assert f"Save files for the user to {DockerSandbox.OUTPUT_DIR}:" in tool.DESCRIPTION
+        assert f"Save files for the user to {UnixSandbox.OUTPUT_DIR}:" in tool.DESCRIPTION
         assert "{output_dir}" in RunPythonTool.DESCRIPTION
 
     def test_without_a_sandbox_the_tool_is_built_and_says_the_sandbox_is_off(self):
@@ -58,15 +58,15 @@ class TestSandboxTools:
 
     def test_new_and_changed_output_files_are_attached(self):
         sandbox = MockSandbox(
-            writes={f"{DockerSandbox.OUTPUT_DIR}/chart.png": b"new", f"{DockerSandbox.OUTPUT_DIR}/report.csv": b"a,b"}
+            writes={f"{UnixSandbox.OUTPUT_DIR}/chart.png": b"new", f"{UnixSandbox.OUTPUT_DIR}/report.csv": b"a,b"}
         )
         sent = {
-            f"{DockerSandbox.OUTPUT_DIR}/report.csv": _sha256(b"a"),
-            f"{DockerSandbox.OUTPUT_DIR}/notes.txt": _sha256(b"same"),
+            f"{UnixSandbox.OUTPUT_DIR}/report.csv": _sha256(b"a"),
+            f"{UnixSandbox.OUTPUT_DIR}/notes.txt": _sha256(b"same"),
         }
         sandbox.files = {
-            f"{DockerSandbox.OUTPUT_DIR}/report.csv": b"a",
-            f"{DockerSandbox.OUTPUT_DIR}/notes.txt": b"same",
+            f"{UnixSandbox.OUTPUT_DIR}/report.csv": b"a",
+            f"{UnixSandbox.OUTPUT_DIR}/notes.txt": b"same",
             KNOWN_FILES_PATH: json.dumps(sent).encode(),
         }
         tool = build_tool(RunPythonTool, sandbox)
@@ -77,7 +77,7 @@ class TestSandboxTools:
         assert output.endswith(f"Files sent to the user: chart.png, report.csv. {SENT_FILES_NOTICE}")
 
     def test_files_are_sent_once(self):
-        sandbox = MockSandbox(writes={f"{DockerSandbox.OUTPUT_DIR}/chart.png": b"same"})
+        sandbox = MockSandbox(writes={f"{UnixSandbox.OUTPUT_DIR}/chart.png": b"same"})
         tool = build_tool(RunPythonTool, sandbox)
 
         tool.run(code="save()")
@@ -89,14 +89,14 @@ class TestSandboxTools:
         sandbox = MockSandbox()
         tool = build_tool(RunShellTool, sandbox)
         tool.run(command="nohup job &")
-        sandbox.files[f"{DockerSandbox.OUTPUT_DIR}/job.csv"] = b"done"
+        sandbox.files[f"{UnixSandbox.OUTPUT_DIR}/job.csv"] = b"done"
 
         tool.run(command="true")
 
         assert attach_calls(tool) == [(7, "job.csv", b"done", "text/csv")]
 
     def test_a_file_that_failed_to_attach_is_reported_and_retried(self):
-        sandbox = MockSandbox(writes={f"{DockerSandbox.OUTPUT_DIR}/chart.png": b"png"})
+        sandbox = MockSandbox(writes={f"{UnixSandbox.OUTPUT_DIR}/chart.png": b"png"})
         tool = build_tool(RunPythonTool, sandbox)
         tool._injector.repositories.conversation.attach_file.side_effect = [OSError("disk full"), None]
 
@@ -118,7 +118,7 @@ class TestSandboxTools:
         )
 
     def test_parallel_calls_in_a_conversation_attach_a_file_once(self):
-        sandbox = MockSandbox(writes={f"{DockerSandbox.OUTPUT_DIR}/chart.png": b"png"})
+        sandbox = MockSandbox(writes={f"{UnixSandbox.OUTPUT_DIR}/chart.png": b"png"})
         sandbox.delay = 0.05
         python_tool, shell_tool = build_tool(RunPythonTool, sandbox), build_tool(RunShellTool, sandbox)
         shell_tool._injector = python_tool._injector
@@ -136,7 +136,7 @@ class TestSandboxTools:
 
     def test_a_file_over_the_size_limit_is_reported_once_and_not_read(self, monkeypatch):
         monkeypatch.setattr(output_sender, "MAX_FILE_BYTES", 2)
-        sandbox = MockSandbox(writes={f"{DockerSandbox.OUTPUT_DIR}/big.csv": b"abc"})
+        sandbox = MockSandbox(writes={f"{UnixSandbox.OUTPUT_DIR}/big.csv": b"abc"})
         tool = build_tool(RunPythonTool, sandbox)
 
         first = tool.run(code="save()")
@@ -144,10 +144,10 @@ class TestSandboxTools:
 
         assert "Problems sending files: big.csv (over" in first
         assert "Problems sending files" not in second
-        assert f"{DockerSandbox.OUTPUT_DIR}/big.csv" not in sandbox.reads
+        assert f"{UnixSandbox.OUTPUT_DIR}/big.csv" not in sandbox.reads
 
     def test_files_in_subfolders_keep_their_folder_in_the_name(self):
-        sandbox = MockSandbox(writes={f"{DockerSandbox.OUTPUT_DIR}/q1/report.csv": b"a"})
+        sandbox = MockSandbox(writes={f"{UnixSandbox.OUTPUT_DIR}/q1/report.csv": b"a"})
         tool = build_tool(RunPythonTool, sandbox)
 
         tool.run(code="save()")
@@ -156,7 +156,7 @@ class TestSandboxTools:
 
     def test_a_broken_sent_files_list_counts_as_empty(self):
         sandbox = MockSandbox()
-        sandbox.files = {f"{DockerSandbox.OUTPUT_DIR}/chart.png": b"png", KNOWN_FILES_PATH: b"not json"}
+        sandbox.files = {f"{UnixSandbox.OUTPUT_DIR}/chart.png": b"png", KNOWN_FILES_PATH: b"not json"}
         tool = build_tool(RunPythonTool, sandbox)
 
         tool.run(code="pass")
@@ -164,7 +164,7 @@ class TestSandboxTools:
         assert attach_calls(tool) == [(7, "chart.png", b"png", "image/png")]
 
     def test_unknown_file_types_are_attached_as_binary(self):
-        sandbox = MockSandbox(writes={f"{DockerSandbox.OUTPUT_DIR}/data.unknownext": b"x"})
+        sandbox = MockSandbox(writes={f"{UnixSandbox.OUTPUT_DIR}/data.unknownext": b"x"})
         tool = build_tool(RunShellTool, sandbox)
 
         tool.run(command="save")

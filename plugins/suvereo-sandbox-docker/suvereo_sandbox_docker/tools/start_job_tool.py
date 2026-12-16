@@ -1,13 +1,13 @@
 from pydantic import BaseModel, Field
 from suvereo_agent_tools import BaseSandboxTool
+from suvereo_sandbox_unix_base import UnixSandbox
 
-from suvereo_sandbox_docker.sandbox import DockerSandbox
 from suvereo_sandbox_docker.tools.sandbox_jobs import SandboxJobs
 
 
 class StartJobToolInput(BaseModel):
     command: str = Field(
-        description=f"Bash command to run in the background, e.g. python {DockerSandbox.WORKSPACE}/train.py."
+        description=f"Bash command to run in the background, e.g. python {UnixSandbox.WORKSPACE}/train.py."
     )
 
 
@@ -16,7 +16,7 @@ class StartJobTool(BaseSandboxTool):
     DESCRIPTION = (
         "Start a bash command in the background in the sandbox, for work that takes longer than the time limit of "
         "run_shell and run_python. Returns a job id right away; check the job with job_status and stop it with "
-        f"stop_job. The command runs in {DockerSandbox.WORKSPACE} in a new shell, without the variables of run_shell; its output "
+        f"stop_job. The command runs in {UnixSandbox.WORKSPACE} in a new shell, without the variables of run_shell; its output "
         "goes to a log that job_status shows. Jobs end when the sandbox restarts."
     )
     ARGS_SCHEMA = StartJobToolInput

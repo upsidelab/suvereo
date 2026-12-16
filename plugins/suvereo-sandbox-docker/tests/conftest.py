@@ -12,9 +12,10 @@ if not settings.configured:
     django.setup()
 
 from suvereo_common.sandbox import ResolvedSandboxResourcesConfig  # noqa: E402
-from suvereo_sandbox_docker import PYTHON_DATA_TEMPLATE, DockerSandboxProvider  # noqa: E402
+from suvereo_sandbox_docker import DockerSandboxProvider  # noqa: E402
+from suvereo_sandbox_unix_base import PYTHON_DATA_TEMPLATE  # noqa: E402
 
-IMAGES = Path(__file__).resolve().parents[1] / "images"
+IMAGES = Path(__file__).resolve().parents[2] / "suvereo-sandbox-unix-base" / "images"
 BASE_IMAGE = "suvereo/sandbox-base"
 LABELS = {"suvereo.sandbox": "1", "suvereo.scope": "test"}
 

@@ -4,12 +4,16 @@ import struct
 import time
 
 import docker
+from docker.errors import DockerException
+from suvereo_sandbox_unix_base import BaseCommandRunner
 
 FRAME_HEADER_SIZE = 8
 STDERR_STREAM = 2
 
 
-class ContainerExec:
+class ContainerExec(BaseCommandRunner):
+    ERRORS = (DockerException,)
+
     def __init__(self, client: docker.DockerClient, container_id: str):
         self._api = client.api
         self._container_id = container_id

@@ -2,9 +2,9 @@ import pytest
 from conftest import LABELS, resources_config
 from suvereo_common.sandbox import FileInfo, SandboxError, SandboxUnavailable
 from suvereo_sandbox_docker import DockerSandboxProvider
-from suvereo_sandbox_docker import sandbox as sandbox_module
 from suvereo_sandbox_docker.container_exec import ContainerExec
-from suvereo_sandbox_docker.sandbox import EXEC_OUTPUT_LIMIT_BYTES
+from suvereo_sandbox_unix_base import sandbox as sandbox_module
+from suvereo_sandbox_unix_base.sandbox import EXEC_OUTPUT_LIMIT_BYTES
 
 
 class TestLifecycle:

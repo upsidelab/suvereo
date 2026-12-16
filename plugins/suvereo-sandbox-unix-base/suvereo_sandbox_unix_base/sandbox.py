@@ -1,10 +1,9 @@
 import json
 import time
 
-from docker.errors import DockerException
 from suvereo_common.sandbox import BaseSandbox, ExecResult, FileInfo, SandboxError, SandboxUnavailable
 
-from suvereo_sandbox_docker.container_exec import ContainerExec
+from suvereo_sandbox_unix_base.command_runner import BaseCommandRunner
 
 INTERRUPT_GRACE_SECONDS = 5
 TRANSPORT_MARGIN_SECONDS = 10
@@ -15,14 +14,16 @@ SESSION_RESPONSE_LIMIT_BYTES = 100_000_000
 TIMEOUT_EXIT_CODES = (124, 137)
 
 
-class DockerSandbox(BaseSandbox):
+class UnixSandbox(BaseSandbox):
+    """A sandbox running the images in this package: shell, Python and file calls go through ``sandboxctl``."""
+
     WORKSPACE = "/workspace"
     INPUT_DIR = f"{WORKSPACE}/inputs"
     OUTPUT_DIR = f"{WORKSPACE}/output"
     STATE_DIR = f"{WORKSPACE}/.suvereo"
 
-    def __init__(self, container: ContainerExec, command_timeout: int):
-        self._container = container
+    def __init__(self, runner: BaseCommandRunner, command_timeout: int):
+        self._runner = runner
         self._command_timeout = command_timeout
 
     def shell(self, command: str, timeout: int | None = None) -> ExecResult:
@@ -85,8 +86,8 @@ class DockerSandbox(BaseSandbox):
         workdir: str | None = None,
     ) -> tuple[int, bytes, bytes]:
         try:
-            return self._container.run(command, timeout, max_output_bytes, stdin=stdin, workdir=workdir)
-        except (DockerException, OSError) as error:
+            return self._runner.run(command, timeout, max_output_bytes, stdin=stdin, workdir=workdir)
+        except (*self._runner.ERRORS, OSError) as error:
             raise SandboxUnavailable(f"The sandbox is unreachable: {error}") from error
 
     def _timeout(self, timeout: int | None) -> int:

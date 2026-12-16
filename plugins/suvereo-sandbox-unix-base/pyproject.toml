@@ -1,0 +1,16 @@
+[tool.poetry]
+name = "suvereo-sandbox-unix-base"
+version = "1.0.0"
+description = "The sandbox images, sandbox class and template that Suvereo's Unix sandbox providers share."
+authors = ["Rafal Kosla <rafal.kosla@upsidelab.io>"]
+readme = "README.md"
+packages = [{ include = "suvereo_sandbox_unix_base" }]
+
+[tool.poetry.dependencies]
+python = "^3.10"
+suvereo-common = ">=1.0.0,<2"
+
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"

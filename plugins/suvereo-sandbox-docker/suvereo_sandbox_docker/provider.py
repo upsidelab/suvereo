@@ -8,9 +8,9 @@ from docker.errors import DockerException, NotFound
 from docker.models.containers import Container
 from docker.types import Ulimit
 from suvereo_common.sandbox import BaseSandbox, BaseSandboxProvider, ResolvedSandboxResourcesConfig, SandboxUnavailable
+from suvereo_sandbox_unix_base import UnixSandbox
 
 from suvereo_sandbox_docker.container_exec import ContainerExec
-from suvereo_sandbox_docker.sandbox import DockerSandbox
 from suvereo_sandbox_docker.tools import SANDBOX_TOOLS
 
 COMMAND_TIMEOUT_LABEL = "suvereo.sandbox.command_timeout"
@@ -31,7 +31,7 @@ def shared_client() -> docker.DockerClient:
 
 class DockerSandboxProvider(BaseSandboxProvider):
     NAME = "Docker"
-    SANDBOX = DockerSandbox
+    SANDBOX = UnixSandbox
     TOOLS = SANDBOX_TOOLS
 
     def __init__(self, client: docker.DockerClient | None = None):
@@ -57,7 +57,7 @@ class DockerSandboxProvider(BaseSandboxProvider):
 
     def attach(self, sandbox_ref: str) -> BaseSandbox:
         container = self._client.containers.get(sandbox_ref)
-        return DockerSandbox(ContainerExec(self._client, container.id), int(container.labels[COMMAND_TIMEOUT_LABEL]))
+        return UnixSandbox(ContainerExec(self._client, container.id), int(container.labels[COMMAND_TIMEOUT_LABEL]))
 
     def is_alive(self, sandbox_ref: str) -> bool:
         try:
@@ -101,7 +101,7 @@ class DockerSandboxProvider(BaseSandboxProvider):
             "user": f"{SANDBOX_UID}:{SANDBOX_UID}",
             "network_mode": "none",
             "read_only": True,
-            "tmpfs": {DockerSandbox.WORKSPACE: workspace, "/tmp": f"size={TMP_SIZE_MB}m,mode=1777"},
+            "tmpfs": {UnixSandbox.WORKSPACE: workspace, "/tmp": f"size={TMP_SIZE_MB}m,mode=1777"},
             "cap_drop": ["ALL"],
             "security_opt": ["no-new-privileges"],
             "mem_limit": memory,

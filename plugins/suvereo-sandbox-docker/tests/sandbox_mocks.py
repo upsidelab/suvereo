@@ -5,17 +5,17 @@ from unittest.mock import MagicMock
 from suvereo_agent_tools.tools.sandbox.input_syncer import SYNCED_FILES_NAME
 from suvereo_agent_tools.tools.sandbox.output_sender import KNOWN_FILES_NAME
 from suvereo_common.sandbox import BaseSandbox, ExecResult, FileInfo, SandboxError
-from suvereo_sandbox_docker import DockerSandbox
+from suvereo_sandbox_unix_base import UnixSandbox
 
-KNOWN_FILES_PATH = f"{DockerSandbox.STATE_DIR}/{KNOWN_FILES_NAME}"
-SYNCED_FILES_PATH = f"{DockerSandbox.STATE_DIR}/{SYNCED_FILES_NAME}"
+KNOWN_FILES_PATH = f"{UnixSandbox.STATE_DIR}/{KNOWN_FILES_NAME}"
+SYNCED_FILES_PATH = f"{UnixSandbox.STATE_DIR}/{SYNCED_FILES_NAME}"
 
 
 class MockSandbox(BaseSandbox):
-    WORKSPACE = DockerSandbox.WORKSPACE
-    INPUT_DIR = DockerSandbox.INPUT_DIR
-    OUTPUT_DIR = DockerSandbox.OUTPUT_DIR
-    STATE_DIR = DockerSandbox.STATE_DIR
+    WORKSPACE = UnixSandbox.WORKSPACE
+    INPUT_DIR = UnixSandbox.INPUT_DIR
+    OUTPUT_DIR = UnixSandbox.OUTPUT_DIR
+    STATE_DIR = UnixSandbox.STATE_DIR
 
     def __init__(self, result: ExecResult | None = None, writes: dict[str, bytes] | None = None):
         self.files: dict[str, bytes] = {}

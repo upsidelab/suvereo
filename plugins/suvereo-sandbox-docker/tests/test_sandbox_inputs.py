@@ -1,8 +1,8 @@
 from sandbox_mocks import MockSandbox, build_tool
 from suvereo_agent_tools import RunPythonTool
-from suvereo_sandbox_docker import DockerSandbox
+from suvereo_sandbox_unix_base import UnixSandbox
 
-INPUT_DIR = DockerSandbox.INPUT_DIR
+INPUT_DIR = UnixSandbox.INPUT_DIR
 
 
 def _tool(sandbox: MockSandbox, uploaded: dict[int, str], contents: dict[int, bytes]) -> RunPythonTool:

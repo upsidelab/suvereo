@@ -1,7 +1,7 @@
 from pydantic import BaseModel, Field
 from suvereo_agent_tools import BaseSandboxTool
+from suvereo_sandbox_unix_base import UnixSandbox
 
-from suvereo_sandbox_docker.sandbox import DockerSandbox
 from suvereo_sandbox_docker.tools.sandbox_jobs import UNKNOWN_JOB_MESSAGE, SandboxJobs
 
 
@@ -13,7 +13,7 @@ class JobStatusTool(BaseSandboxTool):
     NAME = "job_status"
     DESCRIPTION = (
         "Show whether a background job started with start_job is running or finished, its exit code and the last "
-        f"lines of its log. New or changed files in {DockerSandbox.OUTPUT_DIR} are sent to the user."
+        f"lines of its log. New or changed files in {UnixSandbox.OUTPUT_DIR} are sent to the user."
     )
     ARGS_SCHEMA = JobStatusToolInput
     RETURN_DIRECT = False

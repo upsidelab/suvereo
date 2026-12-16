@@ -4,7 +4,7 @@ from sandbox_mocks import MockFailingPutSandbox, MockSandbox, attach_calls, buil
 from suvereo_agent_tools import RunPythonTool, RunShellTool
 from suvereo_agent_tools.tools.sandbox.result_formatter import SENT_FILES_NOTICE
 from suvereo_common.sandbox import ExecResult, SandboxError, SandboxUnavailable
-from suvereo_sandbox_docker import DockerSandbox, DockerSandboxProvider
+from suvereo_sandbox_docker import DockerSandboxProvider
 from suvereo_sandbox_docker.tools import (
     JobStatusTool,
     ListPackagesTool,
@@ -16,6 +16,7 @@ from suvereo_sandbox_docker.tools import (
 from suvereo_sandbox_docker.tools.list_packages_tool import LIST_PACKAGES_COMMAND
 from suvereo_sandbox_docker.tools.read_file_tool import PRINT_LINES
 from suvereo_sandbox_docker.tools.sandbox_jobs import SandboxJobs
+from suvereo_sandbox_unix_base import UnixSandbox
 
 
 class TestSandboxFullTools:
@@ -46,7 +47,7 @@ class TestSandboxFullTools:
     def test_a_file_written_to_the_output_folder_is_sent(self):
         tool = build_tool(WriteFileTool, MockSandbox())
 
-        output = tool.run(path=f"{DockerSandbox.OUTPUT_DIR}/report.csv", content="a,b")
+        output = tool.run(path=f"{UnixSandbox.OUTPUT_DIR}/report.csv", content="a,b")
 
         assert attach_calls(tool) == [(7, "report.csv", b"a,b", "text/csv")]
         assert output.endswith(f"Files sent to the user: report.csv. {SENT_FILES_NOTICE}")
