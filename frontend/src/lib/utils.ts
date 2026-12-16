@@ -1,5 +1,25 @@
 import { clsx, type ClassValue } from "clsx"
-import { twMerge } from "tailwind-merge"
+import { extendTailwindMerge } from "tailwind-merge"
+
+const radii = ["badge", "nav", "control", "card", "tray", "hero", "composer"]
+const roundedSides = ["s", "e", "t", "r", "b", "l", "ss", "se", "ee", "es", "tl", "tr", "br", "bl"]
+
+// Without these, tailwind-merge reads `text-caption` as a colour and drops it next to `text-fg-tertiary`.
+const twMerge = extendTailwindMerge({
+  extend: {
+    classGroups: {
+      "font-size": [{ text: ["caption", "small", "body", "lead", "title", "page", "display"] }],
+      shadow: [{ shadow: ["lift", "panel", "raised", "floating", "button", "tile"] }],
+      rounded: [{ rounded: radii }],
+      ...Object.fromEntries(roundedSides.map((side) => [`rounded-${side}`, [{ [`rounded-${side}`]: radii }]])),
+      h: [{ h: ["topbar"] }],
+      w: [{ w: ["sidebar", "content"] }],
+      "max-w": [{ "max-w": ["content"] }],
+      duration: [{ duration: ["fast", "base", "moderate", "slow"] }],
+      ease: [{ ease: ["standard", "enter", "exit"] }],
+    },
+  },
+})
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
