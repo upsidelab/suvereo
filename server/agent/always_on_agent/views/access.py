@@ -1,5 +1,5 @@
 from django.contrib.auth.base_user import AbstractBaseUser
-from django.db.models import Q, QuerySet
+from django.db.models import Exists, OuterRef, Q, QuerySet
 from django.shortcuts import get_object_or_404
 from rest_framework.request import Request
 from rest_framework.views import APIView
@@ -10,7 +10,7 @@ from account.authorization import (
     enforce_dataset_scoped_permission,
     has_dataset_perm,
 )
-from agent.models import Agent, AlwaysOnAgentInstance
+from agent.models import Agent, AlwaysOnAgentInstance, AlwaysOnAgentInstanceOwner
 
 
 def enforce_create_access(view: APIView, agent_id: int) -> Agent:
@@ -25,6 +25,9 @@ def instances_visible_to(request: Request) -> QuerySet[AlwaysOnAgentInstance]:
     view_all_datasets = datasets_with_permission(request.user, PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.VIEW_ALL)
     return (
         AlwaysOnAgentInstance.objects.select_related("agent", "conversation")
+        .annotate(
+            is_owner=Exists(AlwaysOnAgentInstanceOwner.objects.filter(instance=OuterRef("pk"), user=request.user))
+        )
         .filter(Q(owners__user=request.user) | Q(agent__dataset__in=view_all_datasets))
         .distinct()
     )

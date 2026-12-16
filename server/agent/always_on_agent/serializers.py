@@ -43,6 +43,14 @@ class AlwaysOnAgentDefinitionSerializer(serializers.Serializer):
 class AlwaysOnAgentInstanceSerializer(serializers.ModelSerializer):
     created_by_user_email = serializers.CharField(source="created_by_user.email", read_only=True, default=None)
     accepted_event_types = serializers.SerializerMethodField()
+    is_owner = serializers.SerializerMethodField()
+
+    @swagger_serializer_method(serializer_or_field=serializers.BooleanField())
+    def get_is_owner(self, instance: AlwaysOnAgentInstance) -> bool:
+        if hasattr(instance, "is_owner"):
+            return instance.is_owner
+        request = self.context.get("request")
+        return request is not None and instance.owners.filter(user=request.user).exists()
 
     @swagger_serializer_method(serializer_or_field=serializers.ListField(child=serializers.CharField()))
     def get_accepted_event_types(self, instance: AlwaysOnAgentInstance) -> list[str]:
@@ -59,6 +67,7 @@ class AlwaysOnAgentInstanceSerializer(serializers.ModelSerializer):
             "conversation",
             "status",
             "paused_by",
+            "is_owner",
             "accepted_event_types",
             "created_at",
         ]

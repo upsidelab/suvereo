@@ -111,7 +111,10 @@ class StartAlwaysOnAgentInstanceView(APIView):
                 {"always_on_agent_key": ["This always-on agent does not belong to the agent."]},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        return Response(AlwaysOnAgentInstanceSerializer(instance).data, status=status.HTTP_201_CREATED)
+        return Response(
+            AlwaysOnAgentInstanceSerializer(instance, context={"request": request}).data,
+            status=status.HTTP_201_CREATED,
+        )
 
 
 class AlwaysOnAgentInstanceDetailView(RetrieveAPIView):

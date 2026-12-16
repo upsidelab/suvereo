@@ -339,3 +339,31 @@ class TestControllingAsAnOwner:
 
         assert client.post(f"/api/always-on-agent-instances/{instance.pk}/pause/").status_code == 200
         assert client.post(f"/api/always-on-agent-instances/{instance.pk}/resume/").status_code == 200
+
+
+class TestIsOwnerFlag:
+    def test_an_owner_sees_the_flag_on_the_detail_and_the_list(self, instance, user):
+        client = client_for(user)
+
+        assert client.get(f"/api/always-on-agent-instances/{instance.pk}/").data["is_owner"] is True
+        assert [row["is_owner"] for row in client.get("/api/always-on-agent-instances/").data["results"]] == [True]
+
+    def test_someone_who_only_views_all_is_not_flagged(self, instance, data_set):
+        client = client_for(member(data_set, VIEW_ALL))
+
+        assert client.get(f"/api/always-on-agent-instances/{instance.pk}/").data["is_owner"] is False
+        assert [row["is_owner"] for row in client.get("/api/always-on-agent-instances/").data["results"]] == [False]
+
+    def test_the_flag_follows_ownership_being_removed(self, instance, user, data_set):
+        instance.owners.filter(user=user).delete()
+        watcher = grant(user, VIEW_ALL)
+
+        assert client_for(watcher).get(f"/api/always-on-agent-instances/{instance.pk}/").data["is_owner"] is False
+
+    def test_starting_an_instance_returns_the_caller_as_owner(self, agent, user, fake_definition_registered):
+        grant(user, PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.CREATE)
+        body = {"always_on_agent_key": FakeAlwaysOnAgentDefinition.ALWAYS_ON_AGENT_KEY}
+
+        response = client_for(user).post(f"/api/agents/{agent.pk}/always-on-agent-instances/", body, format="json")
+
+        assert response.data["is_owner"] is True

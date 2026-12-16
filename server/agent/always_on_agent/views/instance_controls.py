@@ -40,7 +40,7 @@ class InstanceControlView(APIView, ABC):
             self.perform(instance, request.user)
         except InvalidStatusTransitionError as error:
             return Response({"detail": f"The instance is {error}."}, status=status.HTTP_409_CONFLICT)
-        return Response(AlwaysOnAgentInstanceSerializer(instance).data)
+        return Response(AlwaysOnAgentInstanceSerializer(instance, context={"request": request}).data)
 
 
 class PauseInstanceView(InstanceControlView):
