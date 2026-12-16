@@ -50,7 +50,7 @@ function Conversation({ instance }: { instance: AlwaysOnInstanceDetail }) {
   const [sending, setSending] = useState(false);
   const lastMessageRef = useRef<HTMLDivElement>(null);
 
-  const canPost = instance.ownerEmail === account?.email
+  const canPost = instance.createdByUserEmail === account?.email
     && instance.status !== "terminated"
     && hasDataSetPermission(PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.PUSH_EVENTS);
   const lastItem = items[items.length - 1];
@@ -124,7 +124,7 @@ export function InstanceConversation() {
         <>
           <PageHeading
             title={instance.alwaysOnAgentKey}
-            description={`Conversation with ${instance.ownerEmail}'s always-on agent`}
+            description={`Conversation with ${instance.createdByUserEmail}'s always-on agent`}
             className="sticky top-0 pt-4 bg-white z-10"
           >
             <div className="ml-auto flex items-center gap-3">

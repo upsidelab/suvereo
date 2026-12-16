@@ -268,8 +268,8 @@ export type AlwaysOnInstance = {
   id: number;
   agentId: number;
   alwaysOnAgentKey: string;
-  ownerId: number;
-  ownerEmail: string;
+  createdByUserId: number;
+  createdByUserEmail: string;
   conversationId: number;
   status: AlwaysOnInstanceStatus;
   acceptedEventTypes: string[];

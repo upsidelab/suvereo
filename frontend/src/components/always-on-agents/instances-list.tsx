@@ -44,7 +44,7 @@ export function InstancesList() {
 
   const canConverse = (item: AlwaysOnInstance) => acceptsUserMessages(item.acceptedEventTypes)
     && item.status !== "terminated"
-    && item.ownerEmail === account?.email
+    && item.createdByUserEmail === account?.email
     && canPushEvents;
 
   const openConversation = (event: MouseEvent, item: AlwaysOnInstance) => {
@@ -111,7 +111,7 @@ export function InstancesList() {
             <TableCell><InstanceStatusBadge status={item.status} /></TableCell>
             <TableCell>{agentName(item.agentId)}</TableCell>
             <TableCell className="font-mono text-sm">{item.alwaysOnAgentKey}</TableCell>
-            {canViewAll && <TableCell>{item.ownerEmail}</TableCell>}
+            {canViewAll && <TableCell>{item.createdByUserEmail}</TableCell>}
             <TableCell>{new Date(item.createdAt).toLocaleString("en-US")}</TableCell>
             <TableCell className="text-right">
               <ConversationButton

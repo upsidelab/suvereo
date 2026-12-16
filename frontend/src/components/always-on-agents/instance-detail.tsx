@@ -93,9 +93,9 @@ export function InstanceDetail() {
   const instancePath = `/data-sets/${dataSetId}/always-on-agents/${instance.id}`;
   const canConverse = acceptsUserMessages(instance.acceptedEventTypes)
     && instance.status !== "terminated"
-    && instance.ownerEmail === account?.email
+    && instance.createdByUserEmail === account?.email
     && hasDataSetPermission(PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.PUSH_EVENTS);
-  const canControl = instance.ownerEmail === account?.email
+  const canControl = instance.createdByUserEmail === account?.email
     || hasDataSetPermission(PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.MANAGE_ALL);
 
   return (
@@ -121,7 +121,7 @@ export function InstanceDetail() {
           <div className="flex gap-8 text-sm">
             <div>
               <p className="text-muted-foreground">Owner</p>
-              <p>{instance.ownerEmail}</p>
+              <p>{instance.createdByUserEmail}</p>
             </div>
             <div>
               <p className="text-muted-foreground">Started</p>
