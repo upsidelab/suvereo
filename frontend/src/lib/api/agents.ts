@@ -8,6 +8,7 @@ export type AgentChoice = {
   agent_args: Record<string, string>;
   prompt_inputs: Record<string, string>;
   tools: Record<string, ToolConfigSchema>;
+  file_upload: boolean;
 };
 
 type AvailableAgentsResponse = {
@@ -60,7 +61,7 @@ export class AgentsApiClient extends BaseApiClient {
         return await response.json() as AgentDetails;
     }
 
-    async createAgent(data: { name: string; agent_type: string; dataset: number; config: AgentConfig; tool_providing_integrations: number[]; sandbox_enabled: boolean }): Promise<AgentDetails> {
+    async createAgent(data: { name: string; agent_type: string; dataset: number; config: AgentConfig; tool_providing_integrations: number[]; sandbox_enabled: boolean; file_upload: boolean }): Promise<AgentDetails> {
         const response = await this.authenticatedFetch(`${this.apiBase}/api/agents`, {
             method: 'POST',
             body: JSON.stringify(data),
@@ -75,7 +76,7 @@ export class AgentsApiClient extends BaseApiClient {
         return await response.json() as AgentDetails;
     }
 
-    async updateAgent(agentId: number, data: { name: string; agent_type: string; dataset: number; config: AgentConfig; tool_providing_integrations: number[]; sandbox_enabled: boolean }): Promise<AgentDetails> {
+    async updateAgent(agentId: number, data: { name: string; agent_type: string; dataset: number; config: AgentConfig; tool_providing_integrations: number[]; sandbox_enabled: boolean; file_upload: boolean }): Promise<AgentDetails> {
         const response = await this.authenticatedFetch(`${this.apiBase}/api/agents/${agentId}`, {
             method: 'PUT',
             body: JSON.stringify(data),

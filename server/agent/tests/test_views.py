@@ -154,6 +154,7 @@ class TestAgentTypesView:
             assert len(response.data["choices"]) == 2
             assert response.data["choices"][0]["key"] == "agent_1"
             assert response.data["choices"][1]["key"] == "agent_2"
+            assert response.data["choices"][0]["file_upload"] is False
             assert len(response.data["choices"][0]["tools"]) == 2
             assert len(response.data["choices"][1]["tools"]) == 2
             assert list(response.data["choices"][0]["tools"]) == ["dummy_tool", "other_dummy_tool"]

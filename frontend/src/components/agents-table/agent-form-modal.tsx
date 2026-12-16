@@ -45,6 +45,8 @@ export function AgentFormModal({
     setToolProvidingIntegrations,
     sandboxEnabled,
     setSandboxEnabled,
+    fileUpload,
+    setFileUpload,
     config,
     setConfig,
     agentConfigSections,
@@ -91,7 +93,7 @@ export function AgentFormModal({
       loading={readOnly ? false : loadingTypes}
       loadingText="Loading agent types..."
       readOnly={readOnly}
-      dependencies={[type, agentConfigSections, openSections, generalError, fieldErrors, sandboxEnabled]}
+      dependencies={[type, agentConfigSections, openSections, generalError, fieldErrors, sandboxEnabled, fileUpload]}
     >
       {generalError && (
         <div className="p-3 bg-destructive/10 border border-destructive/20 rounded-md">
@@ -159,6 +161,21 @@ export function AgentFormModal({
           <Label htmlFor="agent-sandbox-enabled">Use sandbox</Label>
           <p className="text-[0.8rem] text-muted-foreground">
             Lets the agent run code and create files in an isolated sandbox. The data set needs a sandbox set too.
+          </p>
+        </div>
+      </div>
+
+      <div className="flex items-start gap-2">
+        <Checkbox
+          id="agent-file-upload"
+          checked={fileUpload}
+          onCheckedChange={(checked) => setFileUpload(checked === true)}
+          disabled={readOnly}
+        />
+        <div className="flex flex-col gap-1 leading-none">
+          <Label htmlFor="agent-file-upload">Accept file uploads</Label>
+          <p className="text-[0.8rem] text-muted-foreground">
+            Lets users attach files in the chat and gives the agent tools to read them.
           </p>
         </div>
       </div>

@@ -45,6 +45,7 @@ class AgentChoiceSerializer(serializers.Serializer):
     agent_args = serializers.DictField(child=ExtraArgDetailSerializer(), allow_empty=True)
     prompt_input = serializers.DictField(child=ExtraArgDetailSerializer(), allow_empty=True)
     tools = serializers.DictField(child=ToolConfigSchemaSerializer(), allow_empty=True)
+    file_upload = serializers.BooleanField()
 
 
 class AvailableAgentsResponseSerializer(serializers.Serializer):

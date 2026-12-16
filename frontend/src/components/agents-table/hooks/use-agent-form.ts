@@ -56,6 +56,7 @@ export function useAgentForm(
   const [type, setType] = useState("");
   const [toolProvidingIntegrations, setToolProvidingIntegrations] = useState<number[]>([]);
   const [sandboxEnabled, setSandboxEnabled] = useState(false);
+  const [fileUpload, setFileUpload] = useState(false);
   const [config, setConfig] = useState<FormConfig>({});
   const [agentConfigSections, setAgentConfigSections] = useState<ConfigSections>({});
   const [agentTypeName, setAgentTypeName] = useState("");
@@ -76,6 +77,7 @@ export function useAgentForm(
         setAgentTypeName(agentDetails.agent_type_name);
         setToolProvidingIntegrations(agentDetails.tool_providing_integrations);
         setSandboxEnabled(agentDetails.sandbox_enabled);
+        setFileUpload(agentDetails.file_upload);
 
         const { tools, ...sections } = agentDetails.config ?? {};
         setConfig({ ...flattenConfigForForm(sections), ...flattenToolsConfig(tools) });
@@ -104,6 +106,7 @@ export function useAgentForm(
         setType("");
         setToolProvidingIntegrations([]);
         setSandboxEnabled(false);
+        setFileUpload(false);
         setConfig({});
         setAgentConfigSections({});
         setOpenSections({});
@@ -159,6 +162,7 @@ export function useAgentForm(
 
       if (!agent) {
         setName(selected.name);
+        setFileUpload(selected.file_upload);
       }
     };
 
@@ -209,7 +213,8 @@ export function useAgentForm(
       dataset: dataSetId,
       config: configObj,
       tool_providing_integrations: toolProvidingIntegrations,
-      sandbox_enabled: sandboxEnabled
+      sandbox_enabled: sandboxEnabled,
+      file_upload: fileUpload
     };
 
     if (agent) {
@@ -304,6 +309,7 @@ export function useAgentForm(
     setType("");
     setToolProvidingIntegrations([]);
     setSandboxEnabled(false);
+    setFileUpload(false);
     setConfig({});
     setAgentConfigSections({});
     setOpenSections({});
@@ -324,6 +330,8 @@ export function useAgentForm(
     setToolProvidingIntegrations,
     sandboxEnabled,
     setSandboxEnabled,
+    fileUpload,
+    setFileUpload,
     config,
     setConfig,
     agentConfigSections,
