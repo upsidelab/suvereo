@@ -13,6 +13,11 @@ class RequestHandler(socketserver.StreamRequestHandler):
     def handle(self) -> None:
         try:
             request = json.loads(self.rfile.readline())
+            if not isinstance(request, dict):
+                raise TypeError("the request must be a JSON object")
+            if request.get("ping"):
+                self._respond({"ok": True})
+                return
             session = self.server.sessions[request["session"]]
             code, timeout = str(request["code"]), float(request["timeout"])
         except (ValueError, KeyError, TypeError) as error:
