@@ -24,6 +24,7 @@ import { ApiClient } from "@/lib/api.ts";
 import { authenticationProviderInstance } from "@/lib/authentication-provider.ts";
 import { EntityType } from "@/lib/types.ts";
 import { PERMISSIONS } from "@/lib/permissions/codes.ts";
+import { ALWAYS_ON_SECTION_PERMISSIONS } from "@/lib/permissions/sections.ts";
 
 const api = new ApiClient(authenticationProviderInstance);
 
@@ -34,8 +35,7 @@ export function MainSidebar() {
   const canViewIntegrations = hasDataSetPermission(PERMISSIONS.INTEGRATION.VIEW);
   const canUseExecutions = hasDataSetPermission(PERMISSIONS.AGENTIC_EXECUTION.CREATE)
     || hasDataSetPermission(PERMISSIONS.AGENTIC_EXECUTION.VIEW_ALL);
-  const canUseAlwaysOn = hasDataSetPermission(PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.CREATE)
-    || hasDataSetPermission(PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.VIEW_ALL);
+  const canUseAlwaysOn = ALWAYS_ON_SECTION_PERMISSIONS.some(code => hasDataSetPermission(code));
   const canConverse = hasDataSetPermission(PERMISSIONS.CONVERSATION.CONVERSE);
   const canViewAllConversations = hasDataSetPermission(PERMISSIONS.CONVERSATION.VIEW_ALL);
   const canSeeAsk = canConverse || canViewAllConversations;

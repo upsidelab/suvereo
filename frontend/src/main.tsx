@@ -29,6 +29,7 @@ import { AlwaysOnInstanceEventsPage } from "@/pages/data-sets/(id)/always-on-age
 import { AgenticExecutionDetailPage } from "@/pages/data-sets/(id)/agentic-executions/(id)/index.tsx";
 import { EntityRecordsPage } from "@/pages/data-sets/(id)/entities/[slug].tsx";
 import { PERMISSIONS } from "@/lib/permissions/codes.ts";
+import { ALWAYS_ON_SECTION_PERMISSIONS } from "@/lib/permissions/sections.ts";
 import { ApiError } from "@/lib/api-error.ts";
 import { ROOT_ROUTE_ID } from "@/lib/root-route.ts";
 import { RequirePermission } from "@/components/util/require-permission.tsx";
@@ -224,7 +225,7 @@ const router = createBrowserRouter([
         path: '/data-sets/:id/always-on-agents',
         element: (
           <RequirePermission
-            dataSetAnyOf={[PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.CREATE, PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.VIEW_ALL]}
+            dataSetAnyOf={ALWAYS_ON_SECTION_PERMISSIONS}
           >
             <AlwaysOnAgentsPage />
           </RequirePermission>
@@ -234,7 +235,7 @@ const router = createBrowserRouter([
         path: '/data-sets/:id/always-on-agents/:instanceId',
         element: (
           <RequirePermission
-            dataSetAnyOf={[PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.CREATE, PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.VIEW_ALL]}
+            dataSetAnyOf={ALWAYS_ON_SECTION_PERMISSIONS}
           >
             <AlwaysOnInstanceDetailPage />
           </RequirePermission>
@@ -244,7 +245,7 @@ const router = createBrowserRouter([
         path: '/data-sets/:id/always-on-agents/:instanceId/conversation',
         element: (
           <RequirePermission
-            dataSetAnyOf={[PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.CREATE, PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.VIEW_ALL]}
+            dataSetAnyOf={ALWAYS_ON_SECTION_PERMISSIONS}
           >
             <AlwaysOnInstanceConversationPage />
           </RequirePermission>
@@ -254,7 +255,7 @@ const router = createBrowserRouter([
         path: '/data-sets/:id/always-on-agents/:instanceId/events',
         element: (
           <RequirePermission
-            dataSetAnyOf={[PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.CREATE, PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.VIEW_ALL]}
+            dataSetAnyOf={ALWAYS_ON_SECTION_PERMISSIONS}
           >
             <AlwaysOnInstanceEventsPage />
           </RequirePermission>
