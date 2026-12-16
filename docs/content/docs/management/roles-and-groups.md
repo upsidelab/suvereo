@@ -56,10 +56,11 @@ Roles are built from the permissions below. The code is the name used by the API
 | `conversation.view_all` | See everyone's conversations | Global or data set | `data_set.view` |
 | `agentic_execution.create` | Start agentic executions, and see your own | Global or data set | `agent.view` |
 | `agentic_execution.view_all` | See everyone's agentic executions | Global or data set | `data_set.view` |
-| `always_on_agent_instance.create` | Start always-on agent instances, and see your own | Global or data set | `agent.view`, `always_on_agent_instance.push_events` |
+| `always_on_agent_instance.create` | Start always-on agent instances, and see your own | Global or data set | `agent.view`, `always_on_agent_instance.push_events`, `always_on_agent_instance.manage` |
 | `always_on_agent_instance.push_events` | Send events to your own always-on agent instances | Global or data set | `data_set.view` |
+| `always_on_agent_instance.manage` | Pause, resume and terminate your own always-on agent instances, and choose who else owns them | Global or data set | `data_set.view` |
 | `always_on_agent_instance.view_all` | See everyone's always-on agent instances | Global or data set | `data_set.view` |
-| `always_on_agent_instance.manage_all` | Pause, resume and terminate anyone's always-on agent instances | Global or data set | `always_on_agent_instance.view_all` |
+| `always_on_agent_instance.manage_all` | Pause, resume and terminate anyone's always-on agent instances, and choose who owns them | Global or data set | `always_on_agent_instance.view_all` |
 | `user.view` | See users | Global | |
 | `user.add` | Create users | Global | `user.view` |
 | `user.change` | Edit users | Global | `user.view` |

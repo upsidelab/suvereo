@@ -11,6 +11,7 @@ from account.tests.public_permission_codes_contract import (
     AGENT_VIEW,
     AGENTIC_EXECUTION_CREATE,
     ALWAYS_ON_AGENT_INSTANCE_CREATE,
+    ALWAYS_ON_AGENT_INSTANCE_MANAGE,
     ALWAYS_ON_AGENT_INSTANCE_MANAGE_ALL,
     ALWAYS_ON_AGENT_INSTANCE_PUSH_EVENTS,
     ALWAYS_ON_AGENT_INSTANCE_VIEW_ALL,
@@ -122,14 +123,22 @@ class TestDependenciesOnAGlobalRole:
                 id="running an agent requires seeing it",
             ),
             pytest.param(
-                [ALWAYS_ON_AGENT_INSTANCE_CREATE, ALWAYS_ON_AGENT_INSTANCE_PUSH_EVENTS, DATASET_VIEW],
+                [
+                    ALWAYS_ON_AGENT_INSTANCE_CREATE,
+                    ALWAYS_ON_AGENT_INSTANCE_PUSH_EVENTS,
+                    ALWAYS_ON_AGENT_INSTANCE_MANAGE,
+                    DATASET_VIEW,
+                ],
                 [requires(AGENT_VIEW, by=[ALWAYS_ON_AGENT_INSTANCE_CREATE])],
                 id="starting an always-on instance requires seeing the agent",
             ),
             pytest.param(
                 [ALWAYS_ON_AGENT_INSTANCE_CREATE, AGENT_VIEW, DATASET_VIEW],
-                [requires(ALWAYS_ON_AGENT_INSTANCE_PUSH_EVENTS, by=[ALWAYS_ON_AGENT_INSTANCE_CREATE])],
-                id="starting an always-on instance requires pushing events",
+                [
+                    requires(ALWAYS_ON_AGENT_INSTANCE_MANAGE, by=[ALWAYS_ON_AGENT_INSTANCE_CREATE]),
+                    requires(ALWAYS_ON_AGENT_INSTANCE_PUSH_EVENTS, by=[ALWAYS_ON_AGENT_INSTANCE_CREATE]),
+                ],
+                id="starting an always-on instance requires pushing events and managing its own instances",
             ),
             pytest.param(
                 [ALWAYS_ON_AGENT_INSTANCE_MANAGE_ALL, DATASET_VIEW],

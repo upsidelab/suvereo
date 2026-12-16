@@ -8,6 +8,7 @@ export const PERMISSIONS = {
   CONVERSATION:      { CONVERSE: "conversation.converse", VIEW_ALL: "conversation.view_all" },
   AGENTIC_EXECUTION: { CREATE: "agentic_execution.create", VIEW_ALL: "agentic_execution.view_all" },
   ALWAYS_ON_AGENT_INSTANCE: { CREATE: "always_on_agent_instance.create", PUSH_EVENTS: "always_on_agent_instance.push_events",
+                       MANAGE: "always_on_agent_instance.manage",
                        VIEW_ALL: "always_on_agent_instance.view_all",
                        MANAGE_ALL: "always_on_agent_instance.manage_all" },
   USER:              { ADD: "user.add", CHANGE: "user.change", VIEW: "user.view" },

@@ -63,6 +63,7 @@ class AlwaysOnAgentInstance(models.Model):
         permissions = [
             ("manage_alwaysonagentinstance", "Can manage any always-on agent instance"),
             ("push_events_alwaysonagentinstance", "Can push events to own always-on agent instances"),
+            ("manage_own_alwaysonagentinstance", "Can manage own always-on agent instances"),
         ]
         db_table_comment = (
             "A running copy of an always-on agent. It owns one conversation and an inbox of events that wake the agent."
