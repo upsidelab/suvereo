@@ -6,6 +6,7 @@ from suvereo_common.integrations import BaseIntegration, BaseOAuthIntegration
 
 from account.authorization import dataset_permission_codes
 from agent.core.registries.embeddings.embedding_provider_registry import EmbeddingProviderRegistry
+from agent.core.registries.sandboxes import SandboxProviderRegistry
 from catalog.models import DataSet, Integration
 
 DATASET_FIELDS = [
@@ -18,6 +19,8 @@ DATASET_FIELDS = [
     "embedding_vector_dimensions",
     "embedding_chunk_size",
     "embedding_chunk_overlap",
+    "sandbox_provider",
+    "sandbox_persist_workspace",
 ]
 
 
@@ -34,6 +37,11 @@ class DataSetSerializer(serializers.ModelSerializer):
         if request is None:
             return []
         return dataset_permission_codes(request.user, data_set)
+
+    def validate_sandbox_provider(self, value: str) -> str:
+        if value and value not in SandboxProviderRegistry().provider_names():
+            raise serializers.ValidationError(f"Unknown sandbox provider '{value}'.")
+        return value
 
 
 class DataSetCreateSerializer(DataSetSerializer):

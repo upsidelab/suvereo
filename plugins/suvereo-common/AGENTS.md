@@ -15,6 +15,7 @@ Public interfaces here carry docstrings (purpose, parameters, return values). Py
 - `agentic_execution/` — contracts for agentic executions (input, result, status, memory)
 - `response_validation/` — validators of LLM responses shared by agentic executions and always-on turns: `BaseResponseValidator`, the validator responses, `find_first_failure` and the `ToolScratchpad` tools record on
 - `always_on_agent/` — the always-on contracts: definition (`BaseAlwaysOnAgentDefinition`, which also validates and handles events), event types (`BaseAlwaysOnEventType`), turn modes, the conversation interface and validators
+- `sandbox/` — sandbox contracts: `BaseSandbox`, `BaseSandboxProvider`, `BaseSandboxService`, specs and the provider registry base
 - `llm/`, `memory/`, `services/`, `callbacks/`, `config/`, `structures/` — LLM, memory and service contracts, Pydantic config models, content structures
 
 ## Tests

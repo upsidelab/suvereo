@@ -8,6 +8,7 @@ from account.authorization import PERMISSIONS
 from account.tests.helpers import grant
 from agent.core.registries.embeddings.embedding_provider_registry import EmbeddingProviderRegistry
 from agent.core.registries.language_models.language_model_registry import LanguageModelRegistry
+from agent.core.registries.sandboxes import SandboxProviderRegistry
 
 pytestmark = pytest.mark.django_db
 
@@ -46,6 +47,14 @@ class TestConfigView:
         response = admin_api_client.get(url)
 
         assert response.status_code == status.HTTP_200_OK
+
+    @patch.object(LanguageModelRegistry, "get_provider_classes", return_value=[])
+    @patch.object(EmbeddingProviderRegistry, "get_provider_classes", return_value=[])
+    @patch.object(SandboxProviderRegistry, "provider_names", return_value=["Docker"])
+    def test_lists_the_sandbox_providers(self, _mock_sandbox, _mock_embedding, _mock_language, admin_api_client, url):
+        response = admin_api_client.get(url)
+
+        assert response.data["sandbox_providers"] == ["Docker"]
 
 
 class TestConfigLanguageModelView:
