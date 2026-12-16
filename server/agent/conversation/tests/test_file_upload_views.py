@@ -27,20 +27,11 @@ def _grant_dataset_permission(user, dataset, *codenames: str) -> DatasetRole:
     return role
 
 
-class FileUploadAgent:
-    FILE_UPLOAD = True
-
-
-class NoFileUploadAgent:
-    FILE_UPLOAD = False
-
-
 class TestConversationFileUploadView:
     @pytest.fixture(autouse=True)
-    def agent_class(self):
-        with patch("agent.conversation.views.AgentRegistry.get_agent_class_by_type") as mock:
-            mock.return_value = FileUploadAgent
-            yield mock
+    def accepts_uploads(self, conversation):
+        conversation.agent.file_upload = True
+        conversation.agent.save()
 
     @pytest.fixture
     def url(self, conversation):
@@ -88,11 +79,12 @@ class TestConversationFileUploadView:
         mock_task.assert_called_once()
 
     @patch("agent.conversation.views.process_file_upload_task.apply_async")
-    def test_upload_rejected_when_agent_class_does_not_support_file_upload(
-        self, mock_task, api_client, user, url, conversation, agent_class
+    def test_upload_rejected_when_the_agent_does_not_accept_uploads(
+        self, mock_task, api_client, user, url, conversation
     ):
         _grant_dataset_permission(user, conversation.data_set, PERMISSIONS.CONVERSATION.CONVERSE)
-        agent_class.return_value = NoFileUploadAgent
+        conversation.agent.file_upload = False
+        conversation.agent.save()
         data = {"file": SimpleUploadedFile("test.txt", b"test content", content_type="text/plain")}
 
         response = api_client.post(url, data, format="multipart")
@@ -101,8 +93,9 @@ class TestConversationFileUploadView:
         assert response.data["detail"] == "This conversation's agent does not accept file uploads."
         mock_task.assert_not_called()
 
-    def test_upload_permission_is_checked_before_the_file_upload_guard(self, api_client, url, agent_class):
-        agent_class.return_value = NoFileUploadAgent
+    def test_upload_permission_is_checked_before_the_file_upload_guard(self, api_client, url, conversation):
+        conversation.agent.file_upload = False
+        conversation.agent.save()
 
         response = api_client.post(
             url, {"file": SimpleUploadedFile("test.txt", b"x", content_type="text/plain")}, format="multipart"

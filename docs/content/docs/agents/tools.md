@@ -41,7 +41,7 @@ Extends `BaseTool` with language model capabilities and injector access:
 
 #### `BaseFileTool`
 
-Works with files attached to a conversation. Besides the language model and injector, it receives the conversation id and the language model registry. `BaseToolCallingAgent` adds two file tools, `FileListTool` and `FileRetrievalTool`, to every agent that sets `FILE_UPLOAD = True`.
+Works with files attached to a conversation. Besides the language model and injector, it receives the conversation id and the language model registry. The builder adds the agent class's `FILE_TOOLS` to every agent that accepts attached files; `BaseToolCallingAgent` sets two, `FileListTool` and `FileRetrievalTool`.
 
 #### `BaseAgentTool`
 

@@ -25,7 +25,7 @@ Ask only what the code cannot tell you:
 - Which tools it needs. Reuse existing tools (e.g. from `plugins/suvereo-agent-tools`, or a domain definition's tools) before writing new ones.
 - Does it need a domain definition's retrievers (e.g. `injector.<entity>_retriever`)? If yes it needs the domain definition's builder as `BUILDER_CLASS`; if no, leave `BUILDER_CLASS` unset so the framework's default `AgentBuilder` is used.
 - Conversation only, or also an agentic execution (autonomous, API-triggered batch run)?
-- Does it accept file uploads (`FILE_UPLOAD = True` adds the default file tools)?
+- Do new agents of this type accept file uploads by default (`FILE_UPLOAD = True`)? Each agent's own setting decides after that.
 - Where it lives: a standalone plugin (under `plugins/` for domain-agnostic agents), or directly in a codebase (which one, and which package inside it).
 
 ## 2. Layout
@@ -92,7 +92,7 @@ The agent declares its whole configuration with class variables. Everything else
 - `TOOLS`: the tool configs; the settings of each tool (`CONFIGURATION_ARGS`) are stored per agent.
 - `AGENT_ARGS`: a `RequiredFieldsModel` of per-agent settings that change how the agent behaves; shown as a form section in the UI.
 - `PROMPT_INPUT`: a `RequiredFieldsModel` of per-agent settings used as system prompt variables, also shown in the UI.
-- `FILE_UPLOAD`: whether the agent accepts uploaded files (`True` adds the default file tools).
+- `FILE_UPLOAD`: whether a new agent of this type accepts uploaded files. The agent's own `file_upload` setting decides from then on; when it is on, the builder adds the class's `FILE_TOOLS` (`BaseToolCallingAgent` sets `FileListTool` and `FileRetrievalTool`).
 - `BUILDER_CLASS`: the builder that assembles the agent; set a domain definition's builder only when the agent needs its retrievers, otherwise the default `AgentBuilder` is used.
 - `CONVERSATION_HISTORY_TOKEN_LIMIT`: how many tokens of conversation history are sent to the model; unset keeps the server's default.
 - `MEMORY_COMPACTOR_ENABLED`: `True` opts in to summarising old messages and passing that summary to LLM as context (default is skipping the messages beyond the history token limit).

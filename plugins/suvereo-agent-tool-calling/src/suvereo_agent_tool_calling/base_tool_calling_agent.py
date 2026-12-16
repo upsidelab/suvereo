@@ -17,16 +17,7 @@ logger = logging.getLogger(__name__)
 class BaseToolCallingAgent(BaseAgent):
     __abstract__ = True
 
-    DEFAULT_FILE_TOOLS = [FileListTool, FileRetrievalTool]
-
-    def __init_subclass__(cls, **kwargs: Any):
-        super().__init_subclass__(**kwargs)
-        if getattr(cls, "FILE_UPLOAD", False):
-            from suvereo_common.config import FileToolConfig
-
-            cls.TOOLS = getattr(cls, "TOOLS", []) + [
-                FileToolConfig(tool_class=file_tool_class) for file_tool_class in cls.DEFAULT_FILE_TOOLS
-            ]
+    FILE_TOOLS = [FileListTool, FileRetrievalTool]
 
     def get_answer(self, input_text: str) -> str:
         context_messages = self._build_context_messages()
