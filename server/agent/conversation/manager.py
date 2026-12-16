@@ -5,6 +5,7 @@ from suvereo_common.agentic_execution.memory import ToolScratchpad
 from suvereo_common.integrations import BaseToolProvidingIntegration
 
 from account.models import User
+from agent.conversation.services.conversation_file_message_service import ConversationFileMessageService
 from agent.core.agents.agent_config_resolver import AgentConfigResolver
 from agent.core.agents.chat_config_resolver import ChatConfigResolver
 from agent.core.agents.config_overrides import AgentConfigOverrides
@@ -101,7 +102,7 @@ class ConversationManager:
             conversation.save()
 
         self.get_answer(conversation, message, streaming)
-        return conversation.messages.order_by("created_at").last()
+        return conversation.messages.exclude(type=Message.MessageType.FILE).order_by("created_at").last()
 
 
     def record_error(self, conversation_id: int, user_id: int, data_set_id: int, error: Exception) -> None:
@@ -116,3 +117,4 @@ class ConversationManager:
             text=self.DEFAULT_ERROR_MESSAGE,
             answer_failed=True,
         )
+        ConversationFileMessageService.create_for_new_agent_files(conversation.id, answer_failed=True)

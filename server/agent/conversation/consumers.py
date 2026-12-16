@@ -45,6 +45,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
             "message_created": self.handle_message_created,
             "tool_call": self.handle_tool_call,
             "tool_done": self.handle_tool_done,
+            "file_attached": self.handle_file_attached,
             "error": self.handle_error,
         }
 
@@ -73,6 +74,9 @@ class ChatConsumer(AsyncWebsocketConsumer):
 
     async def handle_tool_done(self, event: dict) -> None:
         await self.send(json.dumps({"event": "tool_done", "data": {}}))
+
+    async def handle_file_attached(self, event: dict) -> None:
+        await self.send(json.dumps({"event": "file_attached", "data": event.get("file")}))
 
     async def handle_error(self, event: dict) -> None:
         await self.send(json.dumps({"event": "error", "data": {"output": event.get("output")}}))

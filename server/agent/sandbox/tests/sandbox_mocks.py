@@ -16,6 +16,7 @@ MOCK_TEMPLATE = SandboxTemplate(name="python-data", image="suvereo/sandbox-pytho
 
 class MockSandbox(BaseSandbox):
     WORKSPACE = "/workspace"
+    INPUT_DIR = "/workspace/inputs"
     OUTPUT_DIR = "/workspace/output"
     STATE_DIR = "/workspace/.suvereo"
 

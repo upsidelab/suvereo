@@ -1,4 +1,4 @@
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 import pytest
 from model_bakery import baker
@@ -40,7 +40,11 @@ class TestConversationFileAttachService:
     def test_attach_stores_raw_bytes_with_their_parsed_content(self, temp_media_root):
         conversation = baker.make(Conversation)
 
-        stored = ConversationFileAttachService().attach(conversation, "order.png", b"bytes", "image/png")
+        with patch(
+            "agent.core.callbacks.base_websocket_handler.get_channel_layer",
+            return_value=AsyncMock(),
+        ):
+            stored = ConversationFileAttachService().attach(conversation, "order.png", b"bytes", "image/png")
 
         assert stored.conversation == conversation
         assert stored.file_category == ConversationFile.FileCategory.IMAGE

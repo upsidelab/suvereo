@@ -45,6 +45,8 @@ export type DataSet = {
   embeddingProvider: string;
   embeddingModel: string;
   embeddingVectorSize: number;
+  sandboxProvider: string;
+  sandboxPersistWorkspace: boolean;
   permissions: string[];
 }
 
@@ -167,6 +169,7 @@ export type DataSetAccess = {
 export type ProvidersConfig = {
   languageModelProviders: string[];
   embeddingProviders: string[];
+  sandboxProviders: string[];
 }
 
 export type EmbeddingModelsConfig = {
@@ -252,6 +255,7 @@ export type AgentDetails = {
   name: string;
   description: string;
   file_upload: boolean;
+  sandbox_enabled: boolean;
   tool_providing_integrations: number[];
   config: AgentConfig;
   config_schema: AgentConfigSchema;

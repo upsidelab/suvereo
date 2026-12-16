@@ -55,6 +55,7 @@ export function useAgentForm(
   const [description, setDescription] = useState("");
   const [type, setType] = useState("");
   const [toolProvidingIntegrations, setToolProvidingIntegrations] = useState<number[]>([]);
+  const [sandboxEnabled, setSandboxEnabled] = useState(false);
   const [config, setConfig] = useState<FormConfig>({});
   const [agentConfigSections, setAgentConfigSections] = useState<ConfigSections>({});
   const [agentTypeName, setAgentTypeName] = useState("");
@@ -74,6 +75,7 @@ export function useAgentForm(
         setType(agentDetails.agent_type);
         setAgentTypeName(agentDetails.agent_type_name);
         setToolProvidingIntegrations(agentDetails.tool_providing_integrations);
+        setSandboxEnabled(agentDetails.sandbox_enabled);
 
         const { tools, ...sections } = agentDetails.config ?? {};
         setConfig({ ...flattenConfigForForm(sections), ...flattenToolsConfig(tools) });
@@ -101,6 +103,7 @@ export function useAgentForm(
         setDescription("");
         setType("");
         setToolProvidingIntegrations([]);
+        setSandboxEnabled(false);
         setConfig({});
         setAgentConfigSections({});
         setOpenSections({});
@@ -205,7 +208,8 @@ export function useAgentForm(
       agent_type: type,
       dataset: dataSetId,
       config: configObj,
-      tool_providing_integrations: toolProvidingIntegrations
+      tool_providing_integrations: toolProvidingIntegrations,
+      sandbox_enabled: sandboxEnabled
     };
 
     if (agent) {
@@ -299,6 +303,7 @@ export function useAgentForm(
     setDescription("");
     setType("");
     setToolProvidingIntegrations([]);
+    setSandboxEnabled(false);
     setConfig({});
     setAgentConfigSections({});
     setOpenSections({});
@@ -317,6 +322,8 @@ export function useAgentForm(
     agentTypeName,
     toolProvidingIntegrations,
     setToolProvidingIntegrations,
+    sandboxEnabled,
+    setSandboxEnabled,
     config,
     setConfig,
     agentConfigSections,
