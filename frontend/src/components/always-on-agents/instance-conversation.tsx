@@ -45,12 +45,12 @@ function ChatRows({ item, instanceStatus }: { item: ChatItem; instanceStatus: Al
 }
 
 function Conversation({ instance }: { instance: AlwaysOnInstanceDetail }) {
-  const { account, hasDataSetPermission } = useApplicationContext()!;
+  const { hasDataSetPermission } = useApplicationContext()!;
   const { items, error, send } = useInstanceChat(instance.id, instance.status);
   const [sending, setSending] = useState(false);
   const lastMessageRef = useRef<HTMLDivElement>(null);
 
-  const canPost = instance.createdByUserEmail === account?.email
+  const canPost = instance.isOwner
     && instance.status !== "terminated"
     && hasDataSetPermission(PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.PUSH_EVENTS);
   const lastItem = items[items.length - 1];

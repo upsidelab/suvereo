@@ -5,6 +5,7 @@ import {
   AlwaysOnEventType,
   AlwaysOnInstance,
   AlwaysOnInstanceDetail,
+  AlwaysOnOwner,
   AlwaysOnTurn,
   PaginatedResult,
 } from "@/lib/types.ts";
@@ -23,10 +24,17 @@ const toInstance = (i: any): AlwaysOnInstance => ({
   alwaysOnAgentKey: i.always_on_agent_key,
   createdByUserId: i.created_by_user,
   createdByUserEmail: i.created_by_user_email,
+  isOwner: i.is_owner,
   conversationId: i.conversation,
   status: i.status,
   acceptedEventTypes: i.accepted_event_types,
   createdAt: i.created_at,
+});
+
+const toOwner = (o: any): AlwaysOnOwner => ({
+  userId: o.user,
+  email: o.user_email,
+  isServiceAccount: o.is_service_account,
 });
 
 const toEvent = (e: any): AlwaysOnEvent => ({
@@ -106,6 +114,25 @@ export class AlwaysOnAgentsApiClient extends BaseApiClient {
 
   async control(id: number, action: "pause" | "resume" | "terminate"): Promise<AlwaysOnInstance> {
     return toInstance(await this.request(`/api/always-on-agent-instances/${id}/${action}/`, { method: "POST" }));
+  }
+
+  async listOwners(instanceId: number): Promise<AlwaysOnOwner[]> {
+    const data = await this.request(`/api/always-on-agent-instances/${instanceId}/owners/`);
+    return data.map(toOwner);
+  }
+
+  async addOwner(instanceId: number, userId: number): Promise<Response> {
+    return await this.authenticatedFetch(`${this.apiBase}/api/always-on-agent-instances/${instanceId}/owners/`, {
+      method: "POST",
+      body: JSON.stringify({ user: userId }),
+    });
+  }
+
+  async removeOwner(instanceId: number, userId: number): Promise<Response> {
+    return await this.authenticatedFetch(
+      `${this.apiBase}/api/always-on-agent-instances/${instanceId}/owners/${userId}/`,
+      { method: "DELETE" }
+    );
   }
 
   async listEvents(

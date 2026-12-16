@@ -270,10 +270,17 @@ export type AlwaysOnInstance = {
   alwaysOnAgentKey: string;
   createdByUserId: number;
   createdByUserEmail: string;
+  isOwner: boolean;
   conversationId: number;
   status: AlwaysOnInstanceStatus;
   acceptedEventTypes: string[];
   createdAt: string;
+};
+
+export type AlwaysOnOwner = {
+  userId: number;
+  email: string;
+  isServiceAccount: boolean;
 };
 
 export type AlwaysOnEventType = {

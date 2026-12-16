@@ -1,6 +1,6 @@
 import { MouseEvent, useCallback, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Plus } from "lucide-react";
+import { Plus, SettingsIcon } from "lucide-react";
 import { TableCell, TableRow } from "@/components/ui/table.tsx";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select.tsx";
 import { Button } from "@/components/ui/button.tsx";
@@ -10,6 +10,9 @@ import { INSTANCE_STATUS_LABELS } from "@/components/always-on-agents/status-sty
 import { acceptsUserMessages } from "@/components/always-on-agents/chat-history.ts";
 import { ConversationButton } from "@/components/always-on-agents/conversation-button.tsx";
 import { StartInstanceModal } from "@/components/always-on-agents/start-instance-modal.tsx";
+import { InstanceManager } from "@/components/always-on-agents/instance-manager.tsx";
+import { useCanManageInstance } from "@/components/always-on-agents/hooks/use-can-manage-instance.ts";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip.tsx";
 import { ApiClient } from "@/lib/api.ts";
 import { authenticationProviderInstance } from "@/lib/authentication-provider.ts";
 import { useApplicationContext } from "@/lib/use-application-context.ts";
@@ -27,7 +30,7 @@ const STATUS_OPTIONS: [string, string][] = [
 ];
 
 export function InstancesList() {
-  const { account, availableAgents, dataSetId, hasDataSetPermission } = useApplicationContext()!;
+  const { availableAgents, dataSetId, hasDataSetPermission } = useApplicationContext()!;
   const canCreate = hasDataSetPermission(PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.CREATE);
   const canViewAll = hasDataSetPermission(PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.VIEW_ALL);
   const canPushEvents = hasDataSetPermission(PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.PUSH_EVENTS);
@@ -39,13 +42,21 @@ export function InstancesList() {
   const hasActiveFilters = !!(agentId || status);
 
   const [modalOpen, setModalOpen] = useState(false);
+  const [managed, setManaged] = useState<AlwaysOnInstance | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const canManageInstance = useCanManageInstance();
 
   const agentName = (id: number) => availableAgents.find(a => a.id === id)?.name ?? `Agent #${id}`;
 
   const canConverse = (item: AlwaysOnInstance) => acceptsUserMessages(item.acceptedEventTypes)
     && item.status !== "terminated"
-    && item.createdByUserEmail === account?.email
+    && item.isOwner
     && canPushEvents;
+
+  const openManager = (event: MouseEvent, item: AlwaysOnInstance) => {
+    event.stopPropagation();
+    setManaged(item);
+  };
 
   const openConversation = (event: MouseEvent, item: AlwaysOnInstance) => {
     event.stopPropagation();
@@ -97,9 +108,10 @@ export function InstancesList() {
 
       <PaginatedTable
         loadItems={loadItems}
+        itemsReloadDependencies={refreshKey}
         noItemsMessage={hasActiveFilters ? "No always-on agents match your criteria" : "No active always-on agents"}
         tableHeaders={canViewAll
-          ? ["Status", "Agent", "Definition", "Owner", "Started", "Actions"]
+          ? ["Status", "Agent", "Definition", "Started by", "Started", "Actions"]
           : ["Status", "Agent", "Definition", "Started", "Actions"]}
         tableHeaderWidths={canViewAll ? ["12%", "22%", "22%", "24%", "19%", "1%"] : ["12%", "30%", "30%", "27%", "1%"]}
         tableRow={(item: AlwaysOnInstance) => (
@@ -113,18 +125,46 @@ export function InstancesList() {
             <TableCell className="font-mono text-sm">{item.alwaysOnAgentKey}</TableCell>
             {canViewAll && <TableCell>{item.createdByUserEmail}</TableCell>}
             <TableCell>{new Date(item.createdAt).toLocaleString("en-US")}</TableCell>
-            <TableCell className="text-right">
-              <ConversationButton
-                acceptsUserMessages={acceptsUserMessages(item.acceptedEventTypes)}
-                canConverse={canConverse(item)}
-                onOpen={event => openConversation(event, item)}
-              />
+            <TableCell>
+              <div className="flex items-center justify-end gap-2">
+                <ConversationButton
+                  acceptsUserMessages={acceptsUserMessages(item.acceptedEventTypes)}
+                  canConverse={canConverse(item)}
+                  onOpen={event => openConversation(event, item)}
+                />
+                {canManageInstance(item) && (
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button variant="outline" size="sm" onClick={event => openManager(event, item)}>
+                        <SettingsIcon className="h-4 w-4" />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>Manage</p>
+                    </TooltipContent>
+                  </Tooltip>
+                )}
+              </div>
             </TableCell>
           </TableRow>
         )}
       />
 
       <StartInstanceModal open={modalOpen} onOpenChange={setModalOpen} />
+
+      {managed && (
+        <InstanceManager
+          instance={managed}
+          open
+          onOpenChange={open => {
+            if (!open) {
+              setManaged(null);
+              setRefreshKey(key => key + 1);
+            }
+          }}
+          onStatusChanged={status => setManaged(current => current && { ...current, status })}
+        />
+      )}
     </div>
   );
 }
