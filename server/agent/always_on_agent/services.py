@@ -4,7 +4,13 @@ from suvereo_common.always_on_agent import BaseAlwaysOnAgentDefinition
 
 from agent.always_on_agent.inbox_queue import InboxQueue
 from agent.always_on_agent.registry import AlwaysOnAgentDefinitionRegistry
-from agent.models import Agent, AlwaysOnAgentEvent, AlwaysOnAgentInstance, Conversation
+from agent.models import (
+    Agent,
+    AlwaysOnAgentEvent,
+    AlwaysOnAgentInstance,
+    AlwaysOnAgentInstanceOwner,
+    Conversation,
+)
 
 
 class UnknownAlwaysOnAgentError(Exception):
@@ -57,17 +63,24 @@ class AlwaysOnAgentService:
             for event_type in definition.ACCEPTED_EVENT_TYPES
         ]
 
-    def start_instance(self, agent: Agent, owner: AbstractBaseUser, always_on_agent_key: str) -> AlwaysOnAgentInstance:
+    def start_instance(
+        self, agent: Agent, creator: AbstractBaseUser, always_on_agent_key: str
+    ) -> AlwaysOnAgentInstance:
         try:
             definition = AlwaysOnAgentDefinitionRegistry().get_by_key(always_on_agent_key)
         except KeyError as error:
             raise UnknownAlwaysOnAgentError(always_on_agent_key) from error
         if agent.agent_type != definition.AGENT_KEY:
             raise AlwaysOnAgentMismatchError(always_on_agent_key)
-        conversation = Conversation.objects.create(user=owner, data_set=agent.dataset, agent=agent)
-        return AlwaysOnAgentInstance.objects.create(
-            agent=agent, always_on_agent_key=definition.ALWAYS_ON_AGENT_KEY, conversation=conversation
+        conversation = Conversation.objects.create(user=creator, data_set=agent.dataset, agent=agent)
+        instance = AlwaysOnAgentInstance.objects.create(
+            agent=agent,
+            always_on_agent_key=definition.ALWAYS_ON_AGENT_KEY,
+            conversation=conversation,
+            created_by_user=creator,
         )
+        AlwaysOnAgentInstanceOwner.objects.create(instance=instance, user=creator, added_by=creator)
+        return instance
 
     def post_event(
         self,
@@ -75,6 +88,7 @@ class AlwaysOnAgentService:
         event_type: str,
         input: dict,
         priority: int | None = None,
+        pushed_by: AbstractBaseUser | None = None,
     ) -> AlwaysOnAgentEvent:
         if instance.status == AlwaysOnAgentInstance.Status.TERMINATED:
             raise InstanceNotRunningError
@@ -85,7 +99,7 @@ class AlwaysOnAgentService:
         input = definition.validate_event(event_type, input)
         if priority is None:
             priority = AlwaysOnAgentEvent.Priority[definition.get_event_type(event_type).DEFAULT_PRIORITY.upper()].value
-        return InboxQueue(instance).push(event_type, input, priority)
+        return InboxQueue(instance).push(event_type, input, priority, pushed_by)
 
     def resume(self, instance: AlwaysOnAgentInstance) -> None:
         instance.resume()

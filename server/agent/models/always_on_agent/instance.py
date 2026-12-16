@@ -19,6 +19,9 @@ class AlwaysOnAgentInstance(models.Model):
         "agent.Conversation", on_delete=models.PROTECT, related_name="always_on_agent_instance"
     )
     status = models.CharField(max_length=16, choices=Status.choices, default=Status.RUNNING)
+    created_by_user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
     paused_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )

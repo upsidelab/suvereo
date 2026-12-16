@@ -1,5 +1,6 @@
 from collections.abc import Callable
 
+from django.contrib.auth.base_user import AbstractBaseUser
 from django.db import transaction
 from django.utils import timezone
 
@@ -11,12 +12,15 @@ class InboxQueue:
     def __init__(self, instance: AlwaysOnAgentInstance) -> None:
         self._instance = instance
 
-    def push(self, event_type: str, input: dict, priority: int) -> AlwaysOnAgentEvent:
+    def push(
+        self, event_type: str, input: dict, priority: int, pushed_by: AbstractBaseUser | None = None
+    ) -> AlwaysOnAgentEvent:
         event = AlwaysOnAgentEvent.objects.create(
             instance=self._instance,
             type=event_type,
             input=input,
             priority=priority,
+            pushed_by=pushed_by,
         )
         transaction.on_commit(self._wake)
         return event
