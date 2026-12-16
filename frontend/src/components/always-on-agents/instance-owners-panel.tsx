@@ -16,7 +16,7 @@ export interface InstanceOwnersPanelProps {
 }
 
 export function InstanceOwnersPanel({ instanceId, canManage, onChanged }: InstanceOwnersPanelProps) {
-  const loadAccounts = useOwnerCandidates();
+  const { load: loadAccounts, limitation } = useOwnerCandidates();
 
   const loadItems = useCallback(async () => {
     const owners = await api.alwaysOnAgents().listOwners(instanceId);
@@ -53,6 +53,8 @@ export function InstanceOwnersPanel({ instanceId, canManage, onChanged }: Instan
         api.alwaysOnAgents().removeOwner(instanceId, option.id),
         "Could not remove this owner."
       )}
-    />
+    >
+      {canManage && limitation && <p className="text-sm text-muted-foreground mb-4">{limitation}</p>}
+    </AssignmentPanel>
   );
 }
