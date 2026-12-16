@@ -107,7 +107,7 @@ export default function AgentsTable() {
 
       {isAccessDenied ? (
         <div className="text-center py-12">
-          <p className="text-lg font-medium text-gray-500">You don't have permission to view this data set's agents.</p>
+          <p className="text-lg font-medium text-fg-tertiary">You don't have permission to view this data set's agents.</p>
         </div>
       ) : (
         <PaginatedTable
@@ -119,7 +119,7 @@ export default function AgentsTable() {
             return (<TableRow key={index}>
               <TableCell>
                 <div className="flex items-center gap-2">
-                  {item.corrupted && <AlertTriangle className="h-4 w-4 text-yellow-500" />}
+                  {item.corrupted && <AlertTriangle className="h-4 w-4 text-status-warning-dot" />}
                   <span className={item.corrupted ? "text-muted-foreground" : ""}>
                       {item.name}
                     </span>

@@ -44,7 +44,7 @@ export function ServiceAccountsList() {
       )}
       {isAccessDenied ? (
         <div className="text-center py-12">
-          <p className="text-lg font-medium text-gray-500">You don't have permission to view service accounts.</p>
+          <p className="text-lg font-medium text-fg-tertiary">You don't have permission to view service accounts.</p>
         </div>
       ) : (
         <PaginatedTable<ServiceAccount>

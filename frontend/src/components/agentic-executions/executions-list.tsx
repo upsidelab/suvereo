@@ -119,7 +119,7 @@ export function ExecutionsList() {
 
       {isAccessDenied ? (
         <div className="text-center py-12">
-          <p className="text-lg font-medium text-gray-500">
+          <p className="text-lg font-medium text-fg-tertiary">
             You don't have permission to view this data set's agentic executions.
           </p>
         </div>

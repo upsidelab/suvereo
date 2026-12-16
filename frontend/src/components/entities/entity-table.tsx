@@ -36,7 +36,7 @@ export function EntityTable({ dataSetId, entityType }: EntityTableProps) {
   if (isAccessDenied) {
     return (
       <div className="text-center py-12">
-        <p className="text-lg font-medium text-gray-500">
+        <p className="text-lg font-medium text-fg-tertiary">
           You don't have access to this data set's {entityType.label.toLowerCase()}.
         </p>
       </div>

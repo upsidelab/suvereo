@@ -85,20 +85,20 @@ export function NewChat({ onPendingMessage }: NewChatProps) {
       <PageHeading
         title={emptyState && emptyState.title || selectedAgent!.name}
         description={emptyState && emptyState.description || 'Start a new conversation.'}
-        className="sticky top-4 bg-white z-10"
+        className="sticky top-4 bg-background z-10"
       />
       {
         emptyState ? (
           <div className="flex flex-col h-full px-4 pt-4">
             <div className="grow flex items-center justify-center">
               <div className="text-center space-y-4">
-                <h2 className="text-xl font-semibold text-gray-900">{emptyState.title}</h2>
-                <p className="text-gray-600 max-w-md">
+                <h2 className="text-xl font-semibold text-fg-primary">{emptyState.title}</h2>
+                <p className="text-fg-secondary max-w-md">
                   {emptyState.description}
                 </p>
               </div>
             </div>
-            <div className="bottom-0 sticky flex-shrink-0 bg-white pb-4">
+            <div className="bottom-0 sticky flex-shrink-0 bg-background pb-4">
             </div>
           </div>
         ) : (
@@ -107,7 +107,7 @@ export function NewChat({ onPendingMessage }: NewChatProps) {
               {agentDetails?.description && (
                 <div className="text-center space-y-4 max-w-2xl px-6">
                   <div className="bg-background rounded-lg p-6">
-                    <p className="text-gray-500 text-base leading-relaxed">
+                    <p className="text-fg-tertiary text-base leading-relaxed">
                       {agentDetails.description}
                     </p>
                   </div>

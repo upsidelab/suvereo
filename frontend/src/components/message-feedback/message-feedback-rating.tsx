@@ -17,7 +17,7 @@ const values = [
 export function MessageFeedbackRating({onRatingChange, rating, disabled}: MessageFeedbackRatingProps) {
   const classNamesForButton = (value: number) => {
     if (value === rating) {
-      return "border border-black";
+      return "border border-fg-primary";
     }
     return "";
   };

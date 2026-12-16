@@ -1,16 +1,16 @@
 import { AlwaysOnEventStatus, AlwaysOnInstanceStatus } from "@/lib/types.ts";
 
 export const INSTANCE_STYLES: Record<AlwaysOnInstanceStatus, [string, string]> = {
-  running: ["Running", "bg-green-100 text-green-700"],
-  paused: ["Paused", "bg-amber-100 text-amber-700"],
+  running: ["Running", "bg-status-success-subtle text-status-success-text"],
+  paused: ["Paused", "bg-status-warning-subtle text-status-warning-text"],
   terminated: ["Terminated", "bg-muted text-muted-foreground"],
 };
 
 export const EVENT_STYLES: Record<AlwaysOnEventStatus, [string, string]> = {
   pending: ["Pending", "bg-muted text-muted-foreground"],
-  in_progress: ["In progress", "bg-blue-100 text-blue-700"],
-  finished: ["Finished", "bg-green-100 text-green-700"],
-  failed: ["Failed", "bg-red-100 text-red-700"],
+  in_progress: ["In progress", "bg-status-info-subtle text-status-info-text"],
+  finished: ["Finished", "bg-status-success-subtle text-status-success-text"],
+  failed: ["Failed", "bg-status-danger-subtle text-status-danger-text"],
 };
 
 export const INSTANCE_STATUS_LABELS = Object.fromEntries(
