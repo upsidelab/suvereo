@@ -55,6 +55,7 @@ class AgentBuilder(BaseAgentBuilder[ConfigT]):
         self._embeddings_registry = None
         self._data_set_id = None
         self._agent_id = None
+        self._sandbox_service = None
         self._injector = None
 
     def build(self) -> BaseAgent:
@@ -63,6 +64,8 @@ class AgentBuilder(BaseAgentBuilder[ConfigT]):
         self._build_and_set_repositories(model_registry)
         self._data_set_id = self._repositories.conversation.get_data_set_id(self.conversation_id)
         self._agent_id = self._repositories.conversation.get_agent_id(self.conversation_id)
+        agent = self._repositories.agent.get_by_id(self._agent_id)
+        self._sandbox_service = self._config.sandbox_service if agent.sandbox_enabled else None
         self._llm_registry = self._build_llm_registry()
         self._embeddings_registry = self._build_embeddings_registry()
         self._llm = self._build_llm(self._config.llm)
@@ -228,14 +231,14 @@ class AgentBuilder(BaseAgentBuilder[ConfigT]):
         self, default_llm: BaseLanguageModel, injector: BaseInjector, taken_names: set[str]
     ) -> list[BaseFileTool]:
         """The sandbox provider's tools, when the agent has a sandbox; names the agent already uses are skipped."""
-        if not self._config.sandbox_service:
+        if not self._sandbox_service:
             return []
         try:
             return [
                 self._build_file_tool(
                     config=FileToolConfig(tool_class=tool_class), default_llm=default_llm, injector=injector
                 )
-                for tool_class in self._config.sandbox_service().tools(self._data_set_id)
+                for tool_class in self._sandbox_service().tools(self._data_set_id)
                 if tool_class.NAME not in taken_names
             ]
         except SandboxDisabled:
@@ -302,9 +305,9 @@ class AgentBuilder(BaseAgentBuilder[ConfigT]):
         )
 
     def _inject_sandbox(self, injector: BaseInjector) -> None:
-        if self._config.sandbox_service:
+        if self._sandbox_service:
             injector.sandbox = ScopedSandbox(
-                self._config.sandbox_service(), self._data_set_id, conversation_scope(self.conversation_id)
+                self._sandbox_service(), self._data_set_id, conversation_scope(self.conversation_id)
             )
 
     def _build_agent_callback_handler(self) -> BaseCallbackHandler | None:

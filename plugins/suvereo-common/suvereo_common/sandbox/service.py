@@ -2,6 +2,7 @@ from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING, Any
 
 from suvereo_common.sandbox.resources_config import SandboxResourcesConfig
+from suvereo_common.sandbox.result import ExecResult
 from suvereo_common.sandbox.sandbox import BaseSandbox
 
 if TYPE_CHECKING:
@@ -42,3 +43,10 @@ class BaseSandboxService(ABC):
         Raises SandboxDisabled when the data set has no sandbox and SandboxUnavailable when its provider
         isn't installed.
         """
+
+    def report_reset(self, data_set_id: Any, scope: str, result: ExecResult) -> ExecResult:
+        """Return a shell or Python result marked with a restart of the scope's sandbox not reported yet.
+
+        The default reports nothing.
+        """
+        return result

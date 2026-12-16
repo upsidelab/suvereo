@@ -81,6 +81,7 @@ class AgentSerializer(ParentDataContextSerializerMixin, serializers.ModelSeriali
             "created_at",
             "updated_at",
             "file_upload",
+            "sandbox_enabled",
             "tool_providing_integrations",
         ]
         read_only_fields = ["id", "created_at", "updated_at", "file_upload"]
