@@ -10,6 +10,8 @@ from suvereo_common.structures import RepositoriesInstances
 class BaseInjector(ABC):
     """Gives agents and tools access to data and conversation memory."""
 
+    _sandbox: BaseSandbox | None = None
+
     def __init__(self, repositories: RepositoriesInstances):
         self.repositories = repositories
 
@@ -30,5 +32,14 @@ class BaseInjector(ABC):
 
     @property
     def sandbox(self) -> BaseSandbox:
-        """The conversation's sandbox, started on first use; raises SandboxDisabled when the data set has none."""
-        raise SandboxDisabled()
+        """The conversation's sandbox, started on first use.
+
+        Raises SandboxDisabled, on access or on the first call, when the data set has no sandbox.
+        """
+        if self._sandbox is None:
+            raise SandboxDisabled()
+        return self._sandbox
+
+    @sandbox.setter
+    def sandbox(self, sandbox: BaseSandbox | None) -> None:
+        self._sandbox = sandbox

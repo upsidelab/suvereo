@@ -5,10 +5,9 @@ from celery.exceptions import SoftTimeLimitExceeded
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 from model_bakery import baker
-from suvereo_common.sandbox import SandboxDisabled, SandboxUnavailable
+from suvereo_common.sandbox import SandboxDisabled, SandboxUnavailable, conversation_scope, execution_scope
 
 from agent.models import AgenticExecution, Conversation, SandboxSession
-from agent.sandbox.scopes import conversation_scope, execution_scope
 from agent.sandbox.services import SandboxService
 from agent.services import ConversationDeletionService
 from catalog.models import DataSet

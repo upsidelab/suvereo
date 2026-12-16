@@ -14,6 +14,7 @@ from suvereo_common.structures import LLMFile
 
 from account.authorization import PERMISSIONS, datasets_with_permission
 from account.models import User
+from agent.conversation.services.conversation_file_attach_service import ConversationFileAttachService
 from agent.models import Conversation, Message
 from agent.models.agent import Agent
 from agent.models.conversation import ConversationFile
@@ -81,12 +82,11 @@ class DjangoConversationRepository(BaseDjangoRepository[Conversation], BaseConve
         return [file.get_llm_file_object() for file in self.get_by_id(pk=conversation_id).files.filter(is_hidden=False)]
 
     def get_file_objects(self, conversation_id: Any, file_ids: list[Any]) -> list[LLMFile]:
-        return [
-            file.get_llm_file_object()
-            for file in ConversationFile.objects.filter(
-                conversation_id=conversation_id, id__in=file_ids, is_hidden=False
-            ).order_by("created_at")
-        ]
+        files = ConversationFile.objects.filter(conversation_id=conversation_id, id__in=file_ids, is_hidden=False)
+        return [file.get_llm_file_object() for file in files.exclude(llm_content="").order_by("created_at")]
+
+    def attach_file(self, conversation_id: int, name: str, content: bytes, content_type: str) -> ConversationFile:
+        return ConversationFileAttachService().attach(self.get_by_id(conversation_id), name, content, content_type)
 
 
 class DjangoDataSetRepository(BaseDjangoRepository[DataSet], BaseDataSetRepository[DataSet]):
