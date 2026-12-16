@@ -1,7 +1,11 @@
 from datetime import timedelta
 
-SANDBOX_PROVIDERS: list[str] = []
-SANDBOX_TEMPLATES: list[str] = []
+from environ import Env
+
+_env = Env()
+
+SANDBOX_PROVIDERS: list[str] = _env.list("SANDBOX_PROVIDERS", default=[])
+SANDBOX_TEMPLATES: list[str] = _env.list("SANDBOX_TEMPLATES", default=[])
 SANDBOX_DEFAULT_TEMPLATE = "python-data"
 SANDBOX_IDLE_TIMEOUT = timedelta(minutes=20)
 SANDBOX_MAX_LIFETIME = timedelta(hours=24)

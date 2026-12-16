@@ -16,7 +16,7 @@ adrs/         Architectural decision records — the why behind intentional desi
 scripts/      Repository tooling: scripts/lint/check_conventions.py checks the code conventions ruff has no rule for
 ```
 
-Docker: `docker-compose.yml` (production), `docker-compose.development.yml` (development; postgres with pgvector, redis, api, frontend, worker, beat).
+Docker: `docker-compose.yml` (production), `docker-compose.development.yml` (development; postgres with pgvector, redis, api, frontend, worker, beat, and `sandbox-docker`, a Docker-in-Docker host for sandboxes whose images `sandbox-images` builds).
 
 Each plugin under `plugins/` is a standalone Poetry package. Contracts shared by all of them live in `plugins/suvereo-common` — see its `AGENTS.md`.
 

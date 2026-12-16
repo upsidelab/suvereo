@@ -9,6 +9,7 @@ from suvereo_common.sandbox import SandboxDisabled, SandboxUnavailable, conversa
 
 from agent.models import AgenticExecution, Conversation, SandboxSession
 from agent.sandbox.services import SandboxService
+from agent.sandbox.tests.sandbox_mocks import MockSandbox, MockSandboxTool
 from agent.services import ConversationDeletionService
 from catalog.models import DataSet
 from catalog.services import DataSetDeletionService
@@ -17,6 +18,34 @@ from pecl import settings
 pytestmark = pytest.mark.django_db
 
 SCOPE = "conversation:1"
+
+
+class TestTools:
+    def test_the_data_sets_provider_gives_its_sandbox_class_without_starting_a_sandbox(
+        self, provider, sandbox_data_set
+    ):
+        assert SandboxService().sandbox_class(sandbox_data_set.id) is MockSandbox
+        assert provider.created == []
+
+    def test_a_provider_without_a_sandbox_class_is_unavailable(self):
+        data_set = baker.make(DataSet, sandbox_provider="Sandboxless")
+
+        with pytest.raises(SandboxUnavailable, match="doesn't set SANDBOX"):
+            SandboxService().sandbox_class(data_set.id)
+
+    def test_the_data_sets_provider_gives_its_tools_without_starting_a_sandbox(self, provider, sandbox_data_set):
+        assert SandboxService().tools(sandbox_data_set.id) == [MockSandboxTool]
+        assert provider.created == []
+
+    def test_a_data_set_without_a_provider_has_no_sandbox_tools(self, data_set):
+        with pytest.raises(SandboxDisabled):
+            SandboxService().tools(data_set.id)
+
+    def test_a_provider_that_is_not_installed_is_unavailable(self):
+        data_set = baker.make(DataSet, sandbox_provider="Removed")
+
+        with pytest.raises(SandboxUnavailable, match="isn't installed"):
+            SandboxService().tools(data_set.id)
 
 
 class TestGet:

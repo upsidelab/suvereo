@@ -9,6 +9,7 @@ packages = [{ include = "suvereo_sandbox_docker" }]
 [tool.poetry.dependencies]
 python = "^3.10"
 suvereo-common = ">=1.0.0,<2"
+suvereo-agent-tools = ">=1.0.0,<2"
 docker = "^7.1"
 
 

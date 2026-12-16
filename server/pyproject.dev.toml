@@ -34,6 +34,7 @@ dependencies = [
 [tool.poetry.group.dev.dependencies]
 suvereo-common = { path = "../plugins/suvereo-common", develop = true }
 suvereo-model-openai = { path = "../plugins/suvereo-model-openai", develop = true }
+suvereo-sandbox-docker = { path = "../plugins/suvereo-sandbox-docker", develop = true }
 
 [tool.poetry]
 package-mode = false

@@ -4,4 +4,6 @@ Runs Suvereo sandboxes as locked-down Docker containers: no network, read-only r
 
 Add `suvereo_sandbox_docker.DockerSandboxProvider` to `SANDBOX_PROVIDERS` and `suvereo_sandbox_docker.PYTHON_DATA_TEMPLATE` to `SANDBOX_TEMPLATES`. The provider connects through the standard Docker environment (`DOCKER_HOST`, `DOCKER_TLS_VERIFY`, `DOCKER_CERT_PATH`). Set `SANDBOX_DOCKER_RUNTIME=runsc` to run sandboxes under gVisor on hosts that have it.
 
+Agents whose data set uses this provider get its sandbox tools automatically: `run_python` and `run_shell` (persistent Python and bash sessions), `list_packages` (the installed Python packages), `read_file`, `write_file`, and `start_job`, `job_status` and `stop_job` for background work longer than the per-call time limit. New or changed files in `/workspace/output` are attached to the conversation.
+
 The images are in `images/`; see `AGENTS.md`.
