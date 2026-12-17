@@ -6,7 +6,7 @@ import { ChatItem, compileChatHistory, USER_MESSAGE_TYPE } from "@/components/al
 
 const api = new ApiClient(authenticationProviderInstance);
 const POLL_MS = 3000;
-const HISTORY_SIZE = 10;
+const HISTORY_SIZE = 50;
 const TAIL_SIZE = 25;
 
 const SETTLED = "finished,failed";
