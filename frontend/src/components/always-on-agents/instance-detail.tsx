@@ -96,9 +96,7 @@ export function InstanceDetail() {
         title={instance.alwaysOnAgentKey}
         description={`Agent: ${agentName(instance.agentId)}`}
       >
-        <div className="ml-auto flex items-center gap-3">
-          <InstanceStatusBadge status={instance.status} />
-        </div>
+        <InstanceStatusBadge status={instance.status} />
       </PageHeading>
 
       <div className="space-y-6">

@@ -8,7 +8,7 @@ export interface PageMainProps {
 
 export function PageMain({ children, className }: PageMainProps) {
   return (
-    <div className={cn("py-4 px-8", className)}>
+    <div className={cn("mx-auto w-full max-w-[calc(var(--size-content)+64px)] px-8 py-10", className)}>
       {children}
     </div>
   )

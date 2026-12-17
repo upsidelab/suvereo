@@ -80,9 +80,7 @@ export function AgenticExecutionDetailPage() {
         title={execution.execution_key}
         description={`Agent: ${agentName(execution.agent)}`}
       >
-        <div className="ml-auto flex items-center gap-3">
-          <ExecutionStatusBadge status={execution.status} />
-        </div>
+        <ExecutionStatusBadge status={execution.status} />
       </PageHeading>
 
       <div className="space-y-6">
