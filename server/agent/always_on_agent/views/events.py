@@ -14,13 +14,17 @@ from suvereo_common.always_on_agent import EventTypeNotAcceptedError, InvalidEve
 
 from agent.always_on_agent.pagination import AlwaysOnAgentPagination
 from agent.always_on_agent.serializers import (
-    PRIORITY_BY_NAME,
     AlwaysOnAgentEventSerializer,
     PostEventSerializer,
 )
 from agent.always_on_agent.services import (
+    ORDERINGS,
+    PRIORITIES,
+    AlwaysOnAgentEventListingService,
     AlwaysOnAgentService,
+    EventFilters,
     InstanceNotRunningError,
+    InvalidEventFiltersError,
     UnknownAlwaysOnAgentError,
 )
 from agent.always_on_agent.views.access import can_push_events, instances_visible_to
@@ -34,22 +38,12 @@ class AlwaysOnAgentEventsView(ListAPIView):
 
     def get_queryset(self) -> QuerySet[AlwaysOnAgentEvent]:
         instance = get_object_or_404(instances_visible_to(self.request), pk=self.kwargs["instance_id"])
-        events = instance.events.all()
-        type_filter = self.request.query_params.get("type")
-        if type_filter is not None:
-            events = events.filter(type=type_filter)
-        priority_filter = self.request.query_params.get("priority")
-        if priority_filter is not None:
-            if priority_filter not in PRIORITY_BY_NAME:
-                raise ValidationError({"priority": [f"Must be one of: {', '.join(PRIORITY_BY_NAME)}."]})
-            events = events.filter(priority=PRIORITY_BY_NAME[priority_filter])
-        status_filter = self.request.query_params.get("status")
-        if status_filter is None:
-            return events.order_by("-id")
-        events = events.filter(status=status_filter)
-        if status_filter == AlwaysOnAgentEvent.Status.PENDING:
-            return events.order_by("-priority", "id")
-        return events.order_by("-id")
+        try:
+            return AlwaysOnAgentEventListingService().list(
+                instance, EventFilters.from_query_params(self.request.query_params)
+            )
+        except InvalidEventFiltersError as error:
+            raise ValidationError(error.errors) from error
 
     @swagger_auto_schema(
         operation_description="List the events of an instance, newest first, paginated. With status=pending they "
@@ -58,22 +52,42 @@ class AlwaysOnAgentEventsView(ListAPIView):
             openapi.Parameter(
                 "status",
                 openapi.IN_QUERY,
-                description="Only events with this status: pending (the queue), in_progress, finished or failed",
+                description="Only events with this status, or a comma-separated list of them: pending (the queue), "
+                "in_progress, finished or failed",
                 type=openapi.TYPE_STRING,
                 enum=AlwaysOnAgentEvent.Status.values,
             ),
             openapi.Parameter(
-                "type", openapi.IN_QUERY, description="Only events of this type", type=openapi.TYPE_STRING
+                "type",
+                openapi.IN_QUERY,
+                description="Only events of this type, or a comma-separated list of types",
+                type=openapi.TYPE_STRING,
             ),
             openapi.Parameter(
                 "page_size", openapi.IN_QUERY, description="Page size, at most 200", type=openapi.TYPE_INTEGER
+            ),
+            openapi.Parameter(
+                "ordering",
+                openapi.IN_QUERY,
+                description="Order by id or finished_at, descending with a leading minus. Replaces the default order",
+                type=openapi.TYPE_STRING,
+                enum=list(ORDERINGS),
+            ),
+            openapi.Parameter(
+                "event_count_between_previous_of_type",
+                openapi.IN_QUERY,
+                description="With true, each event carries event_count_between_previous_of_type: how many events of "
+                "other types lie between the previous event of its type (or types) and itself, in the requested "
+                "ordering: id (all events) or finished_at (finished and failed ones). Requires type, and for "
+                "finished_at also a status of finished, failed or both.",
+                type=openapi.TYPE_BOOLEAN,
             ),
             openapi.Parameter(
                 "priority",
                 openapi.IN_QUERY,
                 description="Only events with this priority",
                 type=openapi.TYPE_STRING,
-                enum=list(PRIORITY_BY_NAME),
+                enum=list(PRIORITIES),
             ),
         ],
         responses={

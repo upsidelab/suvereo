@@ -130,6 +130,7 @@ class AlwaysOnAgentEventSerializer(serializers.Serializer):
     pushed_by = serializers.IntegerField(source="pushed_by_id", allow_null=True)
     created_at = serializers.DateTimeField()
     finished_at = serializers.DateTimeField(allow_null=True)
+    event_count_between_previous_of_type = serializers.IntegerField(allow_null=True, default=None)
 
 
 class AddOwnerSerializer(serializers.Serializer):

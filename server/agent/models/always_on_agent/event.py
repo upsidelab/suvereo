@@ -30,5 +30,8 @@ class AlwaysOnAgentEvent(models.Model):
     finished_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
-        indexes = [models.Index(fields=["instance", "status", "-priority", "id"])]
+        indexes = [
+            models.Index(fields=["instance", "status", "-priority", "id"]),
+            models.Index(fields=["instance", "finished_at", "id"], name="alwayson_event_finished_idx"),
+        ]
         db_table_comment = "An entry in the inbox of an always-on instance. Each event is handled by one turn."
