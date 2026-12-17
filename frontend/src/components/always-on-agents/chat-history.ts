@@ -30,6 +30,7 @@ export type ChatSource = {
   recentHasMore: boolean;
   active: AlwaysOnEvent[];
   activeHasMore: boolean;
+  windowSize: number;
 };
 
 const PRIORITY_RANK = { high: 0, normal: 1, low: 2 };
@@ -108,6 +109,10 @@ export function compileChatHistory(source: ChatSource, turnsByEvent: Map<number,
   }
 
   if (source.activeHasMore) {
+    const summaries = items.filter((item): item is ChatSummaryItem => item.kind === "summary");
+    const waiting = summaries.reduce((total, item) => total + item.waiting, 0);
+    const last = summaries[summaries.length - 1];
+    if (last && waiting > source.windowSize) last.waiting = Math.max(0, last.waiting - (waiting - source.windowSize));
     if (summary) summary.waitingMore = true;
     else items.push({ ...emptySummary("waiting-more"), waitingMore: true });
   }

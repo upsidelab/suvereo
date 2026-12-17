@@ -6,7 +6,7 @@ import { ChatItem, compileChatHistory, USER_MESSAGE_TYPE } from "@/components/al
 
 const api = new ApiClient(authenticationProviderInstance);
 const POLL_MS = 3000;
-const HISTORY_SIZE = 50;
+const HISTORY_SIZE = 10;
 const TAIL_SIZE = 25;
 
 const SETTLED = "finished,failed";
@@ -29,6 +29,8 @@ export function useInstanceChat(instanceId: number, instanceStatus: AlwaysOnInst
   const settledTurns = useRef<Map<number, AlwaysOnTurn[]>>(new Map());
   const knownHistory = useRef<Map<number, AlwaysOnEvent>>(new Map());
   const loadedPages = useRef(0);
+  const awaited = useRef<Set<number>>(new Set());
+  const [awaitedCount, setAwaitedCount] = useState(0);
 
   const fetchMessagePage = useCallback(
     (page: number) =>
@@ -70,15 +72,18 @@ export function useInstanceChat(instanceId: number, instanceStatus: AlwaysOnInst
 
   const refresh = useCallback(async () => {
     const events = api.alwaysOnAgents();
-    const [tail, pending, inProgress] = await Promise.all([
-      events.listEvents(instanceId, { status: SETTLED, ordering: "-finished_at" }, 1, TAIL_SIZE),
+    const [pending, inProgress, awaitedNow] = await Promise.all([
       events.listEvents(instanceId, { status: "pending" }, 1, TAIL_SIZE),
       events.listEvents(instanceId, { status: "in_progress" }, 1, TAIL_SIZE),
+      Promise.all([...awaited.current].map(id => events.getEvent(instanceId, id))),
     ]);
+    const tail = await events.listEvents(instanceId, { status: SETTLED, ordering: "-finished_at" }, 1, TAIL_SIZE);
 
+    const settledAwaited = awaitedNow.filter(isSettled);
     const newMessages: AlwaysOnEvent[] = [];
     const needsMessages = !loadedPages.current
-      || tail.results.some(event => isUserMessage(event) && !knownHistory.current.has(event.id));
+      || tail.results.some(event => isUserMessage(event) && !knownHistory.current.has(event.id))
+      || settledAwaited.some(event => !knownHistory.current.has(event.id));
     if (needsMessages) {
       const page = await fetchMessagePage(1);
       newMessages.push(...page.results);
@@ -89,9 +94,15 @@ export function useInstanceChat(instanceId: number, instanceStatus: AlwaysOnInst
     }
 
     const settledIds = new Set(tail.results.map(event => event.id));
-    const activeEvents = [...inProgress.results, ...pending.results].filter(event => !settledIds.has(event.id));
+    const unsettled = new Map<number, AlwaysOnEvent>();
+    for (const event of [...awaitedNow.filter(item => !isSettled(item)), ...inProgress.results, ...pending.results]) {
+      if (!settledIds.has(event.id) && !unsettled.has(event.id)) unsettled.set(event.id, event);
+    }
+    const activeEvents = [...unsettled.values()];
     await refreshTurns([...newMessages, ...activeEvents]);
 
+    for (const event of settledAwaited) awaited.current.delete(event.id);
+    setAwaitedCount(awaited.current.size);
     if (newMessages.length) mergeHistory(newMessages);
     setRecent({ events: tail.results, hasMore: Boolean(tail.next) });
     setActive({ events: activeEvents, hasMore: Boolean(pending.next || inProgress.next) });
@@ -123,13 +134,15 @@ export function useInstanceChat(instanceId: number, instanceStatus: AlwaysOnInst
   }, [fetchMessagePage, refreshTurns, mergeHistory]);
 
   const hasActiveEvents = active.events.length > 0;
-  const shouldPoll = !loaded || (instanceStatus === "running" && hasActiveEvents)
+  const shouldPoll = !loaded || (instanceStatus === "running" && (awaitedCount > 0 || hasActiveEvents))
     || active.events.some(event => event.status === "in_progress");
 
   useEffect(() => {
     settledTurns.current = new Map();
     knownHistory.current = new Map();
     loadedPages.current = 0;
+    awaited.current = new Set();
+    setAwaitedCount(0);
     setLoaded(false);
     setHistory(new Map());
     setHasEarlier(false);
@@ -158,7 +171,9 @@ export function useInstanceChat(instanceId: number, instanceStatus: AlwaysOnInst
   }, [shouldPoll, refresh]);
 
   const send = useCallback(async (text: string) => {
-    await api.alwaysOnAgents().postEvent(instanceId, USER_MESSAGE_TYPE, { text });
+    const event = await api.alwaysOnAgents().postEvent(instanceId, USER_MESSAGE_TYPE, { text });
+    awaited.current.add(event.id);
+    setAwaitedCount(awaited.current.size);
     await refresh();
   }, [instanceId, refresh]);
 
@@ -169,6 +184,7 @@ export function useInstanceChat(instanceId: number, instanceStatus: AlwaysOnInst
       recentHasMore: recent.hasMore,
       active: active.events,
       activeHasMore: active.hasMore,
+      windowSize: TAIL_SIZE,
     },
     turns
   );

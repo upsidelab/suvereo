@@ -158,6 +158,10 @@ export class AlwaysOnAgentsApiClient extends BaseApiClient {
     return mapPage(await this.request(`/api/always-on-agent-instances/${instanceId}/events/?${params}`), toEvent);
   }
 
+  async getEvent(instanceId: number, eventId: number): Promise<AlwaysOnEvent> {
+    return toEvent(await this.request(`/api/always-on-agent-instances/${instanceId}/events/${eventId}/`));
+  }
+
   async listTurns(instanceId: number, eventIds: number[], pageSize: number = 200): Promise<AlwaysOnTurn[]> {
     const params = new URLSearchParams({ event_ids: eventIds.join(","), page_size: pageSize.toString() });
     const page = await this.request(`/api/always-on-agent-instances/${instanceId}/turns/?${params}`);
