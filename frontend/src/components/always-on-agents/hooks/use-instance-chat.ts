@@ -6,69 +6,153 @@ import { ChatItem, compileChatHistory, USER_MESSAGE_TYPE } from "@/components/al
 
 const api = new ApiClient(authenticationProviderInstance);
 const POLL_MS = 3000;
-const HISTORY_SIZE = 200;
+const HISTORY_SIZE = 50;
+const TAIL_SIZE = 25;
 
+const SETTLED = "finished,failed";
 const isSettled = (event: AlwaysOnEvent) => event.status === "finished" || event.status === "failed";
+const isUserMessage = (event: AlwaysOnEvent) => event.type === USER_MESSAGE_TYPE;
+
+type Window = { events: AlwaysOnEvent[]; hasMore: boolean };
+
+const emptyWindow: Window = { events: [], hasMore: false };
 
 export function useInstanceChat(instanceId: number, instanceStatus: AlwaysOnInstanceStatus) {
-  const [events, setEvents] = useState<AlwaysOnEvent[]>([]);
+  const [history, setHistory] = useState<Map<number, AlwaysOnEvent>>(new Map());
+  const [hasEarlier, setHasEarlier] = useState(false);
+  const [loadingEarlier, setLoadingEarlier] = useState(false);
+  const [recent, setRecent] = useState<Window>(emptyWindow);
+  const [active, setActive] = useState<Window>(emptyWindow);
   const [turns, setTurns] = useState<Map<number, AlwaysOnTurn[]>>(new Map());
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const settledTurns = useRef<Map<number, AlwaysOnTurn[]>>(new Map());
+  const knownHistory = useRef<Map<number, AlwaysOnEvent>>(new Map());
+  const loadedPages = useRef(0);
 
-  const refresh = useCallback(async (): Promise<AlwaysOnEvent[]> => {
-    const page = await api.alwaysOnAgents().listEvents(instanceId, {}, 1, HISTORY_SIZE);
-    const fetched = page.results;
+  const fetchMessagePage = useCallback(
+    (page: number) =>
+      api.alwaysOnAgents().listEvents(
+        instanceId,
+        { type: USER_MESSAGE_TYPE, status: SETTLED, ordering: "-finished_at", eventCountBetweenPreviousOfType: true },
+        page,
+        HISTORY_SIZE
+      ),
+    [instanceId]
+  );
 
-    const missing = fetched
-      .filter(event => event.type === USER_MESSAGE_TYPE && event.status !== "pending")
-      .filter(event => !settledTurns.current.has(event.id))
-      .map(event => event.id);
-    const fetchedTurns = missing.length ? await api.alwaysOnAgents().listTurns(instanceId, missing) : [];
+  const refreshTurns = useCallback(
+    async (events: AlwaysOnEvent[]) => {
+      const missing = events
+        .filter(event => isUserMessage(event) && event.status !== "pending")
+        .filter(event => !settledTurns.current.has(event.id))
+        .map(event => event.id);
+      const fetched = missing.length ? await api.alwaysOnAgents().listTurns(instanceId, missing) : [];
 
-    const byEvent = new Map<number, AlwaysOnTurn[]>();
-    for (const turn of fetchedTurns) byEvent.set(turn.eventId, [...(byEvent.get(turn.eventId) ?? []), turn]);
-    for (const event of fetched) {
-      if (isSettled(event) && byEvent.has(event.id)) settledTurns.current.set(event.id, byEvent.get(event.id)!);
+      const byEvent = new Map<number, AlwaysOnTurn[]>();
+      for (const turn of fetched) byEvent.set(turn.eventId, [...(byEvent.get(turn.eventId) ?? []), turn]);
+      for (const event of events) {
+        if (isSettled(event) && byEvent.has(event.id)) settledTurns.current.set(event.id, byEvent.get(event.id)!);
+      }
+      setTurns(() => {
+        const merged = new Map(settledTurns.current);
+        for (const [eventId, eventTurns] of byEvent) if (!merged.has(eventId)) merged.set(eventId, eventTurns);
+        return merged;
+      });
+    },
+    [instanceId]
+  );
+
+  const mergeHistory = useCallback((events: AlwaysOnEvent[]) => {
+    for (const event of events) knownHistory.current.set(event.id, event);
+    setHistory(new Map(knownHistory.current));
+  }, []);
+
+  const refresh = useCallback(async () => {
+    const events = api.alwaysOnAgents();
+    const [tail, pending, inProgress] = await Promise.all([
+      events.listEvents(instanceId, { status: SETTLED, ordering: "-finished_at" }, 1, TAIL_SIZE),
+      events.listEvents(instanceId, { status: "pending" }, 1, TAIL_SIZE),
+      events.listEvents(instanceId, { status: "in_progress" }, 1, TAIL_SIZE),
+    ]);
+
+    const newMessages: AlwaysOnEvent[] = [];
+    const needsMessages = !loadedPages.current
+      || tail.results.some(event => isUserMessage(event) && !knownHistory.current.has(event.id));
+    if (needsMessages) {
+      const page = await fetchMessagePage(1);
+      newMessages.push(...page.results);
+      if (!loadedPages.current) {
+        loadedPages.current = 1;
+        setHasEarlier(Boolean(page.next));
+      }
     }
 
-    const merged = new Map(settledTurns.current);
-    for (const [eventId, eventTurns] of byEvent) if (!merged.has(eventId)) merged.set(eventId, eventTurns);
+    const settledIds = new Set(tail.results.map(event => event.id));
+    const activeEvents = [...inProgress.results, ...pending.results].filter(event => !settledIds.has(event.id));
+    await refreshTurns([...newMessages, ...activeEvents]);
 
-    setEvents(fetched);
-    setTurns(merged);
+    if (newMessages.length) mergeHistory(newMessages);
+    setRecent({ events: tail.results, hasMore: Boolean(tail.next) });
+    setActive({ events: activeEvents, hasMore: Boolean(pending.next || inProgress.next) });
     setLoaded(true);
     setError(null);
-    return fetched;
-  }, [instanceId]);
+  }, [instanceId, fetchMessagePage, refreshTurns, mergeHistory]);
 
-  const hasActiveEvents = events.some(event => event.status === "pending" || event.status === "in_progress");
+  const loadEarlier = useCallback(async () => {
+    setLoadingEarlier(true);
+    try {
+      let page = loadedPages.current;
+      let fresh: AlwaysOnEvent[] = [];
+      let more = true;
+      while (more && !fresh.length) {
+        page += 1;
+        const result = await fetchMessagePage(page);
+        fresh = result.results.filter(event => !knownHistory.current.has(event.id));
+        more = Boolean(result.next);
+      }
+      loadedPages.current = page;
+      await refreshTurns(fresh);
+      mergeHistory(fresh);
+      setHasEarlier(more);
+    } catch {
+      setError("Could not load earlier messages.");
+    } finally {
+      setLoadingEarlier(false);
+    }
+  }, [fetchMessagePage, refreshTurns, mergeHistory]);
+
+  const hasActiveEvents = active.events.length > 0;
   const shouldPoll = !loaded || (instanceStatus === "running" && hasActiveEvents)
-    || events.some(event => event.status === "in_progress");
+    || active.events.some(event => event.status === "in_progress");
 
   useEffect(() => {
     settledTurns.current = new Map();
+    knownHistory.current = new Map();
+    loadedPages.current = 0;
     setLoaded(false);
-    setEvents([]);
+    setHistory(new Map());
+    setHasEarlier(false);
+    setRecent(emptyWindow);
+    setActive(emptyWindow);
     setTurns(new Map());
   }, [instanceId]);
 
   useEffect(() => {
     if (!shouldPoll) return;
-    let active = true;
+    let alive = true;
     let timer: ReturnType<typeof setTimeout>;
     const tick = async () => {
       try {
         await refresh();
       } catch {
-        if (active) setError("Could not load the conversation.");
+        if (alive) setError("Could not load the conversation.");
       }
-      if (active) timer = setTimeout(tick, POLL_MS);
+      if (alive) timer = setTimeout(tick, POLL_MS);
     };
     tick();
     return () => {
-      active = false;
+      alive = false;
       clearTimeout(timer);
     };
   }, [shouldPoll, refresh]);
@@ -78,6 +162,15 @@ export function useInstanceChat(instanceId: number, instanceStatus: AlwaysOnInst
     await refresh();
   }, [instanceId, refresh]);
 
-  const items: ChatItem[] = compileChatHistory(events, turns);
-  return { items, loaded, error, send };
+  const items: ChatItem[] = compileChatHistory(
+    {
+      messages: [...history.values()],
+      recent: recent.events,
+      recentHasMore: recent.hasMore,
+      active: active.events,
+      activeHasMore: active.hasMore,
+    },
+    turns
+  );
+  return { items, loaded, error, send, hasEarlier, loadingEarlier, loadEarlier, polling: shouldPoll };
 }

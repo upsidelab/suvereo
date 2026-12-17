@@ -47,6 +47,7 @@ const toEvent = (e: any): AlwaysOnEvent => ({
   attempts: e.attempts,
   createdAt: e.created_at,
   finishedAt: e.finished_at,
+  eventCountBetweenPreviousOfType: e.event_count_between_previous_of_type,
 });
 
 const toTurn = (t: any): AlwaysOnTurn => ({
@@ -137,7 +138,13 @@ export class AlwaysOnAgentsApiClient extends BaseApiClient {
 
   async listEvents(
     instanceId: number,
-    filters: { status?: string; priority?: string; type?: string },
+    filters: {
+      status?: string;
+      priority?: string;
+      type?: string;
+      ordering?: string;
+      eventCountBetweenPreviousOfType?: boolean;
+    },
     page: number = 1,
     pageSize?: number
   ): Promise<PaginatedResult<AlwaysOnEvent>> {
@@ -146,6 +153,8 @@ export class AlwaysOnAgentsApiClient extends BaseApiClient {
     if (filters.type) params.set("type", filters.type);
     if (filters.status) params.set("status", filters.status);
     if (filters.priority) params.set("priority", filters.priority);
+    if (filters.ordering) params.set("ordering", filters.ordering);
+    if (filters.eventCountBetweenPreviousOfType) params.set("event_count_between_previous_of_type", "true");
     return mapPage(await this.request(`/api/always-on-agent-instances/${instanceId}/events/?${params}`), toEvent);
   }
 

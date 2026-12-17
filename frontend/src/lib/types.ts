@@ -314,6 +314,7 @@ export type AlwaysOnEvent = {
   attempts: number;
   createdAt: string;
   finishedAt: string | null;
+  eventCountBetweenPreviousOfType: number | null;
 };
 
 export type AlwaysOnTurnStatus = 'in_progress' | 'finished' | 'failed';

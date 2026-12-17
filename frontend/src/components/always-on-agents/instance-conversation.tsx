@@ -1,5 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { RefreshCwIcon } from "lucide-react";
 import { useParams } from "react-router-dom";
+import { Button } from "@/components/ui/button.tsx";
 import { PageMain } from "@/components/util/page-main.tsx";
 import { PageHeading } from "@/components/util/page-heading.tsx";
 import { NotFound } from "@/pages/not-found.tsx";
@@ -22,10 +24,14 @@ const api = new ApiClient(authenticationProviderInstance);
 
 function SummaryRow({ item }: { item: ChatSummaryItem }) {
   const parts = [];
-  if (item.processed) parts.push(`Processed ${item.processed} ${item.processed === 1 ? "event" : "events"}`);
+  const processed = `${item.processed}${item.processedMore ? "+" : ""}`;
+  const waiting = `${item.waiting}${item.waitingMore ? "+" : ""}`;
+  if (item.processed) parts.push(`Processed ${processed} ${item.processed === 1 && !item.processedMore ? "event" : "events"}`);
   if (item.waiting) {
-    const noun = item.waiting === 1 ? "event" : "events";
-    parts.push(item.processed ? `${item.waiting} waiting` : `${item.waiting} ${noun} waiting`);
+    const noun = item.waiting === 1 && !item.waitingMore ? "event" : "events";
+    parts.push(item.processed ? `${waiting} waiting` : `${waiting} ${noun} waiting`);
+  } else if (item.waitingMore) {
+    parts.push("More events waiting");
   }
   return <p className="text-center text-xs text-muted-foreground">{parts.join(" · ")}</p>;
 }
@@ -44,21 +50,58 @@ function ChatRows({ item, instanceStatus }: { item: ChatItem; instanceStatus: Al
   );
 }
 
-function Conversation({ instance }: { instance: AlwaysOnInstanceDetail }) {
+function findScrollParent(element: HTMLElement | null): HTMLElement {
+  for (let node = element?.parentElement; node; node = node.parentElement) {
+    if (/(auto|scroll)/.test(getComputedStyle(node).overflowY) && node.scrollHeight > node.clientHeight) return node;
+  }
+  return document.documentElement;
+}
+
+const INSTANCE_REFRESH_MS = 5000;
+
+function Conversation({ instance, refreshInstance }: { instance: AlwaysOnInstanceDetail; refreshInstance: () => void }) {
   const { hasDataSetPermission } = useApplicationContext()!;
-  const { items, error, send } = useInstanceChat(instance.id, instance.status);
+  const { items, error, send, hasEarlier, loadingEarlier, loadEarlier, polling } = useInstanceChat(
+    instance.id,
+    instance.status
+  );
   const [sending, setSending] = useState(false);
   const lastMessageRef = useRef<HTMLDivElement>(null);
+  const distanceFromBottom = useRef<{ scroller: HTMLElement; distance: number } | null>(null);
 
   const canPost = instance.isOwner
     && instance.status !== "terminated"
     && hasDataSetPermission(PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.PUSH_EVENTS);
   const lastItem = items[items.length - 1];
   const lastStatus = lastItem?.kind === "message" ? lastItem.status : null;
+  const lastKey = lastItem?.kind === "message" ? lastItem.eventId : lastItem?.key;
 
   useEffect(() => {
     lastMessageRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [items.length, lastStatus]);
+  }, [lastKey, lastStatus]);
+
+  useEffect(() => {
+    if (!polling) return;
+    const interval = setInterval(refreshInstance, INSTANCE_REFRESH_MS);
+    return () => clearInterval(interval);
+  }, [polling, refreshInstance]);
+
+  useLayoutEffect(() => {
+    const anchor = distanceFromBottom.current;
+    if (anchor) anchor.scroller.scrollTop = anchor.scroller.scrollHeight - anchor.distance;
+  });
+
+  const handleLoadEarlier = async () => {
+    const scroller = findScrollParent(lastMessageRef.current);
+    distanceFromBottom.current = { scroller, distance: scroller.scrollHeight - scroller.scrollTop };
+    try {
+      await loadEarlier();
+    } finally {
+      requestAnimationFrame(() => {
+        distanceFromBottom.current = null;
+      });
+    }
+  };
 
   const handleSubmit = async (message: Message) => {
     setSending(true);
@@ -73,6 +116,14 @@ function Conversation({ instance }: { instance: AlwaysOnInstanceDetail }) {
     <ChatWindow className="pt-16" onSubmit={handleSubmit} isLoading={sending} conversationLocked={!canPost}>
       <div className="grow flex-1 space-y-4">
         {error && <MessageError text={error} />}
+        {hasEarlier && (
+          <div className="flex justify-center !-mt-8 mb-8">
+            <Button variant="outline" size="sm" onClick={handleLoadEarlier} disabled={loadingEarlier}>
+              <RefreshCwIcon className={loadingEarlier ? "animate-spin" : undefined} />
+              Load earlier messages
+            </Button>
+          </div>
+        )}
         {items.map(item => (
           <ChatRows
             key={item.kind === "message" ? `m-${item.eventId}` : item.key}
@@ -92,27 +143,22 @@ export function InstanceConversation() {
   const [instance, setInstance] = useState<AlwaysOnInstanceDetail | null>(null);
   const [isAccessDenied, setIsAccessDenied] = useState(false);
 
-  useEffect(() => {
+  const fetchInstance = useCallback(async () => {
     if (!instanceId) return;
-    let active = true;
-    const fetchInstance = () =>
-      api.alwaysOnAgents().getInstance(Number(instanceId)).then(data => {
-        if (active) setInstance(data);
-      }).catch(fetchError => {
-        if (!active) return;
-        if (fetchError instanceof ApiError && [403, 404].includes(fetchError.response.status)) {
-          setIsAccessDenied(true);
-          return;
-        }
-        throw fetchError;
-      });
-    fetchInstance();
-    const interval = setInterval(fetchInstance, 5000);
-    return () => {
-      active = false;
-      clearInterval(interval);
-    };
+    try {
+      setInstance(await api.alwaysOnAgents().getInstance(Number(instanceId)));
+    } catch (fetchError) {
+      if (fetchError instanceof ApiError && [403, 404].includes(fetchError.response.status)) {
+        setIsAccessDenied(true);
+        return;
+      }
+      throw fetchError;
+    }
   }, [instanceId]);
+
+  useEffect(() => {
+    fetchInstance();
+  }, [fetchInstance]);
 
   if (isAccessDenied || (instance && !instance.eventTypes.some(t => t.type === USER_MESSAGE_TYPE))) {
     return <NotFound />;
@@ -131,7 +177,7 @@ export function InstanceConversation() {
               <InstanceStatusBadge status={instance.status} />
             </div>
           </PageHeading>
-          <Conversation instance={instance} />
+          <Conversation instance={instance} refreshInstance={fetchInstance} />
         </>
       )}
     </PageMain>
