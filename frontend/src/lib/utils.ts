@@ -14,6 +14,7 @@ const twMerge = extendTailwindMerge({
       ...Object.fromEntries(roundedSides.map((side) => [`rounded-${side}`, [{ [`rounded-${side}`]: radii }]])),
       h: [{ h: ["topbar", "control-sm"] }],
       w: [{ w: ["sidebar", "content"] }],
+      size: [{ size: ["tile"] }],
       "max-w": [{ "max-w": ["content"] }],
       duration: [{ duration: ["fast", "base", "moderate", "slow", "slower"] }],
       ease: [{ ease: ["standard", "enter", "exit", "emphasized"] }],

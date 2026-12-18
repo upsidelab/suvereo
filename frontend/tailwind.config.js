@@ -94,6 +94,9 @@ export default {
   			topbar: 'var(--size-topbar)',
   			'control-sm': 'var(--size-control-sm)',
   		},
+  		size: {
+  			tile: 'var(--size-tile)',
+  		},
   		colors: {
   			background: token('--background'),
   			foreground: token('--foreground'),

@@ -78,7 +78,7 @@ export function PaginatedTable<T>({
   const totalPages = Math.ceil(totalItems / itemsPerPage);
 
   if (items.length === 0 && !isLoading) {
-    return <EmptyState message={noItemsMessage} />;
+    return <EmptyState title={noItemsMessage} />;
   }
 
   return (

@@ -79,7 +79,7 @@ export function GroupsList() {
         </div>
       )}
       {groups.length === 0 ? (
-        <EmptyState message="No groups yet" />
+        <EmptyState title="No groups yet" />
       ) : (
         <Table className="table-fixed">
           <TableHeader>

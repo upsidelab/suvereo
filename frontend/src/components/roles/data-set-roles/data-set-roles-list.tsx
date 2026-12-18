@@ -81,7 +81,7 @@ export function DataSetRolesList() {
         </div>
       )}
       {roles.length === 0 ? (
-        <EmptyState message="No data set roles yet" />
+        <EmptyState title="No data set roles yet" />
       ) : (
         <Table className="table-fixed">
           <TableHeader>
