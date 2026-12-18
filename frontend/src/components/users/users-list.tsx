@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ApiClient } from "@/lib/api.ts";
 import { authenticationProviderInstance } from "@/lib/authentication-provider.ts";
 import { PaginatedTable } from "@/components/util/paginated-table.tsx";
+import { PersonAvatar } from "@/components/util/person-avatar.tsx";
 import { TableCell, TableRow } from "@/components/ui/table.tsx";
 import { NewUserModal } from "@/components/users/new-user-modal.tsx";
 import { EditUserModal } from "@/components/users/edit-user-modal.tsx";
@@ -51,11 +52,11 @@ export function UsersList() {
           loadItems={loadUsers}
           itemsReloadDependencies={version}
           noItemsMessage="No users"
-          tableHeaders={canChangeUsers ? ["Email", "Active", "Admin", "Actions"] : ["Email", "Active", "Admin"]}
+          tableHeaders={canChangeUsers ? ["Person", "Active", "Admin", "Actions"] : ["Person", "Active", "Admin"]}
           tableRow={(item, index) => {
             return (
               <TableRow key={index}>
-                <TableCell width={canChangeUsers ? "70%" : "90%"}>{item.email}</TableCell>
+                <TableCell width={canChangeUsers ? "70%" : "90%"}><PersonAvatar person={item} /></TableCell>
                 <TableCell width="5%">{item.isActive && <Check size={16} />}</TableCell>
                 <TableCell width="5%">{item.isAdmin && <Check size={16} />}</TableCell>
                 {canChangeUsers && (

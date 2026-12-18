@@ -96,6 +96,7 @@ export default {
   		},
   		size: {
   			tile: 'var(--size-tile)',
+  			avatar: 'var(--size-avatar)',
   		},
   		colors: {
   			background: token('--background'),
