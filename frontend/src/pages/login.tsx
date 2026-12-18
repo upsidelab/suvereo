@@ -1,5 +1,5 @@
 import { LoginForm } from "@/components/login/login-form.tsx";
-import logoUrl from '@/assets/logo-dark.svg';
+import { Logo } from "@/components/util/logo.tsx";
 
 export function LoginPage() {
   return (
@@ -7,7 +7,7 @@ export function LoginPage() {
       <div className="container relative hidden h-full flex-col items-center justify-center md:grid lg:max-w-none lg:grid-cols-2 lg:px-0">
         <div data-theme="dark" className="relative hidden h-full flex-col border-r border-line-hairline bg-surface-canvas p-10 text-fg-primary lg:flex">
           <div className="relative z-20 flex items-center text-lg font-medium">
-            <img src={logoUrl} alt="Suvereo" className="h-8 w-auto" />
+            <Logo className="h-8" />
           </div>
         </div>
         <div className="lg:p-8">
