@@ -6,8 +6,8 @@ import { authenticationProviderInstance } from "@/lib/authentication-provider.ts
 import { DataSetRoleOption } from "@/lib/types.ts";
 import { useApplicationContext } from "@/lib/use-application-context.ts";
 import { DataSetRoleModal } from "@/components/roles/data-set-roles/data-set-role-modal.tsx";
-import { RevokeConfirmDialog } from "@/components/roles/revoke-confirm-dialog.tsx";
-import { ApiError } from "@/lib/api-error.ts";
+import { ConfirmDialog } from "@/components/util/confirm-dialog.tsx";
+import { ApiError, ensureOk } from "@/lib/api-error.ts";
 import { PERMISSIONS } from "@/lib/permissions/codes.ts";
 import { EmptyState } from "@/components/util/empty-state.tsx";
 
@@ -46,20 +46,13 @@ export function DataSetRolesList() {
 
   const confirmDelete = async () => {
     if (!roleToDelete) return;
-    const response = await api.dataSetRoles().deleteDataSetRole(roleToDelete.id);
-    setIsDeleteDialogOpen(false);
-    setRoleToDelete(null);
-    if (!response.ok) {
-      const body = await response.json().catch(() => ({}));
-      setError(body.detail ?? "Could not delete this role.");
-      return;
-    }
+    await ensureOk(await api.dataSetRoles().deleteDataSetRole(roleToDelete.id));
     await load();
   };
 
-  const cancelDelete = () => {
-    setIsDeleteDialogOpen(false);
-    setRoleToDelete(null);
+  const onDeleteDialogOpenChange = (open: boolean) => {
+    setIsDeleteDialogOpen(open);
+    if (!open) setRoleToDelete(null);
   };
 
   const takenNames = roles.map((role) => role.name);
@@ -113,12 +106,14 @@ export function DataSetRolesList() {
         </Table>
       )}
 
-      <RevokeConfirmDialog
+      <ConfirmDialog
         open={isDeleteDialogOpen}
+        onOpenChange={onDeleteDialogOpenChange}
         title={`Delete role${roleToDelete ? ` "${roleToDelete.name}"` : ""}`}
-        description="Everyone holding it on any data set loses what it granted. This action cannot be undone."
+        description={<p>Everyone holding it on any data set loses what it granted. This action cannot be undone.</p>}
+        confirmLabel="Delete"
+        errorFallback="Could not delete this role."
         onConfirm={confirmDelete}
-        onCancel={cancelDelete}
       />
     </>
   );

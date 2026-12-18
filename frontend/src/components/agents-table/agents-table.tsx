@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { useApplicationContext } from "@/lib/use-application-context";
 import { AlertTriangle, Eye, Plus, Settings, Trash2 } from "lucide-react";
 
-import { DeleteConfirmationModal } from "./delete-confirmation-modal";
+import { ConfirmDialog } from "@/components/util/confirm-dialog.tsx";
 import { useAgentTypes } from "./hooks/use-agent-types";
 import { Agent, PaginatedResult } from "@/lib/types";
 import { AgentFormModal } from "./agent-form-modal";
@@ -91,9 +91,14 @@ export default function AgentsTable() {
     }
   };
 
-  const handleDeleteSuccess = async () => {
-    setDeleteModalOpen(false);
-    setAgentToDelete(null);
+  const onDeleteDialogOpenChange = (open: boolean) => {
+    setDeleteModalOpen(open);
+    if (!open) setAgentToDelete(null);
+  };
+
+  const deleteAgent = async () => {
+    if (!agentToDelete) return;
+    await api.agents().deleteAgent(agentToDelete.id);
     await refetchAgents();
   };
 
@@ -196,11 +201,15 @@ export default function AgentsTable() {
         readOnly={isViewingAgent}
       />
 
-      <DeleteConfirmationModal
+      <ConfirmDialog
         open={deleteModalOpen}
-        onOpenChange={setDeleteModalOpen}
-        agent={agentToDelete}
-        onConfirm={handleDeleteSuccess}
+        onOpenChange={onDeleteDialogOpenChange}
+        title="Confirm Deletion"
+        description={<p>Are you sure you want to delete agent "{agentToDelete?.name}"? This action cannot be undone.</p>}
+        confirmLabel="Delete"
+        pendingLabel="Deleting..."
+        errorFallback="Failed to delete agent. Please try again."
+        onConfirm={deleteAgent}
       />
     </>
   );

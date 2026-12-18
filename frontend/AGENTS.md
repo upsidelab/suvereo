@@ -66,6 +66,6 @@ Colours, spacing, sizes, radii, shadows and motion come from `design-tokens/toke
 ## UI consistency
 
 - Reuse before creating: look in `src/components/util/` and `src/components/ui/` first. Do not hand-roll a table, modal, empty state, loader or page heading that already exists.
-- Every page uses `PageMain` and `PageHeading`; lists use `PaginatedTable`; empty lists use `EmptyState`; forms in dialogs use `FormModal`; destructive actions use a confirmation modal (see `agents-table/delete-confirmation-modal.tsx`).
+- Every page uses `PageMain` and `PageHeading`; lists use `PaginatedTable`; empty lists use `EmptyState`; forms in dialogs use `FormModal`; destructive actions use `ConfirmDialog`.
 - Style with Tailwind and the existing `ui` components; merge class names with `cn` from `src/lib/utils.ts`. Do not add new UI libraries or one-off styles.
 - Reference implementations: a simple page `src/pages/users/index.tsx` with `src/components/users/users-list.tsx`; a full CRUD feature `src/components/agents-table/`.

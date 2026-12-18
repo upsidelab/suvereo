@@ -7,7 +7,7 @@ import { NotFound } from "@/pages/not-found.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { InstanceStatusBadge } from "@/components/always-on-agents/status-badges.tsx";
 import { EVENT_STATUS_LABELS } from "@/components/always-on-agents/status-styles.ts";
-import { TerminateConfirmationModal } from "@/components/always-on-agents/terminate-confirmation-modal.tsx";
+import { ConfirmDialog } from "@/components/util/confirm-dialog.tsx";
 import { ApiClient } from "@/lib/api.ts";
 import { authenticationProviderInstance } from "@/lib/authentication-provider.ts";
 import { useApplicationContext } from "@/lib/use-application-context.ts";
@@ -59,22 +59,27 @@ export function InstanceDetail() {
     };
   }, [instanceId]);
 
-  const control = useCallback(async (action: "pause" | "resume" | "terminate") => {
+  const control = useCallback(async (action: "pause" | "resume") => {
     if (!instance) return;
     setBusy(true);
     setError(null);
     try {
       const updated = await api.alwaysOnAgents().control(instance.id, action);
-      setInstance({ ...instance, status: updated.status });
-      setTerminateOpen(false);
+      setInstance((current) => current && { ...current, status: updated.status });
     } catch (controlError) {
       const detail = controlError instanceof ApiError ? (controlError.response.data as { detail?: string }).detail : null;
       setError(detail ?? "Something went wrong. Please try again.");
-      setTerminateOpen(false);
     } finally {
       setBusy(false);
     }
   }, [instance]);
+
+  const terminate = async () => {
+    if (!instance) return;
+    const updated = await api.alwaysOnAgents().control(instance.id, "terminate");
+    setInstance((current) => current && { ...current, status: updated.status });
+    setError(null);
+  };
 
   if (isAccessDenied) return <NotFound />;
 
@@ -174,11 +179,22 @@ export function InstanceDetail() {
         )}
       </div>
 
-      <TerminateConfirmationModal
+      <ConfirmDialog
         open={terminateOpen}
         onOpenChange={setTerminateOpen}
-        onConfirm={() => control("terminate")}
-        terminating={busy}
+        title="Terminate always-on agent"
+        description={
+          <>
+            <p className="font-medium">This action is irreversible: a terminated instance cannot be restarted.</p>
+            <p>
+              Once terminated, the instance rejects new events. Events already in the queue are no longer processed,
+              but remain visible in the events list.
+            </p>
+          </>
+        }
+        confirmLabel="Terminate"
+        pendingLabel="Terminating..."
+        onConfirm={terminate}
       />
     </PageMain>
   );

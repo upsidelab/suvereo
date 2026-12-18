@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiClient } from "@/lib/api.ts";
 import { authenticationProviderInstance } from "@/lib/authentication-provider.ts";
 import { useApplicationContext } from "@/lib/use-application-context.ts";
@@ -7,7 +7,7 @@ import { PERMISSIONS } from "@/lib/permissions/codes.ts";
 import { Integration, IntegrationType } from "@/lib/types.ts";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table.tsx";
 import { Button } from "@/components/ui/button.tsx";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog.tsx";
+import { ConfirmDialog } from "@/components/util/confirm-dialog.tsx";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -49,10 +49,13 @@ export function IntegrationList({ dataSetId }: IntegrationListProps) {
   const [integrationToDelete, setIntegrationToDelete] = useState<Integration | null>(null);
   const [isAccessDenied, setIsAccessDenied] = useState(false);
 
+  // A list requested before a delete can arrive after it.
+  const deletedIds = useRef(new Set<number>());
+
   const loadIntegrations = useCallback(async () => {
     try {
       const result = await api.integrations().list(dataSetId);
-      setIntegrations(result);
+      setIntegrations(result.filter(({ id }) => !deletedIds.current.has(id)));
       setIsAccessDenied(false);
     } catch (loadError) {
       if (loadError instanceof ApiError && [403, 404].includes(loadError.response.status)) {
@@ -103,14 +106,13 @@ export function IntegrationList({ dataSetId }: IntegrationListProps) {
   const confirmDelete = async () => {
     if (!integrationToDelete) return;
     await api.integrations().delete(dataSetId, integrationToDelete.id);
-    await loadIntegrations();
-    setIsDeleteDialogOpen(false);
-    setIntegrationToDelete(null);
+    deletedIds.current.add(integrationToDelete.id);
+    setIntegrations(current => current.filter(({ id }) => id !== integrationToDelete.id));
   };
 
-  const cancelDelete = () => {
-    setIsDeleteDialogOpen(false);
-    setIntegrationToDelete(null);
+  const onDeleteDialogOpenChange = (open: boolean) => {
+    setIsDeleteDialogOpen(open);
+    if (!open) setIntegrationToDelete(null);
   };
 
   const addIntegrationButton = (
@@ -234,23 +236,20 @@ export function IntegrationList({ dataSetId }: IntegrationListProps) {
         readOnly={isViewingIntegration}
       />
 
-      <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Delete Integration</DialogTitle>
-          </DialogHeader>
-          <div className="py-4">
-            <p className="text-sm text-fg-secondary">
-              Are you sure you want to delete this integration? This action cannot be undone.
-              Entities imported by this integration will be deleted as well.
-            </p>
-          </div>
-          <div className="flex justify-end space-x-2">
-            <Button variant="outline" onClick={cancelDelete}>Cancel</Button>
-            <Button variant="destructive" onClick={confirmDelete}>Delete</Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <ConfirmDialog
+        open={isDeleteDialogOpen}
+        onOpenChange={onDeleteDialogOpenChange}
+        title="Delete Integration"
+        description={
+          <p>
+            Are you sure you want to delete this integration? This action cannot be undone. Entities imported by
+            this integration will be deleted as well.
+          </p>
+        }
+        confirmLabel="Delete"
+        errorFallback="Could not delete this integration."
+        onConfirm={confirmDelete}
+      />
     </div>
   );
 }

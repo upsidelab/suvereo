@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { ApiClient } from "@/lib/api.ts";
+import { ensureOk, errorDetail } from "@/lib/api-error.ts";
 import { authenticationProviderInstance } from "@/lib/authentication-provider.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { AccountAccessFields } from "@/components/users/form/account-access-fields.tsx";
@@ -41,19 +42,23 @@ export function EditUserForm({ user, onUserUpdated }: EditUserFormProps) {
     }
   });
 
-  const update = async (values: UserFormSchema) => {
+  const save = async (values: UserFormSchema) => {
+    await ensureOk(await api.users().updateUser(user.id, values));
     setError(null);
-    const response = await api.users().updateUser(user.id, values);
-    if (!response.ok) {
-      const body = await response.json().catch(() => ({}));
-      setError(body.detail ?? "Could not update this user.");
-      return;
-    }
     if (isOwnAccount) {
-      setAccount(await api.getAccount());
+      api.getAccount().then(setAccount).catch(console.error);
     }
     onUserUpdated();
     form.reset();
+  }
+
+  const update = async (values: UserFormSchema) => {
+    setError(null);
+    try {
+      await save(values);
+    } catch (saveError) {
+      setError(errorDetail(saveError, "Could not update this user."));
+    }
   }
 
   const handleSubmit = async (values: UserFormSchema) => {
@@ -66,10 +71,8 @@ export function EditUserForm({ user, onUserUpdated }: EditUserFormProps) {
   }
 
   const confirmRevokingOwnAdminAccess = async () => {
-    const values = valuesAwaitingConfirmation;
-    setValuesAwaitingConfirmation(null);
-    if (values) {
-      await update(values);
+    if (valuesAwaitingConfirmation) {
+      await save(valuesAwaitingConfirmation);
     }
   }
 

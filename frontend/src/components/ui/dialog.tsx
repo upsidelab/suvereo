@@ -32,8 +32,8 @@ DialogOverlay.displayName = DialogPrimitive.Overlay.displayName
 
 const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & { noBackdrop?: boolean }
->(({ className, children, noBackdrop = false, ...props }, ref) => (
+  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & { noBackdrop?: boolean; closeDisabled?: boolean }
+>(({ className, children, noBackdrop = false, closeDisabled = false, ...props }, ref) => (
   <DialogPortal>
     {!noBackdrop && <DialogOverlay />}
     <DialogPrimitive.Content
@@ -46,7 +46,7 @@ const DialogContent = React.forwardRef<
       {...props}
     >
       {children}
-      <DialogPrimitive.Close className="absolute right-4 top-4 flex size-7 items-center justify-center rounded-badge text-icon transition-colors duration-fast hover:bg-surface-hover hover:text-fg-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none">
+      <DialogPrimitive.Close disabled={closeDisabled} className="absolute right-4 top-4 flex size-7 items-center justify-center rounded-badge text-icon transition-colors duration-fast hover:bg-surface-hover hover:text-fg-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50">
         <Cross2Icon className="h-4 w-4" />
         <span className="sr-only">Close</span>
       </DialogPrimitive.Close>

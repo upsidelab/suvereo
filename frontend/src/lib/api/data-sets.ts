@@ -1,6 +1,6 @@
 import { BaseApiClient } from "@/lib/api/base.ts";
 import { DataSet, DataSetAccess, DataSetRoleOption } from "@/lib/types.ts";
-import { ApiError } from "@/lib/api-error.ts";
+import { ApiError, ensureOk } from "@/lib/api-error.ts";
 
 export type DataSetResponse = {
   id: number | undefined;
@@ -198,9 +198,7 @@ export class DataSetsApiClient extends BaseApiClient {
       }
     );
 
-    if (!response.ok) {
-      throw new Error("Failed to delete data set");
-    }
+    await ensureOk(response);
   }
 
   async updateDataSet(dataSetId: number, dataSet: DataSet): Promise<void> {
