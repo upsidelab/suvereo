@@ -32,6 +32,7 @@ import { PERMISSIONS } from "@/lib/permissions/codes.ts";
 import { ApiError } from "@/lib/api-error.ts";
 import { ROOT_ROUTE_ID } from "@/lib/root-route.ts";
 import { RequirePermission } from "@/components/util/require-permission.tsx";
+import { Toaster } from "@/components/ui/sonner.tsx";
 import { NotFound } from "@/pages/not-found.tsx";
 
 const api = new ApiClient(authenticationProviderInstance);
@@ -287,5 +288,6 @@ followThemeChanges();
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <RouterProvider router={router} />
+    <Toaster />
   </StrictMode>,
 )

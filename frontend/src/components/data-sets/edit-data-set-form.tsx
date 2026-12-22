@@ -6,6 +6,7 @@ import { authenticationProviderInstance } from "@/lib/authentication-provider.ts
 import { DataSetForm } from "./data-set-form.tsx";
 import { DataSetFormSchema } from "./data-set-form-schema.ts";
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { Spinner } from "@/components/util/spinner.tsx";
 import { Alert, AlertDescription } from "@/components/ui/alert.tsx";
 import { Button } from "@/components/ui/button.tsx";
@@ -51,6 +52,7 @@ export function EditDataSetForm() {
   const deleteDataSet = async () => {
     if (!dataSet?.id) return;
     await api.dataSets().deleteDataSet(dataSet.id);
+    toast.success(`${dataSet.name} deleted`);
     navigate('/data-sets');
   };
 
@@ -66,6 +68,7 @@ export function EditDataSetForm() {
     };
 
     await api.dataSets().updateDataSet(parseInt(id), updatedDataSet);
+    toast.success(`${updatedDataSet.name} saved`);
 
     // The root loader refetches the list on navigation
     navigate('/data-sets');
