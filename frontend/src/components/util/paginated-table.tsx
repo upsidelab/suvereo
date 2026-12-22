@@ -50,13 +50,23 @@ export function PaginatedTable<T>({
   const [hasFailed, setHasFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const pageWithItems = useRef<number | null>(null);
+  const listRef = useRef<HTMLDivElement>(null);
 
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedPage = Number(searchParams.get(pageParamName) ?? "1");
   const currentPage = Number.isInteger(requestedPage) && requestedPage > 1 ? requestedPage : 1;
 
+  // The control that was used disappears while the next rows load, and would take the focus with it.
+  const keepFocusInList = () => {
+    if (listRef.current?.contains(document.activeElement)) {
+      listRef.current.focus({ preventScroll: true });
+    }
+  };
+
   const handlePageChange = (page: number, event?: MouseEvent) => {
     event?.preventDefault();
+    if (page === currentPage) return;
+    keepFocusInList();
     setSearchParams(prev => {
       const next = new URLSearchParams(prev);
       if (page > 1) next.set(pageParamName, page.toString());
@@ -107,6 +117,11 @@ export function PaginatedTable<T>({
     };
   }, [currentPage, loadItems, itemsReloadDependencies, attempt]);
 
+  const retry = () => {
+    keepFocusInList();
+    setAttempt(attempt + 1);
+  };
+
   const totalPages = Math.ceil(totalItems / PAGE_SIZE);
   const firstItem = (currentPage - 1) * PAGE_SIZE + 1;
   const lastItem = Math.min(currentPage * PAGE_SIZE, totalItems);
@@ -114,82 +129,90 @@ export function PaginatedTable<T>({
   const isLastPage = currentPage >= totalPages;
   const isShowingCurrentPage = !isLoading && loadedPage === currentPage;
 
-  if (hasFailed && !isLoading) {
-    return (
-      <EmptyState title="This list didn't load" description="Something went wrong on the way. Try again in a moment.">
-        <Button variant="outline" onClick={() => setAttempt(attempt + 1)}>Try again</Button>
-      </EmptyState>
-    );
-  }
+  const content = () => {
+    if (hasFailed && !isLoading) {
+      return (
+        <EmptyState title="This list didn't load" description="Something went wrong on the way. Try again in a moment.">
+          <Button variant="outline" onClick={retry}>Try again</Button>
+        </EmptyState>
+      );
+    }
 
-  if (isPastEnd && isShowingCurrentPage) {
-    return (
-      <EmptyState
-        illustration="empty-list"
-        title={`There's no page ${currentPage}`}
-        description={`This list has ${plural(totalItems, "item")} on ${plural(totalPages, "page")}.`}
-      >
-        <Button variant="outline" onClick={() => handlePageChange(1)}>Go to page 1</Button>
-      </EmptyState>
-    );
-  }
+    if (isPastEnd && isShowingCurrentPage) {
+      return (
+        <EmptyState
+          illustration="empty-list"
+          title={`There's no page ${currentPage}`}
+          description={`This list has ${plural(totalItems, "item")} on ${plural(totalPages, "page")}.`}
+        >
+          <Button variant="outline" onClick={() => handlePageChange(1)}>Go to page 1</Button>
+        </EmptyState>
+      );
+    }
 
-  if (items.length === 0 && isShowingCurrentPage) {
-    return <EmptyState title={noItemsMessage} />;
-  }
+    if (items.length === 0 && isShowingCurrentPage) {
+      return <EmptyState title={noItemsMessage} />;
+    }
+
+    return (
+      <SkeletonLoader skeleton={<Skeleton className="w-full h-[100px]"/>} isLoading={!isShowingCurrentPage}>
+        <Table>
+          {tableHeaderWidths && (
+            <colgroup>
+              {tableHeaderWidths.map((w, i) => <col key={i} style={{ width: w }} />)}
+            </colgroup>
+          )}
+          {tableFooter && <TableCaption>{tableFooter}</TableCaption>}
+          <TableHeader>
+            <TableRow>
+              {tableHeaders.map((header, i) => <TableHead key={i}>{header}</TableHead>)}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {items.map((item, index) => tableRow(item, index))}
+          </TableBody>
+        </Table>
+        <div className="mt-4 flex items-center justify-between gap-4 pl-1">
+          <p className="text-small text-fg-tertiary">
+            {firstItem === lastItem ? firstItem : `${firstItem}–${lastItem}`} of {totalItems}
+          </p>
+          {totalPages > 1 &&
+            <Pagination className="mx-0 w-auto">
+              <PaginationContent>
+                <PaginationItem>
+                  <PaginationPrevious
+                    href="#"
+                    aria-disabled={isFirstPage}
+                    tabIndex={isFirstPage ? -1 : undefined}
+                    className={isFirstPage ? "pointer-events-none opacity-50" : undefined}
+                    onClick={(e) => handlePageChange(Math.max(currentPage - 1, 1), e)}
+                  />
+                </PaginationItem>
+                <RenderPaginationItems
+                  currentPage={currentPage}
+                  totalPages={totalPages}
+                  handlePageChange={handlePageChange}
+                />
+                <PaginationItem>
+                  <PaginationNext
+                    href="#"
+                    aria-disabled={isLastPage}
+                    tabIndex={isLastPage ? -1 : undefined}
+                    className={isLastPage ? "pointer-events-none opacity-50" : undefined}
+                    onClick={(e) => handlePageChange(Math.min(currentPage + 1, totalPages), e)}
+                  />
+                </PaginationItem>
+              </PaginationContent>
+            </Pagination>
+          }
+        </div>
+      </SkeletonLoader>
+    )
+  };
 
   return (
-    <SkeletonLoader skeleton={<Skeleton className="w-full h-[100px]"/>} isLoading={!isShowingCurrentPage}>
-      <Table>
-        {tableHeaderWidths && (
-          <colgroup>
-            {tableHeaderWidths.map((w, i) => <col key={i} style={{ width: w }} />)}
-          </colgroup>
-        )}
-        {tableFooter && <TableCaption>{tableFooter}</TableCaption>}
-        <TableHeader>
-          <TableRow>
-            {tableHeaders.map((header, i) => <TableHead key={i}>{header}</TableHead>)}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {items.map((item, index) => tableRow(item, index))}
-        </TableBody>
-      </Table>
-      <div className="mt-4 flex items-center justify-between gap-4 pl-1">
-        <p className="text-small text-fg-tertiary">
-          {firstItem === lastItem ? firstItem : `${firstItem}–${lastItem}`} of {totalItems}
-        </p>
-        {totalPages > 1 &&
-          <Pagination className="mx-0 w-auto">
-            <PaginationContent>
-              <PaginationItem>
-                <PaginationPrevious
-                  href="#"
-                  aria-disabled={isFirstPage}
-                  tabIndex={isFirstPage ? -1 : undefined}
-                  className={isFirstPage ? "pointer-events-none opacity-50" : undefined}
-                  onClick={(e) => handlePageChange(Math.max(currentPage - 1, 1), e)}
-                />
-              </PaginationItem>
-              <RenderPaginationItems
-                currentPage={currentPage}
-                totalPages={totalPages}
-                handlePageChange={handlePageChange}
-              />
-              <PaginationItem>
-                <PaginationNext
-                  href="#"
-                  aria-disabled={isLastPage}
-                  tabIndex={isLastPage ? -1 : undefined}
-                  className={isLastPage ? "pointer-events-none opacity-50" : undefined}
-                  onClick={(e) => handlePageChange(Math.min(currentPage + 1, totalPages), e)}
-                />
-              </PaginationItem>
-            </PaginationContent>
-          </Pagination>
-        }
-      </div>
-    </SkeletonLoader>
-  )
+    <div ref={listRef} tabIndex={-1} aria-busy={isLoading} className="outline-none">
+      {content()}
+    </div>
+  );
 }

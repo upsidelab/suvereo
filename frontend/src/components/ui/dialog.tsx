@@ -30,29 +30,56 @@ const DialogOverlay = React.forwardRef<
 ))
 DialogOverlay.displayName = DialogPrimitive.Overlay.displayName
 
+// A menu item is gone once its menu closes, so its menu's button stands in for it.
+const lastingOpener = (element: Element | null) => {
+  const menuButtonId = element?.closest('[role="menu"]')?.getAttribute("aria-labelledby")
+  return menuButtonId ? document.getElementById(menuButtonId) : element
+}
+
 const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & { noBackdrop?: boolean; closeDisabled?: boolean }
->(({ className, children, noBackdrop = false, closeDisabled = false, ...props }, ref) => (
-  <DialogPortal>
-    {!noBackdrop && <DialogOverlay />}
-    <DialogPrimitive.Content
-      ref={ref}
-      className={cn(
-        "fixed left-[50%] top-[50%] z-50 grid grid-cols-1 w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-6 rounded-hero border border-line-hairline bg-surface-raised p-6 shadow-overlay",
-        dialogMotion,
-        className
-      )}
-      {...props}
-    >
-      {children}
-      <DialogPrimitive.Close disabled={closeDisabled} className="absolute right-6 top-6 flex size-8 items-center justify-center rounded-nav text-icon transition-colors duration-fast hover:bg-surface-hover hover:text-fg-primary focus-ring disabled:pointer-events-none disabled:opacity-50">
-        <XIcon className="size-4" />
-        <span className="sr-only">Close</span>
-      </DialogPrimitive.Close>
-    </DialogPrimitive.Content>
-  </DialogPortal>
-))
+>(({ className, children, noBackdrop = false, closeDisabled = false, onOpenAutoFocus, onCloseAutoFocus, ...props }, ref) => {
+  const openerRef = React.useRef<Element | null>(null)
+
+  const rememberOpener = (event: Event) => {
+    openerRef.current = lastingOpener(document.activeElement)
+    onOpenAutoFocus?.(event)
+  }
+
+  // Radix returns focus only to a DialogTrigger; most dialogs here open from state.
+  const returnFocus = (event: Event) => {
+    onCloseAutoFocus?.(event)
+    const opener = openerRef.current
+    if (!event.defaultPrevented && opener instanceof HTMLElement && opener !== document.body && opener.isConnected) {
+      event.preventDefault()
+      opener.focus()
+    }
+  }
+
+  return (
+    <DialogPortal>
+      {!noBackdrop && <DialogOverlay />}
+      <DialogPrimitive.Content
+        ref={ref}
+        onOpenAutoFocus={rememberOpener}
+        onCloseAutoFocus={returnFocus}
+        className={cn(
+          "fixed left-[50%] top-[50%] z-50 grid grid-cols-1 w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-6 rounded-hero border border-line-hairline bg-surface-raised p-6 shadow-overlay",
+          dialogMotion,
+          className
+        )}
+        {...props}
+      >
+        {children}
+        <DialogPrimitive.Close disabled={closeDisabled} className="absolute right-6 top-6 flex size-8 items-center justify-center rounded-nav text-icon transition-colors duration-fast hover:bg-surface-hover hover:text-fg-primary focus-ring disabled:pointer-events-none disabled:opacity-50">
+          <XIcon className="size-4" />
+          <span className="sr-only">Close</span>
+        </DialogPrimitive.Close>
+      </DialogPrimitive.Content>
+    </DialogPortal>
+  )
+})
 DialogContent.displayName = DialogPrimitive.Content.displayName
 
 const DialogHeader = ({

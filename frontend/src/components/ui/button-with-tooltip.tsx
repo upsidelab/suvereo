@@ -12,7 +12,7 @@ export function ButtonWithTooltip({ tooltip, children, ...buttonProps }: ButtonW
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <Button {...buttonProps}>
+        <Button aria-label={tooltip} {...buttonProps}>
           {children}
         </Button>
       </TooltipTrigger>

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { useApplicationContext } from "@/lib/use-application-context";
@@ -27,6 +27,7 @@ export default function AgentsTable() {
   const { agentTypes, loadingTypes } = useAgentTypes(canAddAgents || canChangeAgents);
 
   const [isAccessDenied, setIsAccessDenied] = useState(false);
+  const [version, setVersion] = useState(0);
   
   const [formModalOpen, setFormModalOpen] = useState(false);
   const [editingAgent, setEditingAgent] = useState<Agent | null>(null);
@@ -34,7 +35,7 @@ export default function AgentsTable() {
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [agentToDelete, setAgentToDelete] = useState<Agent | null>(null);
 
-  const fetchAgents = async (page: number): Promise<PaginatedResult<Agent> | undefined> => {
+  const fetchAgents = useCallback(async (page: number): Promise<PaginatedResult<Agent> | undefined> => {
     if (dataSetId === null) {
       return;
     }
@@ -53,7 +54,12 @@ export default function AgentsTable() {
       }
       throw loadError;
     }
-  }
+  }, [dataSetId]);
+
+  const reload = async () => {
+    setVersion((current) => current + 1);
+    await refetchAgents();
+  };
 
   const openNew = () => {
     setEditingAgent(null);
@@ -80,7 +86,7 @@ export default function AgentsTable() {
 
   const handleFormSuccess = async () => {
     setFormModalOpen(false);
-    await refetchAgents();
+    await reload();
   };
 
   const handleFormClose = (open: boolean) => {
@@ -99,7 +105,7 @@ export default function AgentsTable() {
   const deleteAgent = async () => {
     if (!agentToDelete) return;
     await api.agents().deleteAgent(agentToDelete.id);
-    await refetchAgents();
+    await reload();
   };
 
   return (
@@ -117,7 +123,7 @@ export default function AgentsTable() {
       ) : (
         <PaginatedTable
           loadItems={fetchAgents}
-          itemsReloadDependencies={1}
+          itemsReloadDependencies={version}
           noItemsMessage="You haven't configured any agents yet"
           tableHeaders={["Name", "Description", "Type", "Action"]}
           tableRow={(item, index) => {
