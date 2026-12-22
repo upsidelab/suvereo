@@ -1,4 +1,4 @@
-import { UseFormReturn } from "react-hook-form";
+import { useFormContext } from "react-hook-form";
 import { FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form.tsx";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select.tsx";
 import { Checkbox } from "@/components/ui/checkbox.tsx";
@@ -9,12 +9,19 @@ import { DataSetFormSchema } from "./data-set-form-schema.ts";
 const OFF = "off";
 
 interface SandboxFieldsProps {
-  form: UseFormReturn<DataSetFormSchema>;
   providers: string[];
-  readOnly: boolean;
+  readOnly?: boolean;
+  label?: string;
+  isLabelHidden?: boolean;
 }
 
-export function SandboxFields({ form, providers, readOnly }: SandboxFieldsProps) {
+export function SandboxFields({
+  providers,
+  readOnly = false,
+  label = "Sandbox",
+  isLabelHidden,
+}: SandboxFieldsProps) {
+  const form = useFormContext<DataSetFormSchema>();
   const sandboxProvider = form.watch("sandboxProvider");
   const persistWorkspaceDisabled = readOnly || !sandboxProvider;
 
@@ -32,8 +39,8 @@ export function SandboxFields({ form, providers, readOnly }: SandboxFieldsProps)
         control={form.control}
         name="sandboxProvider"
         render={({ field }) => (
-          <FormItem>
-            <FormLabel>Sandbox</FormLabel>
+          <FormItem className="flex flex-col gap-2 space-y-0">
+            <FormLabel className={cn(isLabelHidden && "sr-only")}>{label}</FormLabel>
             <Select value={field.value || OFF} onValueChange={changeProvider}>
               <FormControl>
                 <SelectTrigger disabled={readOnly}>
@@ -47,7 +54,7 @@ export function SandboxFields({ form, providers, readOnly }: SandboxFieldsProps)
                 ))}
               </SelectContent>
             </Select>
-            <FormDescription>Where agents with "Use sandbox" turned on run code</FormDescription>
+            <FormDescription>Where agents with "Use sandbox" turned on run code.</FormDescription>
             <FormMessage />
           </FormItem>
         )}
@@ -56,18 +63,19 @@ export function SandboxFields({ form, providers, readOnly }: SandboxFieldsProps)
         control={form.control}
         name="sandboxPersistWorkspace"
         render={({ field }) => (
-          <FormItem className="flex items-start gap-2 space-y-0">
+          <FormItem className="flex gap-3 space-y-0">
             <FormControl>
               <Checkbox
                 checked={field.value}
                 onCheckedChange={(checked) => field.onChange(checked === true)}
                 disabled={persistWorkspaceDisabled}
+                className="mt-0.5"
               />
             </FormControl>
-            <div className={cn("space-y-1 leading-none", persistWorkspaceDisabled && "opacity-50")}>
-              <FormLabel>Keep workspace between sessions</FormLabel>
+            <div className={cn("flex min-w-0 flex-1 flex-col gap-0.5", persistWorkspaceDisabled && "opacity-50")}>
+              <FormLabel className="text-body">Keep files between sessions</FormLabel>
               <FormDescription>
-                Save the sandbox's files when it shuts down and restore them when the conversation continues
+                Save the sandbox's files when it shuts down and restore them when the conversation continues.
               </FormDescription>
             </div>
           </FormItem>

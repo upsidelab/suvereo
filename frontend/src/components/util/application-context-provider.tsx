@@ -11,7 +11,6 @@ import { lastUsedDataSet, rememberDataSet } from "@/lib/home.ts";
 
 const api = new ApiClient(authenticationProviderInstance);
 const NO_AGENTS: Agent[] = [];
-const NO_ROOT_DATA: RootRouteData = { dataSets: [] };
 
 export interface ApplicationContextProviderProps {
   children: ReactNode;
@@ -23,9 +22,7 @@ function extractDataSetIdFromPath(path: string): number | null {
 }
 
 export function ApplicationContextProvider({ children }: ApplicationContextProviderProps) {
-  // Onboarding mounts this provider outside the root route, where there is no loader data - and no
-  // data sets either, since that is the only way onboarding is reached.
-  const { dataSets } = (useRouteLoaderData(ROOT_ROUTE_ID) as RootRouteData | undefined) ?? NO_ROOT_DATA;
+  const { dataSets } = useRouteLoaderData(ROOT_ROUTE_ID) as RootRouteData;
   const [entityTypes, setEntityTypes] = useState<EntityType[] | null>(null);
   const [selectedDataSetId, setDataSetId] = useState<number | null>(null);
   const [agentsByDataSet, setAgentsByDataSet] = useState<Record<number, Agent[]>>({});

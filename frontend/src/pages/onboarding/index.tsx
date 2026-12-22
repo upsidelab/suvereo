@@ -1,15 +1,14 @@
-import { CreateDataSetForm } from "@/components/data-sets/create-data-set-form.tsx";
-import { ApplicationContextProvider } from "@/components/util/application-context-provider.tsx";
+import { useLoaderData } from "react-router-dom";
+import { FirstRun } from "@/components/data-sets/first-run.tsx";
+import { AuthLayout } from "@/components/util/auth-layout.tsx";
+import { Account } from "@/lib/types.ts";
 
 export function OnboardingIndex() {
+  const account = useLoaderData() as Account;
+
   return (
-    <ApplicationContextProvider>
-      <div className="flex flex-col items-center justify-center h-screen space-y-6 bg-surface-canvas p-6">
-        <div>
-          <h1 className="text-lg font-medium mb-4">To begin, let's configure your language model.</h1>
-          <CreateDataSetForm isOnboarding={true}/>
-        </div>
-      </div>
-    </ApplicationContextProvider>
-  )
+    <AuthLayout variant="centered" account={account}>
+      <FirstRun />
+    </AuthLayout>
+  );
 }

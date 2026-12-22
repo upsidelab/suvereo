@@ -67,7 +67,7 @@ Colours, spacing, sizes, radii, shadows and motion come from `design-tokens/toke
 ## UI consistency
 
 - Reuse before creating: look in `src/components/util/` and `src/components/ui/` first. Do not hand-roll a table, modal, empty state, loader or page heading that already exists.
-- Every page inside the app uses `PageMain` and `PageHeading`; a screen before the app (sign in, "no access yet") uses `AuthLayout` and `AuthHeading`, the only place for `font-display`; lists use `PaginatedTable`; empty lists use `EmptyState`; forms in dialogs use `FormModal`; destructive actions use `ConfirmDialog`.
+- Every page inside the app uses `PageMain` and `PageHeading`; a screen before the app (sign in, first run, "no access yet") uses `AuthLayout` and `AuthHeading`, the only place for `font-display`; lists use `PaginatedTable`; empty lists use `EmptyState`; forms in dialogs use `FormModal`; destructive actions use `ConfirmDialog`.
 - Confirm a save or an action with `toast.success` (sonner). Errors stay inline, next to what failed.
 - Style with Tailwind and the existing `ui` components; merge class names with `cn` from `src/lib/utils.ts`. Do not add new UI libraries or one-off styles.
 - Reference implementations: a simple page `src/pages/users/index.tsx` with `src/components/users/users-list.tsx`; a full CRUD feature `src/components/agents-table/`.

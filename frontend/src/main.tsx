@@ -65,6 +65,11 @@ const noAccessLoader = signedInLoader(async () => {
   return startPage.home === NO_DATA_SETS_PATH ? startPage : redirect(startPage.home);
 });
 
+const onboardingLoader = signedInLoader(async () => {
+  const account = await api.getAccount();
+  return account.permissions.includes(PERMISSIONS.DATA_SET.ADD) ? account : redirect("/");
+});
+
 const page = (load: () => Promise<ComponentType>, access?: Omit<RequirePermissionProps, "children">) => async () => {
   const Page = await load();
   return { element: access ? <RequirePermission {...access}><Page /></RequirePermission> : <Page /> };
@@ -232,6 +237,7 @@ const router = createBrowserRouter([
   {
     path: "/onboarding",
     lazy: page(() => import("@/pages/onboarding").then((m) => m.OnboardingIndex)),
+    loader: onboardingLoader,
     errorElement: <ErrorPage />
   }
 ]);

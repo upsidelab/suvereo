@@ -14,30 +14,13 @@ import { DataSet, EmbeddingModelsConfig, ProvidersConfig } from "@/lib/types.ts"
 import { Alert, AlertDescription } from "@/components/ui/alert.tsx";
 import { InfoIcon } from "lucide-react";
 import { formSchema, DataSetFormSchema } from "./data-set-form-schema.ts";
-import { ApiError } from "@/lib/api-error.ts";
+import { readSaveError } from "./save-error.ts";
 import { Label } from "@/components/ui/label.tsx";
 import { SandboxFields } from "./sandbox-fields.tsx";
 
 const api = new ApiClient(authenticationProviderInstance);
 
-const FORM_FIELD_BY_RESPONSE_KEY: Record<string, keyof DataSetFormSchema> = {
-  name: "name",
-  language_model_provider: "languageModelProvider",
-  language_model: "languageModel",
-  embedding_provider: "embeddingProvider",
-  embedding_model: "embeddingModel",
-  embedding_vector_dimensions: "embeddingVectorSize",
-  sandbox_provider: "sandboxProvider",
-  sandbox_persist_workspace: "sandboxPersistWorkspace",
-};
-
 const ADVANCED_FIELDS: (keyof DataSetFormSchema)[] = ["embeddingProvider", "embeddingModel", "embeddingVectorSize"];
-
-function errorMessage(value: unknown): string {
-  if (Array.isArray(value)) return value.map(String).join(" ");
-  if (typeof value === "string") return value;
-  return JSON.stringify(value);
-}
 
 function formatList(items: (string | number)[]): string {
   if (items.length <= 1) return String(items[0] ?? "");
@@ -212,29 +195,14 @@ export function DataSetForm({ initialData, onSubmit, submitButtonText, isOnboard
   };
 
   const showSaveError = (error: unknown) => {
-    const body = error instanceof ApiError ? error.response.data : null;
-    if (!body || typeof body !== "object") {
-      setSubmitError("Could not save this data set.");
-      return;
-    }
-
-    const unattributed: string[] = [];
-    for (const [key, value] of Object.entries(body as Record<string, unknown>)) {
-      const field = FORM_FIELD_BY_RESPONSE_KEY[key];
-      if (!field) {
-        unattributed.push(errorMessage(value));
-        continue;
-      }
-      form.setError(field, { message: errorMessage(value) });
-      if (ADVANCED_FIELDS.includes(field)) {
+    const { fields, message } = readSaveError(error, "Could not save this data set.");
+    for (const { name, message } of fields) {
+      form.setError(name, { message });
+      if (ADVANCED_FIELDS.includes(name)) {
         setAdvancedOpen(true);
       }
     }
-
-    const attributed = Object.keys(body).some((key) => FORM_FIELD_BY_RESPONSE_KEY[key]);
-    if (unattributed.length > 0 || !attributed) {
-      setSubmitError(unattributed.join(" ") || "Could not save this data set.");
-    }
+    setSubmitError(message);
   };
 
   return (
@@ -328,7 +296,7 @@ export function DataSetForm({ initialData, onSubmit, submitButtonText, isOnboard
           </div>
 
           {sandboxProviderOptions && sandboxProviderOptions.length > 0 &&
-            <SandboxFields form={form} providers={sandboxProviderOptions} readOnly={readOnly} />
+            <SandboxFields providers={sandboxProviderOptions} readOnly={readOnly} />
           }
         </div>
 
