@@ -1,38 +1,52 @@
 # Agentic Executions
 
-The Agentic Executions section gives you visibility into the [agentic executions](/docs/concepts#agentic-execution) of your data set: their status, results, and the internal conversation log produced during each run. For how executions are defined and triggered from code, see the [reference](/docs/agents/agentic-execution) and the [API guide](/docs/connect/agentic-execution-via-api).
+An [agentic execution](/docs/concepts#agentic-execution), or run, is work that an agent does in the background. Most runs are started by other systems through the API. The **Agentic executions** page lists the runs of a workspace (a data set), shows what each one did, and lets you start one yourself. For how runs are defined in code, see the [reference](/docs/agents/agentic-execution); for starting them from another system, see the [API guide](/docs/connect/agentic-execution-via-api).
 
-## History Dashboard
+You see the runs you started. With the permission to view all agentic executions, you see everyone's, see [Roles and Groups](/docs/management/roles-and-groups#permissions).
 
-Navigate to **Configure** → **Agentic Executions** in the left sidebar to reach the history dashboard.
+## The List of Runs
 
-The dashboard lists all past executions for the current data set, newest first. You can filter the list by:
-- **Agent** — narrow to executions from a specific configured agent
-- **Status** — filter by `pending`, `in_progress`, `finished`, or `failed`
+**Agentic executions** in the left sidebar opens the list, newest runs first. Each row shows:
 
-Filter state is preserved in the URL, so the view survives a page refresh and can be bookmarked or shared.
+- the type of run and its number, the agent, and who started it,
+- the status and, for a run that failed, the reason,
+- when it started and how long it took. A run that has not started yet shows how long ago it was queued.
 
-## Launching an Execution
+| Status | Meaning |
+|---|---|
+| **Waiting to start** | The run is in the queue. |
+| **Running** | The agent is working on it. |
+| **Finished** | The agent returned a result. |
+| **Failed** | Something went wrong, or the agent could not give a valid result. |
+| **Stopped by the agent** | The agent ended the run for a reason that its plugin defines, for example because the record it needs does not exist. |
 
-Click **New Execution** to open the launch form. The form walks through three steps:
+The tabs narrow the list to runs that are waiting or running (**Running**), or to runs that ended without a result (**Failed**, which includes the ones stopped by the agent). You can also filter by agent and, if you see everyone's runs, by who started them. The filters are part of the page's address, so you can bookmark or share a filtered list.
 
-1. **Select an agent** — choose from agents configured for the current data set.
-2. **Select an execution type** — after choosing an agent, the available execution types are populated dynamically from the server. Each type shows a name and description to help you pick the right one.
-3. **Provide input** — fill in the fields derived from the execution type's input schema. If the selected agent supports file uploads, a file attachment field also appears.
+## Starting a Run
 
-Field-level validation errors and API errors are displayed inline. On success, you are taken directly to the new execution's detail view.
+1. Click **New run**.
+2. Pick what to run. The types of run are grouped by the agent that offers them. When there is only one, this step is skipped.
+3. Fill in the form. Its fields come from the input that the type of run asks for. If the agent accepts file uploads, you can add files too.
+4. Click **Start run**. The page of the new run opens.
 
-## Execution Detail View
+An empty field can mean different things to an agent. Where it matters, the form says under the field what the run gets: the default, no value (null), empty text or an empty list. Links next to it let you pick another one.
 
-The detail view shows the full record for a single execution:
+A mistake in the input is shown under its field, and the run does not start until it is corrected.
 
-- **Status** — refreshes every 3 seconds while the execution is running. Polling stops automatically once a terminal state (`finished` or `failed`) is reached.
-- **Result** — shown for finished executions: the structured JSON output returned by the execution definition.
-- **Failure details** — shown for failed executions: the failure code and the LLM-generated explanation of what went wrong.
-- **Conversation link** — a link to the internal conversation created for this execution, giving full visibility into the agent's message loop, tool calls, and intermediate reasoning.
+## The Page of a Run
 
-## Execution Conversations
+The top of the page shows who started the run and whether they used the panel or the API, its status, agent and number, when it started and how long it took. While a run is waiting or running, the page updates every few seconds until the run ends. If you see everyone's runs, a waiting run also shows how many other runs in the workspace are waiting or running.
 
-Each agentic execution creates an internal conversation to drive the agent's message loop. These conversations do not appear in the standard agent conversation history — they represent an implementation detail, not a user-initiated dialogue.
+- **Input:** every value the run was started with, and the names of any uploaded files.
+- **Steps:** the tools the agent used, in order, with what it wrote before using them. Steps are saved each time the agent finishes an answer, so a run that is still working may not show its latest ones.
+- **Result:** what the agent returned. Unfold the parts you need, or switch to **Raw** for the JSON.
+- **Why it failed:** a run that failed or was stopped shows the reason at the top. Its failure code is the last line under **Steps**; the codes are listed in the [API guide](/docs/connect/agentic-execution-via-api#failure-codes).
+- **API request:** the request that starts a run with the same input. Replace `<API_TOKEN>` with the [API key](/docs/connect/manage-api-keys) of a service account.
 
-You can inspect an execution's conversation via the link on the detail view. Whoever started the execution can open it, and so can anyone with the `agentic_execution.view_all` permission. The conversation is read-only: the text input and send button are disabled, with the placeholder "This conversation is read-only."
+**Run again** opens the form filled in with the same input, so you can change it before you start. The result is a new run with its own number. Uploaded files are not carried over.
+
+## The Conversation Behind a Run
+
+An agent works through a run in a conversation of its own. **Open as conversation** shows it, once the agent has answered, to the person who started the run and to people who may view all agentic executions or all conversations.
+
+The conversation is read-only, and it is not listed under **Conversations**.

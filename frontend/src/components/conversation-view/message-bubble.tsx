@@ -11,9 +11,10 @@ export interface MessageBubbleProps {
   variant: "primary" | "secondary";
   questionId: number | null;
   inMessageGroup?: boolean;
+  canGiveFeedback?: boolean;
 }
 
-export function MessageBubble({ text, variant, questionId, inMessageGroup }: MessageBubbleProps) {
+export function MessageBubble({ text, variant, questionId, inMessageGroup, canGiveFeedback = true }: MessageBubbleProps) {
   const [sanitizedHtml, setSanitizedHtml] = useState<string>("");
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
 
@@ -41,7 +42,7 @@ export function MessageBubble({ text, variant, questionId, inMessageGroup }: Mes
 
       {shouldShowActionButtons && (
         <div className="mt-4 flex items-center">
-          <FeedbackButton isOpen={isFeedbackOpen} onClick={handleFeedbackClick} />
+          {canGiveFeedback && <FeedbackButton isOpen={isFeedbackOpen} onClick={handleFeedbackClick} />}
           <CopyToClipboardButton message={text} variant="ghost" />
         </div>
       )}

@@ -4,6 +4,8 @@ import {useApplicationContext} from "@/lib/use-application-context.ts";
 
 import { NewChat } from "@/components/conversation-view/new-chat.tsx";
 import { ChatSession } from "@/components/conversation-view/chat-session.tsx";
+import { RequirePermission } from "@/components/util/require-permission.tsx";
+import { DATA_SET_PAGES } from "@/lib/permissions/pages.ts";
 
 import type { Message } from "@/components/conversation-view/message-composer.tsx";
 
@@ -23,7 +25,11 @@ export function Chat() {
   }
 
   if (isNewChat) {
-    return (<NewChat onPendingMessage={onPendingMessage}/>)
+    return (
+      <RequirePermission dataSetAnyOf={DATA_SET_PAGES.history}>
+        <NewChat onPendingMessage={onPendingMessage}/>
+      </RequirePermission>
+    );
   }
 
   return (<ChatSession pendingMessage={pendingMessage} />)

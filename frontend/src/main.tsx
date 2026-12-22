@@ -11,7 +11,7 @@ import { PERMISSIONS } from "@/lib/permissions/codes.ts";
 import { ApiError } from "@/lib/api-error.ts";
 import { NO_DATA_SETS_PATH, ROOT_ROUTE_ID } from "@/lib/root-route.ts";
 import { loadStartPage } from "@/lib/start-page.ts";
-import { DATA_SET_PAGES, INSTANCE_PAGES } from "@/lib/permissions/pages.ts";
+import { CONVERSATION_READERS, DATA_SET_PAGES, INSTANCE_PAGES } from "@/lib/permissions/pages.ts";
 import { RequirePermission, RequirePermissionProps } from "@/components/util/require-permission.tsx";
 import { Toaster } from "@/components/ui/sonner.tsx";
 import { LoadingPage } from "@/pages/loading.tsx";
@@ -87,11 +87,11 @@ const router = createBrowserRouter([
     errorElement: <ErrorPage />,
     children: [
       {
-        // Conversations open here too, so the page takes the codes of both.
+        // Every conversation opens here, a run's too. The page gates the new chat itself.
         path: '/data-sets/:id/chat',
         lazy: page(
           () => import("@/pages/data-sets/(id)/chat/index.tsx").then((m) => m.Chat),
-          { dataSetAnyOf: DATA_SET_PAGES.history },
+          { dataSetAnyOf: CONVERSATION_READERS },
         ),
         children: [
           { path: 'new' },

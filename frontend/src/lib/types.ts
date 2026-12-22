@@ -98,6 +98,8 @@ export type Conversation = {
   history?: Message[];
   is_execution_conversation: boolean;
   user_email: string;
+  /** Only on a single conversation. */
+  data_set_id?: number;
 }
 
 export type Message = {
@@ -267,6 +269,7 @@ export type AgenticExecutionStep = {
 export type AgenticExecutionDetail = AgenticExecution & {
   files: ConversationFile[];
   steps: AgenticExecutionStep[];
+  has_conversation_messages: boolean;
 };
 
 export type ExecutionDefinition = {
