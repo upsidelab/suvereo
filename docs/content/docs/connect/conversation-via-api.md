@@ -35,6 +35,7 @@ Authorization: Token <API_TOKEN>
   "history": [],
   "agent": { "id": 7, "name": "Support Assistant", ... },
   "is_execution_conversation": false,
+  "agentic_execution_id": null,
   "user_email": "service-account@example.com"
 }
 ```
@@ -123,6 +124,7 @@ Authorization: Token <API_TOKEN>
   ],
   "agent": { "id": 7, "name": "Support Assistant", ... },
   "is_execution_conversation": false,
+  "agentic_execution_id": null,
   "user_email": "service-account@example.com"
 }
 ```
@@ -131,6 +133,8 @@ Each message in `history` has:
 - `id`: the message identifier
 - `text`: the message content
 - `type`: `human` for the messages you sent, `ai` for the agent's answers, `notice` for a message the platform recorded, and `file` for an attached file (with `file_type` and `file_name` set)
+
+`is_execution_conversation` is `true` for the conversation of an [agentic execution](/docs/connect/agentic-execution-via-api). `agentic_execution_id` is then the id of that execution, or `null` if your account may not open it.
 
 `GET /api/conversations` lists conversations, and accepts `data_set_id` and `agent_id` as query parameters.
 

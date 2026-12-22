@@ -1,6 +1,6 @@
 from typing import Any
 
-from django.db.models import Prefetch, QuerySet
+from django.db.models import OuterRef, Prefetch, QuerySet, Subquery
 from django.shortcuts import get_object_or_404
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
@@ -25,7 +25,7 @@ from agent.conversation.turn_lock import ConversationTurnLock
 from agent.conversation.views.access import get_conversation_to_write_to
 from agent.core.registries.language_models import LanguageModelRegistry
 from agent.core.repositories import DjangoDataSetRepository
-from agent.models import Conversation, Message
+from agent.models import AgenticExecution, Conversation, Message
 from agent.models.agent import Agent
 from agent.models.conversation import ConversationFile
 from catalog.models import DataSet
@@ -47,8 +47,10 @@ class ConversationView(APIView):
         responses={200: ConversationContentSerializer()},
     )
     def get(self, request: Request, conversation_id: int) -> Response:
+        visible_run = AgenticExecution.objects.visible_to(request.user).filter(conversation=OuterRef("pk"))
         conversation = get_object_or_404(
-            Conversation.objects.select_related("agent")
+            Conversation.objects.select_related("agent", "user")
+            .annotate(visible_agentic_execution_id=Subquery(visible_run.values("id")[:1]))
             .prefetch_related(
                 Prefetch(
                     "messages",
@@ -163,6 +165,8 @@ class ConversationListView(ListAPIView):
         enforce_dataset_scoped_permission(self, PERMISSIONS.CONVERSATION.CONVERSE, agent.dataset, obscured_model=Agent)
 
         conversation = ConversationManager().create_conversation(user_id=request.user.id, agent_id=agent.id)
-        conversation = Conversation.objects.select_related("agent").prefetch_related("messages").get(pk=conversation.pk)
+        conversation = (
+            Conversation.objects.select_related("agent", "user").prefetch_related("messages").get(pk=conversation.pk)
+        )
         serializer = ConversationContentSerializer(conversation)
         return Response(serializer.data, status=status.HTTP_201_CREATED)

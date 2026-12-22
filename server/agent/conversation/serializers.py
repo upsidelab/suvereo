@@ -106,6 +106,7 @@ class ConversationContentSerializer(serializers.ModelSerializer):
     data_set_id = serializers.IntegerField(read_only=True)
     agent = AgentListSerializer()
     is_execution_conversation = serializers.SerializerMethodField()
+    agentic_execution_id = serializers.SerializerMethodField()
     user_email = serializers.EmailField(source="user.email", read_only=True)
     user_first_name = serializers.CharField(source="user.first_name", read_only=True)
     user_last_name = serializers.CharField(source="user.last_name", read_only=True)
@@ -120,6 +121,7 @@ class ConversationContentSerializer(serializers.ModelSerializer):
             "history",
             "agent",
             "is_execution_conversation",
+            "agentic_execution_id",
             "user_email",
             "user_first_name",
             "user_last_name",
@@ -127,6 +129,10 @@ class ConversationContentSerializer(serializers.ModelSerializer):
 
     def get_is_execution_conversation(self, obj: Conversation) -> bool:
         return hasattr(obj, "agentic_execution")
+
+    # Annotated by ConversationView, only when the caller may open the run.
+    def get_agentic_execution_id(self, obj: Conversation) -> int | None:
+        return getattr(obj, "visible_agentic_execution_id", None)
 
 
 class ConversationFileSerializer(serializers.ModelSerializer):
