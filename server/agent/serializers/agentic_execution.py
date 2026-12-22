@@ -1,10 +1,12 @@
 import json
 
+from drf_yasg.utils import swagger_serializer_method
 from pydantic import ValidationError as PydanticValidationError
 from rest_framework import serializers
 
 from agent.conversation.serializers import ConversationFileSerializer
 from agent.models.agentic_execution import AgenticExecution
+from agent.models.message import Message
 
 _BASE_FIELDS = [
     "id",
@@ -38,15 +40,33 @@ class AgenticExecutionSerializer(serializers.ModelSerializer):
         read_only_fields = _BASE_FIELDS
 
 
+class AgenticExecutionStepSerializer(serializers.ModelSerializer):
+    tool_name = serializers.CharField(source="function_name")
+
+    class Meta:
+        model = Message
+        fields = ["tool_name", "text", "created_at"]
+
+
 class AgenticExecutionDetailSerializer(AgenticExecutionSerializer):
     files = serializers.SerializerMethodField()
+    steps = serializers.SerializerMethodField()
 
     class Meta(AgenticExecutionSerializer.Meta):
-        fields = _BASE_FIELDS + ["files"]
+        fields = _BASE_FIELDS + ["files", "steps"]
         read_only_fields = fields
 
     def get_files(self, obj: AgenticExecution) -> list[dict]:
         return ConversationFileSerializer(obj.conversation.files.filter(is_hidden=False), many=True).data
+
+    @swagger_serializer_method(serializer_or_field=AgenticExecutionStepSerializer(many=True))
+    def get_steps(self, obj: AgenticExecution) -> list[dict]:
+        tool_calls = (
+            obj.conversation.messages.filter(type=Message.MessageType.INTERMEDIATE_STEP)
+            .defer("tool_call_args")
+            .order_by("id")
+        )
+        return AgenticExecutionStepSerializer(tool_calls, many=True).data
 
 
 class AgenticExecutionDefinitionSerializer(serializers.Serializer):

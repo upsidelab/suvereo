@@ -87,7 +87,8 @@ Authorization: Token <API_TOKEN>
       "file_url": "/media/conversations/198/handbook.pdf",
       "content_type": "application/pdf"
     }
-  ]
+  ],
+  "steps": []
 }
 ```
 
@@ -139,7 +140,8 @@ Authorization: Token <API_TOKEN>
       "file_url": "/media/conversations/198/handbook.pdf",
       "content_type": "application/pdf"
     }
-  ]
+  ],
+  "steps": []
 }
 ```
 
@@ -170,6 +172,13 @@ Authorization: Token <API_TOKEN>
       "file_url": "/media/conversations/198/handbook.pdf",
       "content_type": "application/pdf"
     }
+  ],
+  "steps": [
+    {
+      "tool_name": "file_operation_tool",
+      "text": "Let me read the handbook first.",
+      "created_at": "2025-04-10T14:00:15.000000Z"
+    }
   ]
 }
 ```
@@ -198,9 +207,22 @@ Authorization: Token <API_TOKEN>
       "file_url": "/media/conversations/198/handbook.pdf",
       "content_type": "application/pdf"
     }
+  ],
+  "steps": [
+    {
+      "tool_name": "file_operation_tool",
+      "text": "Let me read the handbook first.",
+      "created_at": "2025-04-10T14:00:15.000000Z"
+    }
   ]
 }
 ```
+
+### Steps
+
+`steps` lists the tools the agent called, in order. Each step has the tool's name, the text the agent wrote before calling it (empty if it wrote none), and the time the step was saved. When the agent calls several tools at once, the text is on the first of them. The arguments and the output of the tools are not included.
+
+Steps are saved together each time the agent finishes a response, so an execution in progress can have none yet.
 
 ### Failure codes
 
@@ -220,7 +242,7 @@ GET /api/agentic-executions/
 Authorization: Token <API_TOKEN>
 ```
 
-Supports `agent_id`, `status` (`pending`, `in_progress`, `finished`, `failed`), and `dataset_id` as query parameters. Results are paginated (25 per page) and ordered newest first.
+Supports `agent_id`, `status` (`pending`, `in_progress`, `finished`, `failed`), and `dataset_id` as query parameters. Results are paginated (25 per page) and ordered newest first. They have the same fields as a single execution, without `files` and `steps`.
 
 ## Authentication and Authorization
 
