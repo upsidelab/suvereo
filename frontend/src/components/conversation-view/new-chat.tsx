@@ -25,30 +25,13 @@ export function NewChat({ onPendingMessage }: NewChatProps) {
   const { agent } = useParams();
   const [agentDetails, setAgentDetails] = useState<AgentDetails>();
 
-  const agentId = agent ? parseInt(agent, 10) : null;
+  const agentId = agent ? parseInt(agent, 10) : availableAgents[0]?.id;
   const selectedAgent = agentId ? availableAgents.find(agentObj => agentObj.id === agentId) : null;
 
-  const emptyState = (() => {
-    if (availableAgents.length === 0) {
-      return {
-        title: 'No Agents Available',
-        description: 'There are currently no agents available for this dataset.',
-        pageTitle: 'No Agents Available',
-        pageDescription: 'There are currently no agents for this dataset.'
-      };
-    }
-
-    if (!agentId) {
-      return {
-        title: 'No Agent Selected',
-        description: 'Please choose an agent from the sidebar to start a new conversation.',
-        pageTitle: 'Choose Agent',
-        pageDescription: 'Select an agent to start a conversation.'
-      };
-    }
-
-    return false;
-  })();
+  const emptyState = availableAgents.length === 0 && {
+    title: 'No Agents Available',
+    description: 'There are currently no agents available for this dataset.'
+  };
 
   useEffect(() => {
     const loadAgentDetails = async () => {
@@ -102,7 +85,7 @@ export function NewChat({ onPendingMessage }: NewChatProps) {
             </div>
           </div>
         ) : (
-          <ChatWindow className="pt-4" onSubmit={onSubmit} isLoading={false} conversationLocked={!canConverse} agentId={agentId ?? undefined} fileUploadEnabled={agentDetails?.file_upload}>
+          <ChatWindow className="pt-4" onSubmit={onSubmit} isLoading={false} conversationLocked={!canConverse} agentId={agentId} fileUploadEnabled={agentDetails?.file_upload}>
             <div className="grow flex items-start justify-center pt-16">
               {agentDetails?.description && (
                 <div className="text-center space-y-4 max-w-2xl px-6">

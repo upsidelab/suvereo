@@ -4,8 +4,8 @@ import { useApplicationContext } from "@/lib/use-application-context.ts";
 import { NotFound } from "@/pages/not-found.tsx";
 
 export interface RequirePermissionProps {
-  globalAnyOf?: string[];
-  dataSetAnyOf?: string[];
+  globalAnyOf?: readonly string[];
+  dataSetAnyOf?: readonly string[];
   dataSetAccess?: boolean;
   children: ReactNode;
 }

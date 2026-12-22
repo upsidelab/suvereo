@@ -9,7 +9,6 @@ import {
 import { Avatar, AvatarFallback } from "@/components/ui/avatar.tsx";
 import { authenticationProviderInstance } from "@/lib/authentication-provider.ts";
 import { useNavigate } from "react-router-dom";
-import { useEffect } from "react";
 import { useApplicationContext } from "@/lib/use-application-context.ts";
 import { ApiClient } from "@/lib/api.ts";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar.tsx";
@@ -23,7 +22,7 @@ export function UserMenu() {
     authenticationProviderInstance.logout();
     navigate("/login");
   };
-  const { account, setAccount } = useApplicationContext()!;
+  const { account } = useApplicationContext()!;
 
   const userName = () => {
     if (!account) {
@@ -49,17 +48,6 @@ export function UserMenu() {
 
     return account.email[0].toUpperCase();
   }
-
-  useEffect(() => {
-    const ensureAccount = async () => {
-      if (!account) {
-        const account = await api.getAccount();
-        setAccount(account);
-      }
-    };
-
-    ensureAccount();
-  }, [account, setAccount]);
 
   return (
     <SidebarMenu>

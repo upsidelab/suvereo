@@ -30,14 +30,14 @@ import { AgenticExecutionDetailPage } from "@/pages/data-sets/(id)/agentic-execu
 import { EntityRecordsPage } from "@/pages/data-sets/(id)/entities/[slug].tsx";
 import { PERMISSIONS } from "@/lib/permissions/codes.ts";
 import { ApiError } from "@/lib/api-error.ts";
-import { ROOT_ROUTE_ID } from "@/lib/root-route.ts";
+import { NO_DATA_SETS_PATH, ROOT_ROUTE_ID } from "@/lib/root-route.ts";
+import { homePath } from "@/lib/home.ts";
+import { DATA_SET_PAGES, INSTANCE_PAGES } from "@/lib/permissions/pages.ts";
 import { RequirePermission } from "@/components/util/require-permission.tsx";
 import { Toaster } from "@/components/ui/sonner.tsx";
 import { NotFound } from "@/pages/not-found.tsx";
 
 const api = new ApiClient(authenticationProviderInstance);
-
-const NO_DATA_SETS_PATH = "/no-data-sets";
 
 const loginLoader = async () => {
   return authenticationProviderInstance.isAuthenticated() ? redirect("/") : null;
@@ -78,12 +78,8 @@ const protectedLoginLoader = async ({ request }: LoaderFunctionArgs) => {
     return signOutAndReturnToLogin(request);
   }
 
-  // Without a data set the index has nothing to show, so it becomes onboarding for whoever can
-  // create one and the no-data-sets landing for everyone else. Every other path is left to its own
-  // guard - a global screen the user holds still opens, anything else renders the 404 page.
-  if (apiDataSets.length === 0 && new URL(request.url).pathname === "/") {
-    const accountData = await api.getAccount();
-    return redirect(accountData.permissions.includes(PERMISSIONS.DATA_SET.ADD) ? "/onboarding" : NO_DATA_SETS_PATH);
+  if (new URL(request.url).pathname === "/") {
+    return redirect(homePath(apiDataSets, await api.getAccount()));
   }
 
   return { dataSets: apiDataSets };
@@ -101,13 +97,9 @@ const router = createBrowserRouter([
     errorElement: <ErrorPage />,
     children: [
       {
-        path: "/",
-        element: <Chat />
-      },
-      {
         path: '/data-sets/:id/chat',
         element: (
-          <RequirePermission dataSetAnyOf={[PERMISSIONS.CONVERSATION.CONVERSE, PERMISSIONS.CONVERSATION.VIEW_ALL]}>
+          <RequirePermission dataSetAnyOf={DATA_SET_PAGES.history}>
             <Chat />
           </RequirePermission>
         ),
@@ -120,14 +112,18 @@ const router = createBrowserRouter([
       {
         path: '/data-sets/:id/history',
         element: (
-          <RequirePermission dataSetAnyOf={[PERMISSIONS.CONVERSATION.CONVERSE, PERMISSIONS.CONVERSATION.VIEW_ALL]}>
+          <RequirePermission dataSetAnyOf={DATA_SET_PAGES.history}>
             <ChatHistory />
           </RequirePermission>
         )
       },
       {
         path: '/data-sets',
-        element: <DataSetsIndex />
+        element: (
+          <RequirePermission globalAnyOf={INSTANCE_PAGES["data-sets"]}>
+            <DataSetsIndex />
+          </RequirePermission>
+        )
       },
       {
         path: '/data-sets/new',
@@ -156,7 +152,7 @@ const router = createBrowserRouter([
       {
         path: '/data-sets/:id/integrations',
         element: (
-          <RequirePermission dataSetAnyOf={[PERMISSIONS.INTEGRATION.VIEW]}>
+          <RequirePermission dataSetAnyOf={DATA_SET_PAGES.integrations}>
             <IndexDataSetIntegrations />
           </RequirePermission>
         )
@@ -172,7 +168,7 @@ const router = createBrowserRouter([
       {
         path: '/service-accounts',
         element: (
-          <RequirePermission globalAnyOf={[PERMISSIONS.SERVICE_ACCOUNT.VIEW]}>
+          <RequirePermission globalAnyOf={INSTANCE_PAGES["service-accounts"]}>
             <ApiConnectionIndex />
           </RequirePermission>
         )
@@ -180,7 +176,7 @@ const router = createBrowserRouter([
       {
         path: '/users',
         element: (
-          <RequirePermission globalAnyOf={[PERMISSIONS.USER.VIEW]}>
+          <RequirePermission globalAnyOf={INSTANCE_PAGES.users}>
             <UsersIndex />
           </RequirePermission>
         )
@@ -188,7 +184,7 @@ const router = createBrowserRouter([
       {
         path: '/roles',
         element: (
-          <RequirePermission globalAnyOf={[PERMISSIONS.GLOBAL_ROLE.VIEW, PERMISSIONS.DATA_SET_ROLE.VIEW, PERMISSIONS.GROUP.VIEW]}>
+          <RequirePermission globalAnyOf={INSTANCE_PAGES.roles}>
             <RolesIndex />
           </RequirePermission>
         )
@@ -196,7 +192,7 @@ const router = createBrowserRouter([
       {
         path: '/data-sets/:dataSetId/agents',
         element: (
-          <RequirePermission dataSetAnyOf={[PERMISSIONS.AGENT.VIEW]}>
+          <RequirePermission dataSetAnyOf={DATA_SET_PAGES.agents}>
             <AgentsPage />
           </RequirePermission>
         )
@@ -204,9 +200,7 @@ const router = createBrowserRouter([
       {
         path: '/data-sets/:id/agentic-executions',
         element: (
-          <RequirePermission
-            dataSetAnyOf={[PERMISSIONS.AGENTIC_EXECUTION.CREATE, PERMISSIONS.AGENTIC_EXECUTION.VIEW_ALL]}
-          >
+          <RequirePermission dataSetAnyOf={DATA_SET_PAGES["agentic-executions"]}>
             <AgenticExecutionsPage />
           </RequirePermission>
         )
@@ -214,9 +208,7 @@ const router = createBrowserRouter([
       {
         path: '/data-sets/:id/agentic-executions/:executionId',
         element: (
-          <RequirePermission
-            dataSetAnyOf={[PERMISSIONS.AGENTIC_EXECUTION.CREATE, PERMISSIONS.AGENTIC_EXECUTION.VIEW_ALL]}
-          >
+          <RequirePermission dataSetAnyOf={DATA_SET_PAGES["agentic-executions"]}>
             <AgenticExecutionDetailPage />
           </RequirePermission>
         )
@@ -224,9 +216,7 @@ const router = createBrowserRouter([
       {
         path: '/data-sets/:id/always-on-agents',
         element: (
-          <RequirePermission
-            dataSetAnyOf={[PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.CREATE, PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.VIEW_ALL]}
-          >
+          <RequirePermission dataSetAnyOf={DATA_SET_PAGES["always-on-agents"]}>
             <AlwaysOnAgentsPage />
           </RequirePermission>
         )
@@ -234,9 +224,7 @@ const router = createBrowserRouter([
       {
         path: '/data-sets/:id/always-on-agents/:instanceId',
         element: (
-          <RequirePermission
-            dataSetAnyOf={[PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.CREATE, PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.VIEW_ALL]}
-          >
+          <RequirePermission dataSetAnyOf={DATA_SET_PAGES["always-on-agents"]}>
             <AlwaysOnInstanceDetailPage />
           </RequirePermission>
         )
@@ -244,9 +232,7 @@ const router = createBrowserRouter([
       {
         path: '/data-sets/:id/always-on-agents/:instanceId/events',
         element: (
-          <RequirePermission
-            dataSetAnyOf={[PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.CREATE, PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.VIEW_ALL]}
-          >
+          <RequirePermission dataSetAnyOf={DATA_SET_PAGES["always-on-agents"]}>
             <AlwaysOnInstanceEventsPage />
           </RequirePermission>
         )

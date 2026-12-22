@@ -16,7 +16,7 @@ import { GroupsApiClient } from "@/lib/api/groups.ts";
 import { DataSetRolesApiClient } from "@/lib/api/data-set-roles.ts";
 import { PermissionsApiClient } from "@/lib/api/permissions.ts";
 import { toUser, UserResponse } from "@/lib/api/users.ts";
-import { ApiError } from "@/lib/api-error.ts";
+import { ApiError, ensureOk } from "@/lib/api-error.ts";
 
 export type Token = {
   token: string;
@@ -80,6 +80,7 @@ export class ApiClient extends BaseApiClient {
 
   async getAccount(): Promise<Account> {
     const response = await this.authenticatedFetch(`${this.apiBase}/api/account`);
+    await ensureOk(response);
     const responseJson = await response.json() as AccountResponse;
     return {
       email: responseJson.email,

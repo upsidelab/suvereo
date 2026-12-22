@@ -6,6 +6,7 @@ import { authenticationProviderInstance } from "@/lib/authentication-provider.ts
 import { useLocation, useRouteLoaderData } from "react-router-dom";
 import { ROOT_ROUTE_ID, RootRouteData } from "@/lib/root-route.ts";
 import { PERMISSIONS } from "@/lib/permissions/codes.ts";
+import { lastUsedDataSet, rememberDataSet } from "@/lib/home.ts";
 
 const api = new ApiClient(authenticationProviderInstance);
 
@@ -23,7 +24,7 @@ export function ApplicationContextProvider({ children }: ApplicationContextProvi
   // data sets either, since that is the only way onboarding is reached.
   const rootData = useRouteLoaderData(ROOT_ROUTE_ID) as RootRouteData | undefined;
   const dataSets = useMemo(() => rootData?.dataSets ?? [], [rootData]);
-  const [dataSetId, setDataSetId] = useState<number | null>(null);
+  const [selectedDataSetId, setDataSetId] = useState<number | null>(null);
   const [availableAgents, setAvailableAgents] = useState<{ name: string; id: number; }[]>([]);
   const [isLoadingAgents, setIsLoadingAgents] = useState(true);
   const [account, setAccount] = useState<Account | null>(null);
@@ -31,26 +32,27 @@ export function ApplicationContextProvider({ children }: ApplicationContextProvi
   const [isLoadingFileExtensions, setIsLoadingFileExtensions] = useState(true);
   const [fileExtensionsError, setFileExtensionsError] = useState<string | null>(null);
   const hasFetchedFileExtensions = useRef(false);
-  const location = useLocation();
+  const { pathname } = useLocation();
+
+  const dataSet = dataSets.find(({ id }) => id === extractDataSetIdFromPath(pathname))
+    ?? dataSets.find(({ id }) => id === selectedDataSetId)
+    ?? lastUsedDataSet(dataSets);
+  const dataSetId = dataSet?.id ?? null;
 
   useEffect(() => {
-    if (dataSets.length === 0) {
-      return;
+    if (dataSetId !== null) {
+      setDataSetId(dataSetId);
+      rememberDataSet(dataSetId);
     }
+  }, [dataSetId]);
 
-    const urlDataSetId = extractDataSetIdFromPath(location.pathname);
-    if (urlDataSetId && dataSets.some(dataSet => dataSet.id === urlDataSetId)) {
-      setDataSetId(urlDataSetId);
-      return;
+  useEffect(() => {
+    if (!account) {
+      api.getAccount().then(setAccount).catch(console.error);
     }
-
-    if (dataSetId === null) {
-      setDataSetId(dataSets[0].id!);
-    }
-  }, [location.pathname, dataSets, dataSetId]);
+  }, [account]);
 
   const fetchAgentsForDataSet = async () => {
-    const dataSet = dataSets.find(candidate => candidate.id === dataSetId);
     if (!dataSet?.permissions.includes(PERMISSIONS.AGENT.VIEW)) {
       setAvailableAgents([]);
       setIsLoadingAgents(false);
