@@ -5,8 +5,8 @@ import { PageMain } from "@/components/util/page-main.tsx";
 import { PageHeading } from "@/components/util/page-heading.tsx";
 import { NotFound } from "@/pages/not-found.tsx";
 import { Button } from "@/components/ui/button.tsx";
-import { InstanceStatusBadge } from "@/components/always-on-agents/status-badges.tsx";
-import { EVENT_STATUS_LABELS } from "@/components/always-on-agents/status-styles.ts";
+import { StatusIndicator } from "@/components/util/status-indicator.tsx";
+import { EVENT_STATUS, INSTANCE_STATUS } from "@/components/always-on-agents/statuses.ts";
 import { ConfirmDialog } from "@/components/util/confirm-dialog.tsx";
 import { ApiClient } from "@/lib/api.ts";
 import { authenticationProviderInstance } from "@/lib/authentication-provider.ts";
@@ -18,7 +18,7 @@ import { PERMISSIONS } from "@/lib/permissions/codes.ts";
 const api = new ApiClient(authenticationProviderInstance);
 const REFRESH_MS = 5000;
 
-const EVENT_STATUSES = Object.keys(EVENT_STATUS_LABELS) as AlwaysOnEventStatus[];
+const EVENT_STATUSES = Object.keys(EVENT_STATUS) as AlwaysOnEventStatus[];
 
 const STATUS_DESCRIPTIONS: Record<AlwaysOnInstanceStatus, string> = {
   running: "The agent processes incoming events as they arrive.",
@@ -101,7 +101,7 @@ export function InstanceDetail() {
         title={instance.alwaysOnAgentKey}
         description={`Agent: ${agentName(instance.agentId)}`}
       >
-        <InstanceStatusBadge status={instance.status} />
+        <StatusIndicator {...INSTANCE_STATUS[instance.status]} />
       </PageHeading>
 
       <div className="space-y-6">
@@ -138,7 +138,7 @@ export function InstanceDetail() {
             </div>
             {EVENT_STATUSES.map(eventStatus => (
               <div key={eventStatus}>
-                <p className="text-muted-foreground">{EVENT_STATUS_LABELS[eventStatus]}</p>
+                <p className="text-muted-foreground">{EVENT_STATUS[eventStatus].label}</p>
                 <p>{instance.eventCounts[eventStatus]}</p>
               </div>
             ))}
@@ -155,7 +155,7 @@ export function InstanceDetail() {
           <div className="space-y-3">
             <div className="flex items-center gap-3">
               <p className="text-sm font-medium">Lifecycle status:</p>
-              <InstanceStatusBadge status={instance.status} />
+              <StatusIndicator {...INSTANCE_STATUS[instance.status]} />
             </div>
             <p className="text-sm text-muted-foreground">{STATUS_DESCRIPTIONS[instance.status]}</p>
 

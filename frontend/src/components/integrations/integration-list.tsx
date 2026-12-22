@@ -16,18 +16,11 @@ import {
 } from "@/components/ui/dropdown-menu.tsx";
 import { Eye, Plus, RefreshCw, Settings, Trash2 } from "lucide-react";
 import { ButtonWithTooltip } from "@/components/ui/button-with-tooltip.tsx";
+import { Badge } from "@/components/ui/badge.tsx";
+import { cn } from "@/lib/utils.ts";
 import { AddEditIntegrationModal } from "@/components/integrations/add-edit-integration-modal.tsx";
 
 const api = new ApiClient(authenticationProviderInstance);
-
-function IntegrationTypeBadge({ typeName }: { typeName: string | null }) {
-  const colors = typeName ? "bg-surface-hover text-fg-secondary" : "bg-surface-hover text-fg-tertiary";
-  return (
-    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${colors}`}>
-      {typeName ?? "Unknown"}
-    </span>
-  );
-}
 
 interface IntegrationListProps {
   dataSetId: number;
@@ -166,7 +159,7 @@ export function IntegrationList({ dataSetId }: IntegrationListProps) {
                   )}
                 </TableCell>
                 <TableCell>
-                  <IntegrationTypeBadge typeName={integration.integration_type_name} />
+                  <Badge className={cn(!integration.integration_type_name && "text-fg-tertiary")}>{integration.integration_type_name ?? "Unknown"}</Badge>
                 </TableCell>
                 <TableCell className="text-right">
                   <div className="flex justify-end space-x-2">

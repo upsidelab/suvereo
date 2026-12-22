@@ -5,7 +5,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Button } from "@/components/ui/button.tsx";
 import { Plus } from "lucide-react";
 import { DEFAULT_PAGE_PARAM, PaginatedTable } from "@/components/util/paginated-table.tsx";
-import { ExecutionStatusBadge } from "@/components/agentic-executions/execution-status-badge.tsx";
+import { StatusIndicator } from "@/components/util/status-indicator.tsx";
+import { EXECUTION_STATUS } from "@/components/agentic-executions/statuses.ts";
 import { CreateExecutionModal } from "@/components/agentic-executions/create-execution-modal.tsx";
 import { ApiClient } from "@/lib/api.ts";
 import { authenticationProviderInstance } from "@/lib/authentication-provider.ts";
@@ -16,13 +17,7 @@ import { PERMISSIONS } from "@/lib/permissions/codes.ts";
 
 const api = new ApiClient(authenticationProviderInstance);
 
-const STATUSES: AgenticExecution["status"][] = ["pending", "in_progress", "finished", "failed"];
-const STATUS_LABELS: Record<AgenticExecution["status"], string> = {
-  pending: "Pending",
-  in_progress: "In progress",
-  finished: "Finished",
-  failed: "Failed",
-};
+const STATUSES = Object.keys(EXECUTION_STATUS) as AgenticExecution["status"][];
 
 export function ExecutionsList() {
   const { availableAgents, dataSetId, hasDataSetPermission } = useApplicationContext()!;
@@ -103,7 +98,7 @@ export function ExecutionsList() {
               <SelectContent>
                 <SelectItem value="all">All statuses</SelectItem>
                 {STATUSES.map(s => (
-                  <SelectItem key={s} value={s}>{STATUS_LABELS[s]}</SelectItem>
+                  <SelectItem key={s} value={s}>{EXECUTION_STATUS[s].label}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -139,7 +134,7 @@ export function ExecutionsList() {
               onClick={() => navigate(`/data-sets/${dataSetId}/agentic-executions/${item.id}`)}
               className="cursor-pointer"
             >
-              <TableCell><ExecutionStatusBadge status={item.status} /></TableCell>
+              <TableCell><StatusIndicator {...EXECUTION_STATUS[item.status]} /></TableCell>
               <TableCell>{agentName(item.agent)}</TableCell>
               <TableCell className="font-mono text-sm">{item.execution_key}</TableCell>
               {canViewAllExecutions && <TableCell>{item.user_email}</TableCell>}
