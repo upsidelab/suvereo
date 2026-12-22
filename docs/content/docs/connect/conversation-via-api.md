@@ -29,6 +29,7 @@ Authorization: Token <API_TOKEN>
 ```json
 {
   "id": 1,
+  "data_set_id": 3,
   "started_at": "2025-03-20T10:00:00Z",
   "summary": null,
   "history": [],
@@ -101,6 +102,7 @@ Authorization: Token <API_TOKEN>
 ```json
 {
   "id": 1,
+  "data_set_id": 3,
   "started_at": "2025-03-20T10:00:00Z",
   "summary": null,
   "history": [
