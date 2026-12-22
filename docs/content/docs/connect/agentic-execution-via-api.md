@@ -64,6 +64,7 @@ Authorization: Token <API_TOKEN>
 ```json
 {
   "id": 42,
+  "dataset_id": 3,
   "agent": 7,
   "execution_key": "summarize-document",
   "execution_name": "Summarize Document",
@@ -124,6 +125,7 @@ Authorization: Token <API_TOKEN>
 ```json
 {
   "id": 42,
+  "dataset_id": 3,
   "agent": 7,
   "execution_key": "summarize-document",
   "execution_name": "Summarize Document",
@@ -155,6 +157,7 @@ Authorization: Token <API_TOKEN>
 ```json
 {
   "id": 42,
+  "dataset_id": 3,
   "agent": 7,
   "execution_key": "summarize-document",
   "execution_name": "Summarize Document",
@@ -195,6 +198,7 @@ Authorization: Token <API_TOKEN>
 ```json
 {
   "id": 42,
+  "dataset_id": 3,
   "agent": 7,
   "execution_key": "summarize-document",
   "execution_name": "Summarize Document",

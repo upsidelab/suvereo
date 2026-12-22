@@ -15,6 +15,7 @@ from agent.models.message import Message
 
 _BASE_FIELDS = [
     "id",
+    "dataset_id",
     "agent",
     "execution_key",
     "execution_name",
@@ -36,6 +37,7 @@ _BASE_FIELDS = [
 
 
 class AgenticExecutionSerializer(serializers.ModelSerializer):
+    dataset_id = serializers.IntegerField(source="conversation.data_set_id", read_only=True)
     duration_seconds = serializers.FloatField(read_only=True)
     user_email = serializers.EmailField(source="conversation.user.email", read_only=True)
     user_first_name = serializers.CharField(source="conversation.user.first_name", read_only=True)
