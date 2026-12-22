@@ -148,6 +148,13 @@ class ConversationListView(ListAPIView):
                 type=openapi.TYPE_STRING,
                 enum=["true", "false"],
             ),
+            openapi.Parameter(
+                "origin",
+                openapi.IN_QUERY,
+                description="api: chats started by service accounts; panel: chats started by people",
+                type=openapi.TYPE_STRING,
+                enum=Conversation.Origin.values,
+            ),
         ],
     )
     def get(self, request: Request, *args: Any, **kwargs: Any) -> Response:

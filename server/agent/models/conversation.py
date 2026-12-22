@@ -42,6 +42,10 @@ class ConversationQuerySet(models.QuerySet):
         )
         return self.annotate(last_activity_at=Coalesce(Subquery(latest_message), "started_at"))
 
+    def with_origin(self, origin: str) -> "ConversationQuerySet":
+        is_api = Conversation.Origin(origin) == Conversation.Origin.API
+        return self.filter(user__is_service_account=is_api)
+
     # NOT EXISTS, not exclude(...__isnull=False): Postgres expects one row from that join and plans a slow list.
     def interactive(self) -> "ConversationQuerySet":
         return self.filter(

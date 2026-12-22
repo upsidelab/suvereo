@@ -36,11 +36,12 @@ Authorization: Token <API_TOKEN>
   "agent": { "id": 7, "name": "Support Assistant", ... },
   "is_execution_conversation": false,
   "agentic_execution_id": null,
-  "user_email": "service-account@example.com"
+  "user_email": "service-account@example.com",
+  "origin": "api"
 }
 ```
 
-The conversation belongs to the account that created it, and the data set is the agent's.
+The conversation belongs to the account that created it, and the data set is the agent's. `origin` is `api` for conversations started by a service account and `panel` for those started by a person, even when that person uses the API.
 
 ## Send a Message
 
@@ -125,7 +126,8 @@ Authorization: Token <API_TOKEN>
   "agent": { "id": 7, "name": "Support Assistant", ... },
   "is_execution_conversation": false,
   "agentic_execution_id": null,
-  "user_email": "service-account@example.com"
+  "user_email": "service-account@example.com",
+  "origin": "api"
 }
 ```
 
@@ -150,9 +152,10 @@ Supports these query parameters:
 | `data_set_id` | Only conversations in this data set |
 | `agent_id` | Only conversations with this agent |
 | `mine` | `true` lists only your own conversations |
+| `origin` | `api` or `panel`: only conversations started by service accounts, or only those started by people |
 | `ordering` | `started_at` or `last_activity_at`, with a `-` in front for newest first |
 
-A filter value that cannot be read, such as an id that is not a number, returns 400.
+A filter value that cannot be read, such as an id that is not a number or an unknown origin, returns 400.
 
 Results are paginated (25 per page) and ordered by when they started, newest first, unless you ask for another order. They have the same fields as a single conversation, without `history`, `is_execution_conversation` and `agentic_execution_id`, and with `last_activity_at`: the time of the latest message, or of the start if there are no messages yet. The conversations of agentic executions and Always-On Agents are not listed.
 
