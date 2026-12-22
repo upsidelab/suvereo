@@ -17,13 +17,17 @@ export interface AgenticExecutionFilters {
 }
 
 export class AgenticExecutionsApiClient extends BaseApiClient {
-  async list(filters?: AgenticExecutionFilters, page: number = 1): Promise<PaginatedResult<AgenticExecution>> {
+  async list(
+    filters?: AgenticExecutionFilters,
+    page: number = 1,
+    signal?: AbortSignal,
+  ): Promise<PaginatedResult<AgenticExecution>> {
     const params = new URLSearchParams({ page: page.toString() });
     if (filters?.datasetId) params.set("dataset_id", filters.datasetId.toString());
-    if (filters?.agentId) params.set("agent_id", filters.agentId.toString());
+    if (filters?.agentId !== undefined) params.set("agent_id", filters.agentId.toString());
     if (filters?.statuses?.length) params.set("status", filters.statuses.join(","));
     if (filters?.mine) params.set("mine", "true");
-    const response = await this.authenticatedFetch(`${this.apiBase}/api/agentic-executions/?${params}`);
+    const response = await this.authenticatedFetch(`${this.apiBase}/api/agentic-executions/?${params}`, { signal });
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
       throw new ApiError(`Failed to list agentic executions: ${response.statusText}`, {
