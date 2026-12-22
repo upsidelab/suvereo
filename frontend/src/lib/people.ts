@@ -28,3 +28,7 @@ export function initialsFrom(...names: (string | null | undefined)[]): string | 
 export function initialsOf(person: Person): string {
   return initialsFrom(person.firstName, person.lastName) ?? initialsFrom(person.email.split("@")[0]) ?? "?";
 }
+
+export function isEmail(text: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text);
+}

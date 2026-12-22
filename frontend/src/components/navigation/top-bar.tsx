@@ -21,11 +21,11 @@ export interface TopBarProps {
 }
 
 export function TopBar({ breadcrumbs }: TopBarProps) {
-  const { currentDataSet } = useApplicationContext()!;
+  const { currentDataSet, entityTypes } = useApplicationContext()!;
   const { isMobile, toggleSidebar } = useSidebar();
 
   const workspace: Crumb[] = currentDataSet
-    ? [{ label: currentDataSet.name, to: dataSetHome(currentDataSet) ?? undefined }]
+    ? [{ label: currentDataSet.name, to: dataSetHome(currentDataSet, entityTypes) ?? undefined }]
     : [];
   const scope = breadcrumbs?.scope === "instance" ? [{ label: "Instance" }] : workspace;
   const trail: Crumb[] = breadcrumbs ? [...scope, ...breadcrumbs.crumbs] : [];

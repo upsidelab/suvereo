@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import {
   BotIcon,
@@ -27,14 +27,9 @@ import {
   SidebarItem,
 } from "@/components/navigation/main-sidebar-section.tsx";
 import { UserMenu } from "@/components/navigation/user-menu.tsx";
-import { ApiClient } from "@/lib/api.ts";
-import { authenticationProviderInstance } from "@/lib/authentication-provider.ts";
 import { dataSetSettings } from "@/lib/home.ts";
 import { DATA_SET_PAGES, INSTANCE_PAGES } from "@/lib/permissions/pages.ts";
-import { EntityType } from "@/lib/types.ts";
 import { useApplicationContext } from "@/lib/use-application-context.ts";
-
-const api = new ApiClient(authenticationProviderInstance);
 
 function SidebarToggle() {
   const { state, isMobile, toggleSidebar } = useSidebar();
@@ -54,20 +49,10 @@ function SidebarToggle() {
 }
 
 export function MainSidebar() {
-  const { dataSetId, dataSets, hasPermission, hasDataSetPermission } = useApplicationContext()!;
+  const { dataSetId, dataSets, entityTypes, hasPermission, hasDataSetPermission } = useApplicationContext()!;
   const { setOpenMobile } = useSidebar();
   const { pathname } = useLocation();
-  const [entityTypes, setEntityTypes] = useState<EntityType[]>([]);
   const hasDataSetAccess = dataSets.length > 0;
-
-  useEffect(() => {
-    if (!hasDataSetAccess) {
-      setEntityTypes([]);
-      return;
-    }
-
-    api.entities().listTypes().then(setEntityTypes).catch(() => setEntityTypes([]));
-  }, [hasDataSetAccess]);
 
   useEffect(() => {
     setOpenMobile(false);
@@ -137,7 +122,7 @@ export function MainSidebar() {
     },
   ];
 
-  const dataItems: SidebarItem[] = entityTypes.map(({ label, slug }) => ({
+  const dataItems: SidebarItem[] = (entityTypes ?? []).map(({ label, slug }) => ({
     title: label,
     link: `${dataSetPath}/entities/${slug}`,
     icon: LayersIcon,

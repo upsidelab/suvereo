@@ -10,7 +10,7 @@ import { ApiClient } from "@/lib/api.ts";
 import { PERMISSIONS } from "@/lib/permissions/codes.ts";
 import { ApiError } from "@/lib/api-error.ts";
 import { NO_DATA_SETS_PATH, ROOT_ROUTE_ID } from "@/lib/root-route.ts";
-import { homePath } from "@/lib/home.ts";
+import { loadStartPage } from "@/lib/start-page.ts";
 import { DATA_SET_PAGES, INSTANCE_PAGES } from "@/lib/permissions/pages.ts";
 import { RequirePermission, RequirePermissionProps } from "@/components/util/require-permission.tsx";
 import { Toaster } from "@/components/ui/sonner.tsx";
@@ -38,18 +38,13 @@ const signOutAndReturnToLogin = (request: Request) => {
   return redirect(loginPath(pathOf(new URL(request.url)), true));
 };
 
-const protectedLoginLoader = async ({ request }: LoaderFunctionArgs) => {
+const signedInLoader = <T,>(load: (request: Request) => Promise<T>) => async ({ request }: LoaderFunctionArgs) => {
   if (!authenticationProviderInstance.isAuthenticated()) {
     return redirect(loginPath(pathOf(new URL(request.url)), false));
   }
 
-  const isHome = new URL(request.url).pathname === "/";
-  let apiDataSets, account;
   try {
-    [apiDataSets, account] = await Promise.all([
-      api.dataSets().getDataSets(),
-      isHome ? api.getAccount() : null,
-    ]);
+    return await load(request);
   } catch (loadError) {
     // A token that no longer authenticates would otherwise bounce between here and `loginLoader`.
     if (loadError instanceof ApiError && loadError.response.status === 401) {
@@ -57,13 +52,18 @@ const protectedLoginLoader = async ({ request }: LoaderFunctionArgs) => {
     }
     throw loadError;
   }
-
-  if (!apiDataSets) {
-    return signOutAndReturnToLogin(request);
-  }
-
-  return account ? redirect(homePath(apiDataSets, account)) : { dataSets: apiDataSets };
 };
+
+const protectedLoginLoader = signedInLoader(async (request) => {
+  return new URL(request.url).pathname === "/"
+    ? redirect((await loadStartPage()).home)
+    : { dataSets: await api.dataSets().getDataSets() };
+});
+
+const noAccessLoader = signedInLoader(async () => {
+  const startPage = await loadStartPage();
+  return startPage.home === NO_DATA_SETS_PATH ? startPage : redirect(startPage.home);
+});
 
 const page = (load: () => Promise<ComponentType>, access?: Omit<RequirePermissionProps, "children">) => async () => {
   const Page = await load();
@@ -207,10 +207,6 @@ const router = createBrowserRouter([
         )
       },
       {
-        path: NO_DATA_SETS_PATH,
-        lazy: page(() => import("@/pages/no-data-sets.tsx").then((m) => m.NoDataSets))
-      },
-      {
         path: '*',
         element: <NotFoundPage />
       }
@@ -225,6 +221,12 @@ const router = createBrowserRouter([
   {
     path: "/oauth/complete",
     lazy: page(() => import("@/pages/oauth-complete.tsx").then((m) => m.OAuthCompletePage)),
+    errorElement: <ErrorPage />
+  },
+  {
+    path: NO_DATA_SETS_PATH,
+    lazy: page(() => import("@/pages/no-data-sets.tsx").then((m) => m.NoDataSets)),
+    loader: noAccessLoader,
     errorElement: <ErrorPage />
   },
   {
