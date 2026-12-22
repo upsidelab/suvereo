@@ -1,4 +1,5 @@
-import { Button } from "@/components/ui/button.tsx";
+import { ReactNode } from "react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs.tsx";
 
 export type RolesTab = "global-roles" | "data-set-roles" | "groups";
 
@@ -29,25 +30,23 @@ const TABS: { key: RolesTab; label: string; description: string }[] = [
 export interface RolesTabsProps {
   active: RolesTab;
   onChange: (tab: RolesTab) => void;
+  content: Record<RolesTab, ReactNode>;
 }
 
-export function RolesTabs({ active, onChange }: RolesTabsProps) {
-  const activeDescription = TABS.find((tab) => tab.key === active)?.description;
-
+export function RolesTabs({ active, onChange, content }: RolesTabsProps) {
   return (
-    <div className="mb-6">
-      <div className="flex space-x-2 border-b pb-2">
+    <Tabs activationMode="manual" value={active} onValueChange={(tab) => onChange(tab as RolesTab)}>
+      <TabsList variant="line" className="mb-6">
         {TABS.map((tab) => (
-          <Button
-            key={tab.key}
-            variant={active === tab.key ? "default" : "ghost"}
-            onClick={() => onChange(tab.key)}
-          >
-            {tab.label}
-          </Button>
+          <TabsTrigger key={tab.key} value={tab.key}>{tab.label}</TabsTrigger>
         ))}
-      </div>
-      <p className="text-sm text-muted-foreground mt-4">{activeDescription}</p>
-    </div>
+      </TabsList>
+      {TABS.map((tab) => (
+        <TabsContent key={tab.key} value={tab.key}>
+          <p className="mb-6 text-body text-fg-tertiary">{tab.description}</p>
+          {content[tab.key]}
+        </TabsContent>
+      ))}
+    </Tabs>
   );
 }
