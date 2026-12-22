@@ -14,7 +14,7 @@ from rest_framework.views import APIView
 from utils.filters import StableOrderingFilter
 
 from account.authorization import PERMISSIONS, enforce_dataset_scoped_permission, has_dataset_perm
-from agent.conversation.filters import ConversationFilter
+from agent.conversation.filters import ConversationFilter, ConversationSearchFilter
 from agent.conversation.manager import ConversationManager
 from agent.conversation.serializers import (
     AskQuestionSerializer,
@@ -128,8 +128,9 @@ class ConversationView(APIView):
 class ConversationListView(ListAPIView):
     permission_classes = [IsAuthenticated]
     serializer_class = ConversationSerializer
-    filter_backends = [DjangoFilterBackend, StableOrderingFilter]
+    filter_backends = [DjangoFilterBackend, ConversationSearchFilter, StableOrderingFilter]
     filterset_class = ConversationFilter
+    search_fields = ["summary", "user__email", "user__first_name", "user__last_name"]
     ordering_fields = ["last_activity_at", "started_at"]
     ordering = ["-started_at", "-id"]
 

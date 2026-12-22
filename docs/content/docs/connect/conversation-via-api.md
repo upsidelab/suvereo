@@ -153,6 +153,7 @@ Supports these query parameters:
 | `agent_id` | Only conversations with this agent |
 | `mine` | `true` lists only your own conversations |
 | `origin` | `api` or `panel`: only conversations started by service accounts, or only those started by people |
+| `search` | Words to look for in the title (`summary`) and in the owner's email and name. Every word must match. With `mine=true`, only the title is searched |
 | `ordering` | `started_at` or `last_activity_at`, with a `-` in front for newest first |
 
 A filter value that cannot be read, such as an id that is not a number or an unknown origin, returns 400.

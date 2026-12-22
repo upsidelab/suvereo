@@ -1,6 +1,9 @@
 from django.db.models import QuerySet
 from django_filters import ChoiceFilter, FilterSet
-from utils.filters import IdFilter, MineFilter
+from rest_framework.filters import SearchFilter
+from rest_framework.request import Request
+from rest_framework.views import APIView
+from utils.filters import TRUE, IdFilter, MineFilter
 
 from agent.models import Conversation
 
@@ -17,3 +20,11 @@ class ConversationFilter(FilterSet):
 
     def filter_origin(self, conversations: QuerySet[Conversation], name: str, origin: str) -> QuerySet[Conversation]:
         return conversations.with_origin(origin)
+
+
+class ConversationSearchFilter(SearchFilter):
+    def get_search_fields(self, view: APIView, request: Request) -> list[str]:
+        # The caller owns every chat in "mine", so their name or email would match them all.
+        if request.query_params.get("mine") == TRUE:
+            return ["summary"]
+        return super().get_search_fields(view, request)
