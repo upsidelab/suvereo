@@ -81,6 +81,7 @@ Authorization: Token <API_TOKEN>
   "finished_at": null,
   "duration_seconds": null,
   "user_email": "service-account@example.com",
+  "origin": "api",
   "files": [
     {
       "id": 4,
@@ -93,7 +94,7 @@ Authorization: Token <API_TOKEN>
 }
 ```
 
-`execution_name` is the name of the execution type. It falls back to `execution_key` when that type is no longer registered.
+`execution_name` is the name of the execution type. It falls back to `execution_key` when that type is no longer registered. `origin` is `api` for executions started by a service account and `panel` for those started by a person, even when that person uses the API.
 
 Returns 400 if `execution_key` is unknown or belongs to a different agent type, or if `input` fails validation against the execution type's schema. Returns 404 if the agent does not exist.
 
@@ -137,6 +138,7 @@ Authorization: Token <API_TOKEN>
   "finished_at": null,
   "duration_seconds": null,
   "user_email": "service-account@example.com",
+  "origin": "api",
   "files": [
     {
       "id": 4,
@@ -170,6 +172,7 @@ Authorization: Token <API_TOKEN>
   "finished_at": "2025-04-10T14:00:16.000000Z",
   "duration_seconds": 16.554571,
   "user_email": "service-account@example.com",
+  "origin": "api",
   "files": [
     {
       "id": 4,
@@ -206,6 +209,7 @@ Authorization: Token <API_TOKEN>
   "finished_at": "2025-04-10T14:00:18.000000Z",
   "duration_seconds": 18.230887,
   "user_email": "service-account@example.com",
+  "origin": "api",
   "files": [
     {
       "id": 4,

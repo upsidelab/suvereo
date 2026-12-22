@@ -8,6 +8,7 @@ from rest_framework import serializers
 from agent.agentic_execution.registry import AgenticExecutionDefinitionRegistry
 from agent.conversation.serializers import ConversationFileSerializer
 from agent.models.agentic_execution import AgenticExecution
+from agent.models.conversation import Conversation
 from agent.models.message import Message
 
 _BASE_FIELDS = [
@@ -28,6 +29,7 @@ _BASE_FIELDS = [
     "user_email",
     "user_first_name",
     "user_last_name",
+    "origin",
 ]
 
 
@@ -36,6 +38,7 @@ class AgenticExecutionSerializer(serializers.ModelSerializer):
     user_email = serializers.EmailField(source="conversation.user.email", read_only=True)
     user_first_name = serializers.CharField(source="conversation.user.first_name", read_only=True)
     user_last_name = serializers.CharField(source="conversation.user.last_name", read_only=True)
+    origin = serializers.ChoiceField(source="conversation.origin", choices=Conversation.Origin.choices, read_only=True)
     execution_name = serializers.SerializerMethodField()
 
     class Meta:

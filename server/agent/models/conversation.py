@@ -45,6 +45,11 @@ class ConversationManager(models.Manager.from_queryset(ConversationQuerySet)):
 
 
 class Conversation(models.Model):
+    # Who started it, not how: a service account's work is "api", a person's is "panel" even through the API.
+    class Origin(models.TextChoices):
+        PANEL = "panel"
+        API = "api"
+
     user = models.ForeignKey(get_user_model(), on_delete=models.PROTECT)
     started_at = models.DateTimeField(auto_now_add=True)
     data_set = models.ForeignKey(DataSet, on_delete=models.PROTECT, null=False)
@@ -64,6 +69,10 @@ class Conversation(models.Model):
 
     objects = ConversationManager()
     all_objects = ConversationQuerySet.as_manager()
+
+    @property
+    def origin(self) -> "Conversation.Origin":
+        return self.Origin.API if self.user.is_service_account else self.Origin.PANEL
 
     @property
     def is_interactive(self) -> bool:
