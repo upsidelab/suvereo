@@ -145,6 +145,11 @@ class ConfigView(GenericAPIView):
                             items=openapi.Schema(type=openapi.TYPE_STRING),
                             description="List of available sandbox providers",
                         ),
+                        "ready_made_agents": openapi.Schema(
+                            type=openapi.TYPE_ARRAY,
+                            items=openapi.Schema(type=openapi.TYPE_STRING),
+                            description="Names of the agents that creating a data set with preconfigure_agents adds",
+                        ),
                     },
                 ),
             )
@@ -153,13 +158,10 @@ class ConfigView(GenericAPIView):
     @any_global_permission_required(PERMISSIONS.DATA_SET.ADD, PERMISSIONS.DATA_SET.CHANGE)
     def get(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         response_body = {
-            "language_model_providers": [
-                cls.NAME for cls in LanguageModelRegistry().get_provider_classes()
-            ],
-            "embedding_providers": [
-                cls.NAME for cls in EmbeddingProviderRegistry().get_provider_classes()
-            ],
+            "language_model_providers": [cls.NAME for cls in LanguageModelRegistry().get_provider_classes()],
+            "embedding_providers": [cls.NAME for cls in EmbeddingProviderRegistry().get_provider_classes()],
             "sandbox_providers": SandboxProviderRegistry().provider_names(),
+            "ready_made_agents": AgentPreconfigurationService.ready_made_agent_names(),
         }
 
         return Response(response_body)
@@ -207,8 +209,7 @@ class ConfigEmbeddingModelView(GenericAPIView):
                         "vector_size_constraints": openapi.Schema(
                             type=openapi.TYPE_OBJECT,
                             description=(
-                                "Map of model name to allowed vector sizes. "
-                                "Empty object means no constraints."
+                                "Map of model name to allowed vector sizes. Empty object means no constraints."
                             ),
                             additional_properties=openapi.Schema(
                                 type=openapi.TYPE_ARRAY,
