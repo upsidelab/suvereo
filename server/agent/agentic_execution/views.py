@@ -16,6 +16,7 @@ from account.authorization import (
     PERMISSIONS,
     enforce_dataset_scoped_permission,
 )
+from agent.agentic_execution.filters import AgenticExecutionFilter
 from agent.agentic_execution.registry import AgenticExecutionDefinitionRegistry
 from agent.agentic_execution.services import (
     AgenticExecutionService,
@@ -120,9 +121,10 @@ class StartAgenticExecutionView(APIView):
 class AgenticExecutionListView(ListAPIView):
     permission_classes = [IsAuthenticated]
     serializer_class = AgenticExecutionSerializer
+    filterset_class = AgenticExecutionFilter
 
     @swagger_auto_schema(
-        operation_description="List all past agentic executions, newest first. Optionally filter by agent_id.",
+        operation_description="List the agentic executions the caller can see, newest first.",
         manual_parameters=[
             openapi.Parameter(
                 "dataset_id", openapi.IN_QUERY, description="Filter by dataset ID", type=openapi.TYPE_INTEGER
@@ -133,8 +135,15 @@ class AgenticExecutionListView(ListAPIView):
             openapi.Parameter(
                 "status",
                 openapi.IN_QUERY,
-                description="Filter by status (pending, in_progress, finished, failed)",
+                description="Filter by one or more statuses, comma-separated (pending, in_progress, finished, "
+                "failed). An unknown status is a 400.",
                 type=openapi.TYPE_STRING,
+            ),
+            openapi.Parameter(
+                "mine",
+                openapi.IN_QUERY,
+                description="true: only the executions the caller started",
+                type=openapi.TYPE_BOOLEAN,
             ),
         ],
         responses={200: AgenticExecutionSerializer(many=True)},
@@ -143,17 +152,11 @@ class AgenticExecutionListView(ListAPIView):
         return super().get(request, *args, **kwargs)
 
     def get_queryset(self) -> QuerySet[AgenticExecution]:
-        qs = AgenticExecution.objects.visible_to(self.request.user).select_related("conversation__user")
-        dataset_id = self.request.query_params.get("dataset_id")
-        if dataset_id:
-            qs = qs.filter(agent__dataset_id=dataset_id)
-        agent_id = self.request.query_params.get("agent_id")
-        if agent_id:
-            qs = qs.filter(agent_id=agent_id)
-        status = self.request.query_params.get("status")
-        if status:
-            qs = qs.filter(status=status)
-        return qs.order_by("-started_at")
+        return (
+            AgenticExecution.objects.visible_to(self.request.user)
+            .select_related("conversation__user")
+            .order_by("-started_at", "-id")
+        )
 
 
 class AgenticExecutionDetailView(RetrieveAPIView):

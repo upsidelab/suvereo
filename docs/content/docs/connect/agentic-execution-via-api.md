@@ -248,7 +248,18 @@ GET /api/agentic-executions/
 Authorization: Token <API_TOKEN>
 ```
 
-Supports `agent_id`, `status` (`pending`, `in_progress`, `finished`, `failed`), and `dataset_id` as query parameters. Results are paginated (25 per page) and ordered newest first. They have the same fields as a single execution, without `files` and `steps`.
+Supports these query parameters:
+
+| Parameter | Description |
+|-----------|-------------|
+| `agent_id` | Only executions of this agent |
+| `dataset_id` | Only executions of agents in this data set |
+| `status` | One or more statuses, comma-separated: `pending`, `in_progress`, `finished`, `failed`. For example `status=pending,in_progress` lists the executions that are not done yet |
+| `mine` | `true` lists only the executions you started |
+
+A value that cannot be read, such as an unknown status, returns 400.
+
+Results are paginated (25 per page) and ordered newest first. They have the same fields as a single execution, without `files` and `steps`.
 
 ## Authentication and Authorization
 
