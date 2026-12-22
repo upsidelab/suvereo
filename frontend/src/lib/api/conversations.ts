@@ -1,7 +1,7 @@
 import { FeedbackData, TaskHandle } from "@/lib/api.ts";
 import { BaseApiClient } from "@/lib/api/base.ts";
 import { Conversation, Message, PaginatedResult } from "@/lib/types.ts";
-import { ApiError } from "@/lib/api-error.ts";
+import { ApiError, ensureOk } from "@/lib/api-error.ts";
 
 export type CreateConversationPayload = {
   agent_id: number;
@@ -53,7 +53,8 @@ export class ConversationsApiClient extends BaseApiClient {
 
   async getConversations(dataSetId: number, page: number = 1): Promise<PaginatedResult<Conversation>> {
     const response = await this.authenticatedFetch(`${this.apiBase}/api/conversations?data_set_id=${dataSetId}&page=${page}`);
-    return await response.json() as Promise<PaginatedResult<Conversation>>;
+    await ensureOk(response);
+    return await response.json() as PaginatedResult<Conversation>;
   }
 
   async createConversation(agentId: number): Promise<number> {

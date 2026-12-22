@@ -8,7 +8,7 @@ import { ConfirmDialog } from "@/components/util/confirm-dialog.tsx";
 import { useAgentTypes } from "./hooks/use-agent-types";
 import { Agent, PaginatedResult } from "@/lib/types";
 import { AgentFormModal } from "./agent-form-modal";
-import { PaginatedTable } from "@/components/util/paginated-table.tsx";
+import { PAGE_SIZE, PaginatedTable } from "@/components/util/paginated-table.tsx";
 import { ApiClient } from "@/lib/api.ts";
 import { authenticationProviderInstance } from "@/lib/authentication-provider.ts";
 import { ButtonWithTooltip } from "@/components/ui/button-with-tooltip.tsx";
@@ -34,7 +34,7 @@ export default function AgentsTable() {
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [agentToDelete, setAgentToDelete] = useState<Agent | null>(null);
 
-  const fetchAgents = async (): Promise<PaginatedResult<Agent> | undefined> => {
+  const fetchAgents = async (page: number): Promise<PaginatedResult<Agent> | undefined> => {
     if (dataSetId === null) {
       return;
     }
@@ -43,7 +43,7 @@ export default function AgentsTable() {
       const agents = await api.agents().getDatasetAvailableAgents(dataSetId);
       setIsAccessDenied(false);
       return {
-        results: agents,
+        results: agents.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
         count: agents.length
       };
     } catch (loadError) {

@@ -26,3 +26,8 @@ export async function ensureOk(response: Response): Promise<void> {
   const data = await response.json().catch(() => ({}));
   throw new ApiError(`Request failed (${response.status}) ${response.url}`, { data, status: response.status });
 }
+
+// DRF's PageNumberPagination text; the server has no LocaleMiddleware, so it stays in English.
+export function isPastLastPage(error: unknown): boolean {
+  return error instanceof ApiError && error.response.status === 404 && errorDetail(error, "") === "Invalid page.";
+}

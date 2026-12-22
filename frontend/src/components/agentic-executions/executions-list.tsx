@@ -12,7 +12,7 @@ import { ApiClient } from "@/lib/api.ts";
 import { authenticationProviderInstance } from "@/lib/authentication-provider.ts";
 import { useApplicationContext } from "@/lib/use-application-context.ts";
 import { AgenticExecution } from "@/lib/types.ts";
-import { ApiError } from "@/lib/api-error.ts";
+import { ApiError, isPastLastPage } from "@/lib/api-error.ts";
 import { PERMISSIONS } from "@/lib/permissions/codes.ts";
 
 const api = new ApiClient(authenticationProviderInstance);
@@ -58,7 +58,7 @@ export function ExecutionsList() {
         setIsAccessDenied(false);
         return result;
       } catch (loadError) {
-        if (loadError instanceof ApiError && [403, 404].includes(loadError.response.status)) {
+        if (loadError instanceof ApiError && !isPastLastPage(loadError) && [403, 404].includes(loadError.response.status)) {
           setIsAccessDenied(true);
           return undefined;
         }
