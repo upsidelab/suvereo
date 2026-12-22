@@ -58,12 +58,14 @@ class ConversationSerializer(serializers.ModelSerializer):
     user_email = serializers.EmailField(source="user.email", read_only=True)
     user_first_name = serializers.CharField(source="user.first_name", read_only=True)
     user_last_name = serializers.CharField(source="user.last_name", read_only=True)
+    last_activity_at = serializers.DateTimeField(read_only=True)  # annotated by ConversationListView
 
     class Meta:
         model = Conversation
         fields = [
             "id",
             "started_at",
+            "last_activity_at",
             "summary",
             "agent",
             "user_email",

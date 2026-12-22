@@ -74,3 +74,5 @@ class Message(models.Model):
             "A message sent during a conversation. Role describes category of a message, it may be "
             "a question asked by a user, agent's answer, or system message."
         )
+        # The conversation list sorts by each conversation's latest message.
+        indexes = [models.Index(fields=["conversation", "-created_at"], name="message_conversation_latest")]

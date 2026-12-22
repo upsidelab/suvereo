@@ -42,7 +42,6 @@ class BaseAgentRegistry(ABC, BaseRegistry[BaseAgent]):
 
 
 class AgentRegistry(BaseAgentRegistry):
-
     def get_conversation_agent(
         self,
         conversation: Conversation,
@@ -99,6 +98,15 @@ class AgentRegistry(BaseAgentRegistry):
             raise AgentNotFoundError(f"Could not find agent type '{agent_type}'.")
 
         return agents[0]
+
+    # A class that cannot load shows its type; the first loadable match wins. get_agent_class_by_type refuses instead.
+    def display_names_by_type(self) -> dict[str, str]:
+        names: dict[str, str] = {}
+        for agent_class in self._loadable_plugin_classes(self._get_plugin_paths()):
+            agent_type = getattr(agent_class, "AGENT_KEY", None)
+            if agent_type:
+                names.setdefault(agent_type, getattr(agent_class, "NAME", None) or agent_type)
+        return names
 
     def get_plugin_classes(self) -> list[type[BaseAgent]]:
         return [self._get_plugin_class_by_path(path) for path in self._get_plugin_paths()]

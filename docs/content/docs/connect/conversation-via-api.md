@@ -136,7 +136,25 @@ Each message in `history` has:
 
 `is_execution_conversation` is `true` for the conversation of an [agentic execution](/docs/connect/agentic-execution-via-api). `agentic_execution_id` is then the id of that execution, or `null` if your account may not open it.
 
-`GET /api/conversations` lists conversations, and accepts `data_set_id` and `agent_id` as query parameters.
+## List Conversations
+
+```http
+GET /api/conversations?mine=true&ordering=-last_activity_at
+Authorization: Token <API_TOKEN>
+```
+
+Supports these query parameters:
+
+| Parameter | Description |
+|-----------|-------------|
+| `data_set_id` | Only conversations in this data set |
+| `agent_id` | Only conversations with this agent |
+| `mine` | `true` lists only your own conversations |
+| `ordering` | `started_at` or `last_activity_at`, with a `-` in front for newest first |
+
+A filter value that cannot be read, such as an id that is not a number, returns 400.
+
+Results are paginated (25 per page) and ordered by when they started, newest first, unless you ask for another order. They have the same fields as a single conversation, without `history`, `is_execution_conversation` and `agentic_execution_id`, and with `last_activity_at`: the time of the latest message, or of the start if there are no messages yet. The conversations of agentic executions and Always-On Agents are not listed.
 
 ## Send Files
 

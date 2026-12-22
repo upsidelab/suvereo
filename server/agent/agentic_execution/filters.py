@@ -1,15 +1,9 @@
-from django import forms
 from django.db.models import QuerySet
-from django_filters import BaseInFilter, ChoiceFilter, FilterSet, NumberFilter
+from django_filters import BaseInFilter, ChoiceFilter, FilterSet
 from rest_framework.exceptions import ValidationError
+from utils.filters import IdFilter, MineFilter
 
 from agent.models.agentic_execution import AgenticExecution
-
-TRUE = "true"
-
-
-class IdFilter(NumberFilter):
-    field_class = forms.IntegerField
 
 
 class StatusInFilter(BaseInFilter, ChoiceFilter):
@@ -25,11 +19,8 @@ class AgenticExecutionFilter(FilterSet):
     dataset_id = IdFilter(field_name="agent__dataset_id")
     agent_id = IdFilter(field_name="agent_id")
     status = StatusInFilter(field_name="status", choices=AgenticExecution.Status.choices, empty_label=None)
-    mine = ChoiceFilter(choices=[(TRUE, TRUE), ("false", "false")], method="filter_mine", empty_label=None)
+    mine = MineFilter(owner_field="conversation__user")
 
     class Meta:
         model = AgenticExecution
         fields = ["dataset_id", "agent_id", "status", "mine"]
-
-    def filter_mine(self, queryset: QuerySet[AgenticExecution], name: str, value: str) -> QuerySet[AgenticExecution]:
-        return queryset.filter(conversation__user=self.request.user) if value == TRUE else queryset

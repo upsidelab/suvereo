@@ -2,6 +2,7 @@ from typing import Any
 
 from django.db.models import OuterRef, Prefetch, QuerySet, Subquery
 from django.shortcuts import get_object_or_404
+from django_filters.rest_framework import DjangoFilterBackend
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 from rest_framework import status
@@ -10,8 +11,10 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from utils.filters import StableOrderingFilter
 
 from account.authorization import PERMISSIONS, enforce_dataset_scoped_permission, has_dataset_perm
+from agent.conversation.filters import ConversationFilter
 from agent.conversation.manager import ConversationManager
 from agent.conversation.serializers import (
     AskQuestionSerializer,
@@ -125,32 +128,37 @@ class ConversationView(APIView):
 class ConversationListView(ListAPIView):
     permission_classes = [IsAuthenticated]
     serializer_class = ConversationSerializer
+    filter_backends = [DjangoFilterBackend, StableOrderingFilter]
+    filterset_class = ConversationFilter
+    ordering_fields = ["last_activity_at", "started_at"]
+    ordering = ["-started_at", "-id"]
 
     @swagger_auto_schema(
-        operation_description="List conversations for a user",
+        operation_description="List the chats the caller can see, newest first, or most recently active first with "
+        "?ordering=-last_activity_at.",
         manual_parameters=[
             openapi.Parameter(
                 "data_set_id", openapi.IN_QUERY, description="ID of the data set", type=openapi.TYPE_INTEGER
             ),
             openapi.Parameter("agent_id", openapi.IN_QUERY, description="ID of the agent", type=openapi.TYPE_INTEGER),
+            openapi.Parameter(
+                "mine",
+                openapi.IN_QUERY,
+                description="true: only the caller's own chats",
+                type=openapi.TYPE_STRING,
+                enum=["true", "false"],
+            ),
         ],
     )
     def get(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         return super().get(request, *args, **kwargs)
 
     def get_queryset(self) -> QuerySet[Conversation]:
-        user = self.request.user
-        data_set_id = self.request.query_params.get("data_set_id")
-        agent_id = self.request.query_params.get("agent_id")
-
-        qs = Conversation.objects.interactive_visible_to(user)
-
-        if data_set_id:
-            qs = qs.filter(data_set_id=data_set_id)
-        if agent_id:
-            qs = qs.filter(agent_id=agent_id)
-
-        return qs.order_by("-started_at")
+        return (
+            Conversation.objects.interactive_visible_to(self.request.user)
+            .select_related("agent", "user")
+            .with_last_activity()
+        )
 
     @swagger_auto_schema(
         operation_description="Create a new conversation",

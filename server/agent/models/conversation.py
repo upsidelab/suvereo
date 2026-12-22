@@ -5,12 +5,14 @@ from datetime import datetime
 from django.contrib.auth import get_user_model
 from django.contrib.auth.base_user import AbstractBaseUser
 from django.db import models
-from django.db.models import Exists, Max, OuterRef, Q
+from django.db.models import Exists, Max, OuterRef, Q, Subquery
+from django.db.models.functions import Coalesce
 from suvereo_common.structures import LLMFile
 
 from account.authorization import PERMISSIONS, datasets_with_permission
 from agent.models.agent import Agent
 from agent.models.agentic_execution import AgenticExecution
+from agent.models.always_on_agent.instance import AlwaysOnAgentInstance
 from catalog.models import DataSet
 
 
@@ -31,8 +33,21 @@ class ConversationQuerySet(models.QuerySet):
     def _own_or_granted(user: AbstractBaseUser) -> Q:
         return Q(user=user) | Q(data_set__in=datasets_with_permission(user, PERMISSIONS.CONVERSATION.VIEW_ALL))
 
+    # last_activity_at: the latest message, or the start when nothing was said; one lookup per row on
+    # message_conversation_latest. Message is reached through the relation, since it imports this module.
+    def with_last_activity(self) -> "ConversationQuerySet":
+        message_model = self.model._meta.get_field("messages").related_model
+        latest_message = (
+            message_model.objects.filter(conversation=OuterRef("pk")).order_by("-created_at").values("created_at")[:1]
+        )
+        return self.annotate(last_activity_at=Coalesce(Subquery(latest_message), "started_at"))
+
+    # NOT EXISTS, not exclude(...__isnull=False): Postgres expects one row from that join and plans a slow list.
     def interactive(self) -> "ConversationQuerySet":
-        return self.exclude(agentic_execution__isnull=False).exclude(always_on_agent_instance__isnull=False)
+        return self.filter(
+            ~Exists(AgenticExecution.objects.filter(conversation=OuterRef("pk"))),
+            ~Exists(AlwaysOnAgentInstance.objects.filter(conversation=OuterRef("pk"))),
+        )
 
     def last_activity(self) -> datetime | None:
         latest = self.aggregate(started=Max("started_at"), messaged=Max("messages__created_at"))
