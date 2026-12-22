@@ -94,9 +94,9 @@ Authorization: Token <API_TOKEN>
 }
 ```
 
-`execution_name` is the name of the execution type. It falls back to `execution_key` when that type is no longer registered. `origin` is `api` for executions started by a service account and `panel` for those started by a person, even when that person uses the API.
+`input` is the input exactly as you sent it. A field you left out is not in it, and the agent uses its default. `execution_name` is the name of the execution type. It falls back to `execution_key` when that type is no longer registered. `origin` is `api` for executions started by a service account and `panel` for those started by a person, even when that person uses the API.
 
-Returns 400 if `execution_key` is unknown or belongs to a different agent type, or if `input` fails validation against the execution type's schema. Returns 404 if the agent does not exist.
+Returns 400 if `execution_key` is unknown or belongs to a different agent type, or if `input` fails validation against the execution type's schema. An input that fills in a secret field (`SecretStr` or `exclude=True`) also returns 400, because the input is stored and shown as you sent it. Returns 404 if the agent does not exist.
 
 ### Sending Files
 

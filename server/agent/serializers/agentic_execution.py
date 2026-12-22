@@ -1,4 +1,5 @@
 import json
+from copy import deepcopy
 from functools import cached_property
 
 from drf_yasg.utils import swagger_serializer_method
@@ -6,6 +7,7 @@ from pydantic import ValidationError as PydanticValidationError
 from rest_framework import serializers
 
 from agent.agentic_execution.registry import AgenticExecutionDefinitionRegistry
+from agent.agentic_execution.secret_input import has_secret
 from agent.conversation.serializers import ConversationFileSerializer
 from agent.models.agentic_execution import AgenticExecution
 from agent.models.conversation import Conversation
@@ -111,11 +113,14 @@ class StartAgenticExecutionSerializer(serializers.Serializer):
     def validate_input(self, value: dict) -> dict:
         execution_cls = self.context["execution_cls"]
         try:
-            validated = execution_cls.INPUT_TYPE(**value)
+            validated = execution_cls.INPUT_TYPE(**deepcopy(value))
         except PydanticValidationError as exc:
             raise serializers.ValidationError(
                 {".".join(str(loc) for loc in e["loc"]): e["msg"] for e in exc.errors()}
             ) from exc
         except Exception as exc:
             raise serializers.ValidationError(str(exc)) from exc
-        return validated.model_dump()
+        # An input is stored, and shown to everyone who sees the run, as it was sent.
+        if has_secret(validated):
+            raise serializers.ValidationError("This input has a secret, and runs can't keep secrets.")
+        return value
