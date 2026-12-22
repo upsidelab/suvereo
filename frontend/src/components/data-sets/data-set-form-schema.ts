@@ -9,7 +9,6 @@ export const formSchema = z.object({
   embeddingVectorSize: z.coerce.number().min(1).max(3072),
   sandboxProvider: z.string(),
   sandboxPersistWorkspace: z.boolean(),
-  preconfigureAgents: z.boolean(),
 });
 
 export type DataSetFormSchema = z.infer<typeof formSchema>;

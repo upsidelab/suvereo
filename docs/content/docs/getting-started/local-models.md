@@ -44,7 +44,7 @@ Ollama needs no API key by default, because the models run on your machine, so l
 
 ## Select the models
 
-When you [create a data set](/docs/management/data-sets), choose Ollama as the language model provider and as the embedding provider, then pick the models you pulled. Set the vector size to match the embedding model: the embedding settings cannot be changed after the data set is created.
+When you [create a data set](/docs/management/data-sets), choose Ollama as the language model provider and as the embedding provider, then pick the models you pulled. Set **Dimensions** to match the embedding model: the embedding settings cannot be changed after the data set is created.
 
 ## Other self-hosted models
 

@@ -31,7 +31,6 @@ interface DataSetFormProps {
   initialData?: DataSet;
   onSubmit: (values: DataSetFormSchema) => Promise<void>;
   submitButtonText: string;
-  isOnboarding?: boolean;
   disabledFields?: string[];
   readOnly?: boolean;
 }
@@ -63,7 +62,7 @@ function DisabledFieldMessage() {
   );
 }
 
-export function DataSetForm({ initialData, onSubmit, submitButtonText, isOnboarding = false, disabledFields = [], readOnly = false }: DataSetFormProps) {
+export function DataSetForm({ initialData, onSubmit, submitButtonText, disabledFields = [], readOnly = false }: DataSetFormProps) {
   const [providersConfig, setProvidersConfig] = useState<ProvidersConfig | undefined>(undefined);
   const [languageModelNames, setLanguageModelNames] = useState<string[] | undefined>(undefined);
   const [embeddingModelsConfig, setEmbeddingModelsConfig] = useState<EmbeddingModelsConfig | undefined>(undefined);
@@ -73,7 +72,7 @@ export function DataSetForm({ initialData, onSubmit, submitButtonText, isOnboard
   const form = useForm<DataSetFormSchema>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      name: initialData?.name || (isOnboarding ? "Default" : ""),
+      name: initialData?.name || "",
       languageModelProvider: initialData?.languageModelProvider || undefined,
       languageModel: initialData?.languageModel || undefined,
       embeddingProvider: initialData?.embeddingProvider || undefined,
@@ -81,7 +80,6 @@ export function DataSetForm({ initialData, onSubmit, submitButtonText, isOnboard
       embeddingVectorSize: initialData?.embeddingVectorSize || 512,
       sandboxProvider: initialData?.sandboxProvider || "",
       sandboxPersistWorkspace: initialData?.sandboxPersistWorkspace || false,
-      preconfigureAgents: isOnboarding,
     }
   });
 
@@ -220,24 +218,22 @@ export function DataSetForm({ initialData, onSubmit, submitButtonText, isOnboard
         )}
         {readOnly ? <ReadOnlyMessage /> : disabledFields.length > 0 && <DisabledFieldMessage />}
         <div className="space-y-6">
-          {!isOnboarding &&
-            <FormField
-              control={form.control}
-              name="name"
-              render={({field}) => (
-                <FormItem>
-                  <FormLabel>Name</FormLabel>
-                  <FormControl>
-                    <Input placeholder="Name of the data set" readOnly={readOnly} {...field}/>
-                  </FormControl>
-                  <FormDescription>
-                    This is the name of the data set visible to your users
-                  </FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          }
+          <FormField
+            control={form.control}
+            name="name"
+            render={({field}) => (
+              <FormItem>
+                <FormLabel>Name</FormLabel>
+                <FormControl>
+                  <Input placeholder="Name of the data set" readOnly={readOnly} {...field}/>
+                </FormControl>
+                <FormDescription>
+                  This is the name of the data set visible to your users
+                </FormDescription>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
 
           <div>
             <Label>Language Model</Label>
