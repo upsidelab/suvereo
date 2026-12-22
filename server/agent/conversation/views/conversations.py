@@ -52,10 +52,9 @@ class ConversationView(APIView):
             .prefetch_related(
                 Prefetch(
                     "messages",
-                    queryset=Message.objects.select_related("file")
+                    queryset=Message.objects.readable()
+                    .select_related("file")
                     .defer("file__llm_content")
-                    .exclude(type=Message.MessageType.FUNCTION)
-                    .exclude(type=Message.MessageType.INTERMEDIATE_STEP, text="")
                     .order_by("id"),
                 )
             )

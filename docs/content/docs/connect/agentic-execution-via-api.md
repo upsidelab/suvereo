@@ -91,7 +91,8 @@ Authorization: Token <API_TOKEN>
       "content_type": "application/pdf"
     }
   ],
-  "steps": []
+  "steps": [],
+  "has_conversation_messages": true
 }
 ```
 
@@ -149,7 +150,8 @@ Authorization: Token <API_TOKEN>
       "content_type": "application/pdf"
     }
   ],
-  "steps": []
+  "steps": [],
+  "has_conversation_messages": true
 }
 ```
 
@@ -190,7 +192,8 @@ Authorization: Token <API_TOKEN>
       "text": "Let me read the handbook first.",
       "created_at": "2025-04-10T14:00:15.000000Z"
     }
-  ]
+  ],
+  "has_conversation_messages": true
 }
 ```
 
@@ -228,7 +231,8 @@ Authorization: Token <API_TOKEN>
       "text": "Let me read the handbook first.",
       "created_at": "2025-04-10T14:00:15.000000Z"
     }
-  ]
+  ],
+  "has_conversation_messages": true
 }
 ```
 
@@ -237,6 +241,8 @@ Authorization: Token <API_TOKEN>
 `steps` lists the tools the agent called, in order. Each step has the tool's name, the text the agent wrote before calling it (empty if it wrote none), and the time the step was saved. When the agent calls several tools at once, the text is on the first of them. The arguments and the output of the tools are not included.
 
 Steps are saved together each time the agent finishes a response, so an execution in progress can have none yet.
+
+`has_conversation_messages` tells whether the execution's conversation has anything to read at `GET /api/conversations/{conversation_id}`. Files you send are there from the start, and the agent's messages once it finishes a response, even when it called no tools or the execution failed.
 
 ### Failure codes
 
@@ -267,7 +273,7 @@ Supports these query parameters:
 
 A value that cannot be read, such as an unknown status, returns 400.
 
-Results are paginated (25 per page) and ordered newest first. They have the same fields as a single execution, without `files` and `steps`.
+Results are paginated (25 per page) and ordered newest first. They have the same fields as a single execution, without `files`, `steps` and `has_conversation_messages`.
 
 ## Authentication and Authorization
 

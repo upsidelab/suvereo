@@ -70,9 +70,10 @@ class AgenticExecutionStepSerializer(serializers.ModelSerializer):
 class AgenticExecutionDetailSerializer(AgenticExecutionSerializer):
     files = serializers.SerializerMethodField()
     steps = serializers.SerializerMethodField()
+    has_conversation_messages = serializers.SerializerMethodField()
 
     class Meta(AgenticExecutionSerializer.Meta):
-        fields = _BASE_FIELDS + ["files", "steps"]
+        fields = _BASE_FIELDS + ["files", "steps", "has_conversation_messages"]
         read_only_fields = fields
 
     def get_files(self, obj: AgenticExecution) -> list[dict]:
@@ -86,6 +87,9 @@ class AgenticExecutionDetailSerializer(AgenticExecutionSerializer):
             .order_by("id")
         )
         return AgenticExecutionStepSerializer(tool_calls, many=True).data
+
+    def get_has_conversation_messages(self, obj: AgenticExecution) -> bool:
+        return obj.conversation.messages.readable().exists()
 
 
 class AgenticExecutionDefinitionSerializer(serializers.Serializer):
