@@ -4,6 +4,7 @@ from agent.conversation import views
 
 urlpatterns = (
     path("api/conversations", views.ConversationListView.as_view(), name="conversation-list"),
+    path("api/conversations/agents", views.ConversationAgentListView.as_view(), name="conversation-agent-list"),
     path("api/conversations/<int:conversation_id>", views.ConversationView.as_view(), name="conversation-details"),
     path(
         "api/conversations/<int:conversation_id>/upload/",

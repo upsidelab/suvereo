@@ -2,7 +2,7 @@ import logging
 
 from rest_framework import serializers
 
-from agent.models import Conversation, Message
+from agent.models import Agent, Conversation, Message
 from agent.models.conversation import ConversationFile
 from agent.serializers.configuration import AgentListSerializer
 
@@ -74,6 +74,12 @@ class ConversationSerializer(serializers.ModelSerializer):
             "user_last_name",
             "origin",
         ]
+
+
+class ConversationAgentSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Agent
+        fields = ["id", "name", "dataset", "deleted_at"]
 
 
 class MessageFeedbackSerializer(serializers.ModelSerializer):

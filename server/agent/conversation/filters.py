@@ -5,7 +5,7 @@ from rest_framework.request import Request
 from rest_framework.views import APIView
 from utils.filters import TRUE, IdFilter, MineFilter
 
-from agent.models import Conversation
+from agent.models import Agent, Conversation
 
 
 class ConversationFilter(FilterSet):
@@ -28,3 +28,11 @@ class ConversationSearchFilter(SearchFilter):
         if request.query_params.get("mine") == TRUE:
             return ["summary"]
         return super().get_search_fields(view, request)
+
+
+class ConversationAgentFilter(FilterSet):
+    data_set_id = IdFilter(field_name="dataset_id")
+
+    class Meta:
+        model = Agent
+        fields = ["data_set_id"]

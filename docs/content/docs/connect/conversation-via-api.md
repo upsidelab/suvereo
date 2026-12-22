@@ -160,6 +160,8 @@ A filter value that cannot be read, such as an id that is not a number or an unk
 
 Results are paginated (25 per page) and ordered by when they started, newest first, unless you ask for another order. They have the same fields as a single conversation, without `history`, `is_execution_conversation` and `agentic_execution_id`, and with `last_activity_at`: the time of the latest message, or of the start if there are no messages yet. The conversations of agentic executions and Always-On Agents are not listed.
 
+`GET /api/conversations/agents` returns the agents to filter this list by, as `[{"id", "name", "dataset", "deleted_at"}]`: every agent that has a conversation you can see, including agents that have since been deleted. It accepts `data_set_id` and is not paginated.
+
 ## Send Files
 
 If the agent accepts file uploads, a file is uploaded to the conversation first and then attached to a message.
