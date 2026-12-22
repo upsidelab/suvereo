@@ -1,50 +1,34 @@
-import os
 from typing import Any
 
-from django.conf import settings
 from django.db.models import Prefetch, QuerySet
 from django.shortcuts import get_object_or_404
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 from rest_framework import status
 from rest_framework.generics import ListAPIView
-from rest_framework.parsers import MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from account.authorization import (
-    PERMISSIONS,
-    enforce_dataset_scoped_permission,
-    has_dataset_perm,
-)
+from account.authorization import PERMISSIONS, enforce_dataset_scoped_permission, has_dataset_perm
 from agent.conversation.manager import ConversationManager
 from agent.conversation.serializers import (
     AskQuestionSerializer,
     ConversationContentSerializer,
     ConversationCreationSerializer,
     ConversationSerializer,
-    FileUploadTaskResponseSerializer,
-    MessageFeedbackSerializer,
-    SupportedFileTypesSerializer,
 )
 from agent.conversation.services import ConversationFileMessageService
-from agent.conversation.tasks import process_file_upload_task, respond_to_user_message_task
+from agent.conversation.tasks import respond_to_user_message_task
 from agent.conversation.turn_lock import ConversationTurnLock
+from agent.conversation.views.access import get_conversation_to_write_to
 from agent.core.registries.language_models import LanguageModelRegistry
 from agent.core.repositories import DjangoDataSetRepository
 from agent.models import Conversation, Message
 from agent.models.agent import Agent
 from agent.models.conversation import ConversationFile
 from catalog.models import DataSet
-
-
-def get_conversation_to_write_to(view: APIView, conversation_id: int) -> Conversation:
-    conversation = get_object_or_404(Conversation.objects.visible_to(view.request.user), id=conversation_id)
-    if conversation.user != view.request.user:
-        view.permission_denied(view.request, message="Only the owner of a conversation can send messages to it.")
-    return conversation
 
 
 class ConversationView(APIView):
@@ -183,110 +167,3 @@ class ConversationListView(ListAPIView):
         conversation = Conversation.objects.select_related("agent").prefetch_related("messages").get(pk=conversation.pk)
         serializer = ConversationContentSerializer(conversation)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
-
-
-class MessageFeedbackView(APIView):
-    permission_classes = [IsAuthenticated]
-    """View to provide feedback on a message."""
-
-    @swagger_auto_schema(
-        operation_description="Provide feedback on a message",
-        request_body=MessageFeedbackSerializer,
-        manual_parameters=[
-            openapi.Parameter("id", openapi.IN_PATH, description="ID of the message", type=openapi.TYPE_INTEGER)
-        ],
-    )
-    def patch(self, request: Request, id: int) -> Response:
-        message = get_object_or_404(Message, id=id, conversation__user=request.user)
-
-        serializer = MessageFeedbackSerializer(message, data=request.data, partial=True)
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data, status=status.HTTP_200_OK)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-
-
-class ConversationFileUploadView(APIView):
-    parser_classes = (MultiPartParser,)
-    permission_classes = [IsAuthenticated]
-
-    @swagger_auto_schema(
-        operation_description="Upload a single file to conversation asynchronously.",
-        manual_parameters=[
-            openapi.Parameter(
-                "file", openapi.IN_FORM, description="File to upload", type=openapi.TYPE_FILE, required=True
-            )
-        ],
-        responses={202: FileUploadTaskResponseSerializer()},
-    )
-    def post(self, request: Request, conversation_id: int, *args: Any, **kwargs: Any) -> Response:
-        conversation = get_conversation_to_write_to(self, conversation_id)
-
-        if not has_dataset_perm(request.user, PERMISSIONS.CONVERSATION.CONVERSE, conversation.data_set):
-            # 403, not 404 - same reasoning as ConversationView.post.
-            self.permission_denied(request)
-
-        if not conversation.agent.file_upload:
-            return Response(
-                {"detail": "This conversation's agent does not accept file uploads."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        if "file" not in request.FILES:
-            return Response({"error": "No file provided"}, status=status.HTTP_400_BAD_REQUEST)
-
-        file = request.FILES["file"]
-        file_extension = os.path.splitext(file.name)[1].lower()
-        supported_extensions = []
-        for extensions_tuple in settings.FILE_PARSER_CLASSES:
-            supported_extensions.extend(extensions_tuple)
-
-        if file_extension not in supported_extensions:
-            return Response(
-                {
-                    "error": f"File type {file_extension} is not supported. Supported types: {', '.join(supported_extensions)}"
-                },
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        file_content = file.read()
-        filename = file.name
-        content_type = getattr(file, "content_type", "")
-
-        task = process_file_upload_task.apply_async(
-            kwargs={
-                "conversation_id": conversation_id,
-                "file_content": file_content,
-                "filename": filename,
-                "content_type": content_type,
-            }
-        )
-
-        response_data = {"task_id": task.id}
-        response_serializer = FileUploadTaskResponseSerializer(data=response_data)
-        response_serializer.is_valid(raise_exception=True)
-
-        return Response(
-            response_serializer.validated_data,
-            status=status.HTTP_202_ACCEPTED,
-        )
-
-
-class SupportedFileTypesView(APIView):
-    permission_classes = [IsAuthenticated]
-
-    @swagger_auto_schema(
-        operation_description="Get list of supported file types for upload",
-        responses={200: SupportedFileTypesSerializer()},
-    )
-    def get(self, request: Request) -> Response:
-        supported_extensions = []
-        for extensions_tuple in settings.FILE_PARSER_CLASSES:
-            supported_extensions.extend(extensions_tuple)
-
-        response_data = {"supported_extensions": supported_extensions}
-
-        serializer = SupportedFileTypesSerializer(data=response_data)
-        serializer.is_valid(raise_exception=True)
-
-        return Response(serializer.validated_data, status=status.HTTP_200_OK)
