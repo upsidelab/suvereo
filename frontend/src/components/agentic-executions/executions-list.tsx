@@ -7,7 +7,7 @@ import { Plus } from "lucide-react";
 import { DEFAULT_PAGE_PARAM, PaginatedTable } from "@/components/util/paginated-table.tsx";
 import { StatusIndicator } from "@/components/util/status-indicator.tsx";
 import { EXECUTION_STATUS } from "@/components/agentic-executions/statuses.ts";
-import { CreateExecutionModal } from "@/components/agentic-executions/create-execution-modal.tsx";
+import { NewRunDialog } from "@/components/agentic-executions/new-run-dialog.tsx";
 import { ApiClient } from "@/lib/api.ts";
 import { authenticationProviderInstance } from "@/lib/authentication-provider.ts";
 import { useApplicationContext } from "@/lib/use-application-context.ts";
@@ -147,7 +147,7 @@ export function ExecutionsList() {
         />
       )}
 
-      <CreateExecutionModal open={modalOpen} onOpenChange={setModalOpen} />
+      <NewRunDialog open={modalOpen} onOpenChange={setModalOpen} />
     </div>
   );
 }
