@@ -35,4 +35,4 @@ The detail view shows the full record for a single execution:
 
 Each agentic execution creates an internal conversation to drive the agent's message loop. These conversations do not appear in the standard agent conversation history — they represent an implementation detail, not a user-initiated dialogue.
 
-You can inspect an execution's conversation via the link on the detail view. The conversation is read-only: the text input and send button are disabled, with the placeholder "This conversation is read-only."
+You can inspect an execution's conversation via the link on the detail view. Whoever started the execution can open it, and so can anyone with the `agentic_execution.view_all` permission. The conversation is read-only: the text input and send button are disabled, with the placeholder "This conversation is read-only."

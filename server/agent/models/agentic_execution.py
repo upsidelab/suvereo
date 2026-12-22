@@ -1,5 +1,17 @@
+from django.contrib.auth.base_user import AbstractBaseUser
 from django.db import models
+from django.db.models import Q
 from django.utils import timezone
+
+from account.authorization import PERMISSIONS, datasets_with_permission
+
+
+class AgenticExecutionQuerySet(models.QuerySet):
+    def visible_to(self, user: AbstractBaseUser) -> "AgenticExecutionQuerySet":
+        return self.filter(
+            Q(conversation__user=user)
+            | Q(agent__dataset__in=datasets_with_permission(user, PERMISSIONS.AGENTIC_EXECUTION.VIEW_ALL))
+        )
 
 
 class AgenticExecution(models.Model):
@@ -58,6 +70,8 @@ class AgenticExecution(models.Model):
     )
     started_at = models.DateTimeField(auto_now_add=True)
     finished_at = models.DateTimeField(null=True, blank=True)
+
+    objects = AgenticExecutionQuerySet.as_manager()
 
     class Meta:
         ordering = ["-started_at"]

@@ -1,7 +1,6 @@
 from typing import Any
 
-from django.contrib.auth.base_user import AbstractBaseUser
-from django.db.models import Q, QuerySet
+from django.db.models import QuerySet
 from django.shortcuts import get_object_or_404
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
@@ -15,7 +14,6 @@ from rest_framework.views import APIView
 
 from account.authorization import (
     PERMISSIONS,
-    datasets_with_permission,
     enforce_dataset_scoped_permission,
 )
 from agent.agentic_execution.registry import AgenticExecutionDefinitionRegistry
@@ -99,9 +97,7 @@ class StartAgenticExecutionView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        serializer = StartAgenticExecutionSerializer(
-            data=request.data, context={"execution_cls": execution_cls}
-        )
+        serializer = StartAgenticExecutionSerializer(data=request.data, context={"execution_cls": execution_cls})
         serializer.is_valid(raise_exception=True)
 
         service = AgenticExecutionService()
@@ -121,12 +117,6 @@ class StartAgenticExecutionView(APIView):
         return Response(AgenticExecutionDetailSerializer(execution).data, status=status.HTTP_202_ACCEPTED)
 
 
-def _visible_to(user: AbstractBaseUser) -> Q:
-    return Q(conversation__user=user) | Q(
-        agent__dataset__in=datasets_with_permission(user, PERMISSIONS.AGENTIC_EXECUTION.VIEW_ALL)
-    )
-
-
 class AgenticExecutionListView(ListAPIView):
     permission_classes = [IsAuthenticated]
     serializer_class = AgenticExecutionSerializer
@@ -141,7 +131,10 @@ class AgenticExecutionListView(ListAPIView):
                 "agent_id", openapi.IN_QUERY, description="Filter by agent ID", type=openapi.TYPE_INTEGER
             ),
             openapi.Parameter(
-                "status", openapi.IN_QUERY, description="Filter by status (pending, in_progress, finished, failed)", type=openapi.TYPE_STRING
+                "status",
+                openapi.IN_QUERY,
+                description="Filter by status (pending, in_progress, finished, failed)",
+                type=openapi.TYPE_STRING,
             ),
         ],
         responses={200: AgenticExecutionSerializer(many=True)},
@@ -150,7 +143,7 @@ class AgenticExecutionListView(ListAPIView):
         return super().get(request, *args, **kwargs)
 
     def get_queryset(self) -> QuerySet[AgenticExecution]:
-        qs = AgenticExecution.objects.select_related("agent").filter(_visible_to(self.request.user))
+        qs = AgenticExecution.objects.visible_to(self.request.user).select_related("agent")
         dataset_id = self.request.query_params.get("dataset_id")
         if dataset_id:
             qs = qs.filter(agent__dataset_id=dataset_id)
@@ -178,4 +171,4 @@ class AgenticExecutionDetailView(RetrieveAPIView):
         return super().get(request, *args, **kwargs)
 
     def get_queryset(self) -> QuerySet[AgenticExecution]:
-        return AgenticExecution.objects.select_related("agent", "conversation").filter(_visible_to(self.request.user))
+        return AgenticExecution.objects.visible_to(self.request.user).select_related("agent", "conversation")

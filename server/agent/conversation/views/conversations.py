@@ -142,7 +142,7 @@ class ConversationListView(ListAPIView):
         data_set_id = self.request.query_params.get("data_set_id")
         agent_id = self.request.query_params.get("agent_id")
 
-        qs = Conversation.objects.visible_to(user).interactive()
+        qs = Conversation.objects.interactive_visible_to(user)
 
         if data_set_id:
             qs = qs.filter(data_set_id=data_set_id)

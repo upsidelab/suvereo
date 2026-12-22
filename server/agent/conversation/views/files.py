@@ -42,6 +42,8 @@ class ConversationFileUploadView(APIView):
         if not has_dataset_perm(request.user, PERMISSIONS.CONVERSATION.CONVERSE, conversation.data_set):
             # 403, not 404 - same reasoning as ConversationView.post.
             self.permission_denied(request)
+        if conversation.agent.deleted_at is not None or not conversation.is_interactive:
+            return Response({"detail": "Conversation locked."}, status=status.HTTP_400_BAD_REQUEST)
 
         if not conversation.agent.file_upload:
             return Response(

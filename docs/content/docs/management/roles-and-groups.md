@@ -55,7 +55,7 @@ Roles are built from the permissions below. The code is the name used by the API
 | `conversation.converse` | Talk to agents, and see your own conversations | Global or data set | `agent.view` |
 | `conversation.view_all` | See everyone's conversations | Global or data set | `data_set.view` |
 | `agentic_execution.create` | Start agentic executions, and see your own | Global or data set | `agent.view` |
-| `agentic_execution.view_all` | See everyone's agentic executions | Global or data set | `data_set.view` |
+| `agentic_execution.view_all` | See everyone's agentic executions, including each one's conversation as it runs | Global or data set | `data_set.view` |
 | `always_on_agent_instance.create` | Start always-on agent instances, and see your own | Global or data set | `agent.view`, `always_on_agent_instance.push_events` |
 | `always_on_agent_instance.push_events` | Send events to your own always-on agent instances | Global or data set | `data_set.view` |
 | `always_on_agent_instance.view_all` | See everyone's always-on agent instances | Global or data set | `data_set.view` |
