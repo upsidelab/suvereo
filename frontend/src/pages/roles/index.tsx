@@ -6,6 +6,7 @@ import { DEFAULT_ROLES_TAB, RolesTab, RolesTabs, TAB_PARAM } from "@/components/
 import { GlobalRolesList } from "@/components/roles/global-roles/global-roles-list.tsx";
 import { DataSetRolesList } from "@/components/roles/data-set-roles/data-set-roles-list.tsx";
 import { GroupsList } from "@/components/roles/groups/groups-list.tsx";
+import { useBreadcrumbs } from "@/lib/breadcrumbs.ts";
 
 // Typed against RolesTab, so adding a tab to the union will not compile until its content is here.
 const TAB_CONTENT: Record<RolesTab, ReactNode> = {
@@ -19,6 +20,8 @@ function isRolesTab(value: string | null): value is RolesTab {
 }
 
 export function RolesIndex() {
+  useBreadcrumbs("instance", { label: "Roles" });
+
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedTab = searchParams.get(TAB_PARAM);
   const activeTab = isRolesTab(requestedTab) ? requestedTab : DEFAULT_ROLES_TAB;

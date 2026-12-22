@@ -35,7 +35,7 @@ import { homePath } from "@/lib/home.ts";
 import { DATA_SET_PAGES, INSTANCE_PAGES } from "@/lib/permissions/pages.ts";
 import { RequirePermission } from "@/components/util/require-permission.tsx";
 import { Toaster } from "@/components/ui/sonner.tsx";
-import { NotFound } from "@/pages/not-found.tsx";
+import { NotFoundPage } from "@/pages/not-found.tsx";
 
 const api = new ApiClient(authenticationProviderInstance);
 
@@ -63,9 +63,13 @@ const protectedLoginLoader = async ({ request }: LoaderFunctionArgs) => {
     return redirect(loginPath(pathOf(new URL(request.url)), false));
   }
 
-  let apiDataSets;
+  const isHome = new URL(request.url).pathname === "/";
+  let apiDataSets, account;
   try {
-    apiDataSets = await api.dataSets().getDataSets();
+    [apiDataSets, account] = await Promise.all([
+      api.dataSets().getDataSets(),
+      isHome ? api.getAccount() : null,
+    ]);
   } catch (loadError) {
     // A token that no longer authenticates would otherwise bounce between here and `loginLoader`.
     if (loadError instanceof ApiError && loadError.response.status === 401) {
@@ -78,11 +82,7 @@ const protectedLoginLoader = async ({ request }: LoaderFunctionArgs) => {
     return signOutAndReturnToLogin(request);
   }
 
-  if (new URL(request.url).pathname === "/") {
-    return redirect(homePath(apiDataSets, await api.getAccount()));
-  }
-
-  return { dataSets: apiDataSets };
+  return account ? redirect(homePath(apiDataSets, account)) : { dataSets: apiDataSets };
 };
 
 const router = createBrowserRouter([
@@ -97,6 +97,7 @@ const router = createBrowserRouter([
     errorElement: <ErrorPage />,
     children: [
       {
+        // Conversations open here too, so the page takes the codes of both.
         path: '/data-sets/:id/chat',
         element: (
           <RequirePermission dataSetAnyOf={DATA_SET_PAGES.history}>
@@ -243,7 +244,7 @@ const router = createBrowserRouter([
       },
       {
         path: '*',
-        element: <NotFound />
+        element: <NotFoundPage />
       }
     ]
   },
@@ -258,7 +259,8 @@ const router = createBrowserRouter([
   },
   {
     path: "/onboarding",
-    element: <OnboardingIndex />
+    element: <OnboardingIndex />,
+    errorElement: <ErrorPage />
   }
 ]);
 

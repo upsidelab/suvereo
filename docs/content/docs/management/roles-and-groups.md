@@ -9,7 +9,7 @@ There are two kinds of roles, which differ in where their permissions apply.
 - **Global roles** apply to the whole system. A permission granted by a global role, such as "view agents", holds on every data set. Global roles also carry the permissions for administering the system itself: managing users, service accounts, roles and groups.
 - **Data set roles** apply to one data set. The same role can be granted on several data sets, separately on each, and carries only permissions that make sense inside a data set, such as working with its agents and integrations.
 
-Both kinds are managed under **Manage** → **Roles**, on the **Global Roles** and **Data Set Roles** tabs. To create a role, use the button above the list on its tab, name the role and tick the permissions it carries. Editing a role changes what everyone holding it can do. Deleting a role removes its permissions from everyone who held it, and does not delete them or the groups that held it.
+Both kinds are managed under **Instance** → **Roles**, on the **Global Roles** and **Data Set Roles** tabs. To create a role, use the button above the list on its tab, name the role and tick the permissions it carries. Editing a role changes what everyone holding it can do. Deleting a role removes its permissions from everyone who held it, and does not delete them or the groups that held it.
 
 Some permissions depend on others, for example changing agents requires viewing them. The role editor shows the dependencies and does not accept a role that misses one. It also asks for confirmation when a role includes permissions that let its holder grant themselves further access, such as assigning roles.
 
@@ -19,7 +19,7 @@ On the **Global Roles** tab, open a role to see who holds it and to add users, s
 
 ### Granting a data set role
 
-A data set role is granted on a specific data set, from **Manage** → **Data Sets** → **Manage Access**, see [Controlling Access](/docs/management/data-sets#controlling-access).
+A data set role is granted on a specific data set, from **Instance** → **Workspaces** → **Manage Access**, see [Controlling Access](/docs/management/data-sets#controlling-access).
 
 A user who holds no role on a data set does not see it.
 
@@ -31,7 +31,7 @@ A service account is an identity for programmatic API access, authorized through
 
 A group is a collection of users and service accounts that is granted roles as one. A group has no permissions of its own: every member holds the roles the group holds, and people added later hold them too. Groups save assigning the same roles to each person one by one.
 
-Groups are managed on the **Groups** tab under **Manage** → **Roles**. A group has members, and can be granted global roles and data set roles. Because adding someone to a group gives them its roles, managing group membership requires the permission to assign both kinds of roles.
+Groups are managed on the **Groups** tab under **Instance** → **Roles**. A group has members, and can be granted global roles and data set roles. Because adding someone to a group gives them its roles, managing group membership requires the permission to assign both kinds of roles.
 
 ## Permissions
 

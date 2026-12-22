@@ -11,6 +11,7 @@ import { authenticationProviderInstance } from "@/lib/authentication-provider.ts
 import { useApplicationContext } from "@/lib/use-application-context.ts";
 import { AgenticExecutionDetail } from "@/lib/types.ts";
 import { ApiError } from "@/lib/api-error.ts";
+import { useBreadcrumbs } from "@/lib/breadcrumbs.ts";
 
 const api = new ApiClient(authenticationProviderInstance);
 
@@ -21,6 +22,11 @@ export function AgenticExecutionDetailPage() {
   const { availableAgents } = useApplicationContext()!;
   const [execution, setExecution] = useState<AgenticExecutionDetail | null>(null);
   const [isAccessDenied, setIsAccessDenied] = useState(false);
+  useBreadcrumbs(
+    "workspace",
+    { label: "Agentic executions", to: `/data-sets/${dataSetId}/agentic-executions` },
+    { label: `Run #${executionId}` },
+  );
 
   const agentName = (id: number) => availableAgents.find(a => a.id === id)?.name ?? `Agent #${id}`;
 

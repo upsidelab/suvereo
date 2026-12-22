@@ -7,6 +7,7 @@ import { ApiClient } from "@/lib/api.ts";
 import { authenticationProviderInstance } from "@/lib/authentication-provider.ts";
 import { EntityType } from "@/lib/types.ts";
 import { NotFound } from "@/pages/not-found.tsx";
+import { useBreadcrumbs } from "@/lib/breadcrumbs.ts";
 
 const api = new ApiClient(authenticationProviderInstance);
 
@@ -15,6 +16,7 @@ export function EntityRecordsPage() {
   const dataSetId = Number(id);
   const [entityType, setEntityType] = useState<EntityType | null>(null);
   const [isLoadingEntityType, setIsLoadingEntityType] = useState(true);
+  useBreadcrumbs("workspace", ...(entityType ? [{ label: entityType.label }] : []));
 
   useEffect(() => {
     api.entities().listTypes().then(types => {

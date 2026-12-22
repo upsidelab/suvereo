@@ -10,6 +10,7 @@ import { authenticationProviderInstance } from "@/lib/authentication-provider.ts
 import { useApplicationContext } from "@/lib/use-application-context.ts";
 import { AlwaysOnInstanceDetail } from "@/lib/types.ts";
 import { ApiError } from "@/lib/api-error.ts";
+import { useBreadcrumbs } from "@/lib/breadcrumbs.ts";
 
 const api = new ApiClient(authenticationProviderInstance);
 
@@ -18,6 +19,15 @@ export function InstanceEvents() {
   const { availableAgents } = useApplicationContext()!;
   const [instance, setInstance] = useState<AlwaysOnInstanceDetail | null>(null);
   const [isAccessDenied, setIsAccessDenied] = useState(false);
+  useBreadcrumbs(
+    "workspace",
+    { label: "Always-on agents", to: `/data-sets/${dataSetId}/always-on-agents` },
+    {
+      label: instance?.alwaysOnAgentKey ?? `Instance #${instanceId}`,
+      to: `/data-sets/${dataSetId}/always-on-agents/${instanceId}`,
+    },
+    { label: "Events" },
+  );
 
   useEffect(() => {
     if (!instanceId) return;

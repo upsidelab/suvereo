@@ -9,7 +9,8 @@ const LAST_DATA_SET_KEY = "suvereo.last-data-set";
 export function lastUsedDataSet(dataSets: DataSet[]): DataSet | undefined {
   const lastId = readStored(LAST_DATA_SET_KEY);
   const openable = dataSets.filter((dataSet) => dataSetHome(dataSet) !== null);
-  return openable.find((dataSet) => String(dataSet.id) === lastId) ?? openable[0] ?? dataSets[0];
+  return openable.find((dataSet) => String(dataSet.id) === lastId) ?? openable[0]
+    ?? dataSets.find((dataSet) => String(dataSet.id) === lastId) ?? dataSets[0];
 }
 
 export function rememberDataSet(id: number): void {
@@ -25,6 +26,13 @@ export function dataSetHome(dataSet: DataSet): string | null {
     return null;
   }
   return `/data-sets/${dataSet.id}/${page === "chat" ? "chat/new" : page}`;
+}
+
+export function dataSetSettings(dataSetId: number, hasPermission: (code: string) => boolean): string | null {
+  if (hasPermission(PERMISSIONS.DATA_SET.CHANGE)) {
+    return `/data-sets/${dataSetId}/edit`;
+  }
+  return hasPermission(PERMISSIONS.DATA_SET_ROLE.ASSIGN) ? `/data-sets/${dataSetId}/users` : null;
 }
 
 export function homePath(dataSets: DataSet[], account: Account): string {

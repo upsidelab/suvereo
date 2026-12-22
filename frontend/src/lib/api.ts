@@ -24,6 +24,9 @@ export type Token = {
 
 type AccountResponse = {
   email: string;
+  first_name: string;
+  last_name: string;
+  roles: { name: string; data_set: { id: number; name: string } | null }[];
   is_admin: boolean;
   permissions: string[];
 }
@@ -84,7 +87,10 @@ export class ApiClient extends BaseApiClient {
     const responseJson = await response.json() as AccountResponse;
     return {
       email: responseJson.email,
+      firstName: responseJson.first_name,
+      lastName: responseJson.last_name,
       isAdmin: responseJson.is_admin,
+      roles: responseJson.roles.map(({ name, data_set }) => ({ name, dataSet: data_set })),
       permissions: responseJson.permissions
     };
   }

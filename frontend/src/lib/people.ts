@@ -19,10 +19,12 @@ function lettersOf(text?: string | null): string[] {
   return Array.from(text ?? "").filter((char) => /[\p{L}\p{N}]/u.test(char));
 }
 
+export function initialsFrom(...names: (string | null | undefined)[]): string | null {
+  const [first, second] = names.map(lettersOf).filter((letters) => letters.length > 0);
+  if (!first) return null;
+  return (second ? first[0] + second[0] : first.slice(0, 2).join("")).toUpperCase();
+}
+
 export function initialsOf(person: Person): string {
-  const first = lettersOf(person.firstName);
-  const last = lettersOf(person.lastName);
-  if (first.length && last.length) return (first[0] + last[0]).toUpperCase();
-  const single = first.length ? first : last.length ? last : lettersOf(person.email.split("@")[0]);
-  return single.slice(0, 2).join("").toUpperCase() || "?";
+  return initialsFrom(person.firstName, person.lastName) ?? initialsFrom(person.email.split("@")[0]) ?? "?";
 }

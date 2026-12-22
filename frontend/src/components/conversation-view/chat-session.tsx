@@ -22,6 +22,7 @@ import { ApiError } from "@/lib/api-error.ts";
 import type { AgentDetails } from "@/lib/types";
 import type { Conversation as ConversationSchema } from '@/lib/types.ts';
 import type { Message, MessageFile } from "@/components/conversation-view/message-composer.tsx";
+import { useBreadcrumbs } from "@/lib/breadcrumbs.ts";
 
 const DEFAULT_STATUS_TEXT = "Thinking...";
 
@@ -74,6 +75,15 @@ export function ChatSession({ pendingMessage }: ChatSessionProps) {
   const isExecutionConversation = !!conversation?.is_execution_conversation;
   const isOwnConversation = !conversation || conversation.user_email === account?.email;
   const canConverse = hasDataSetPermission(PERMISSIONS.CONVERSATION.CONVERSE);
+  const title = pendingMessage?.text || conversation?.summary;
+
+  useBreadcrumbs(
+    "workspace",
+    canConverse
+      ? { label: "Chat", to: `/data-sets/${dataSetId}/chat/new` }
+      : { label: "Conversations", to: `/data-sets/${dataSetId}/history` },
+    ...(title ? [{ label: title, hiddenFromTab: true }] : []),
+  );
 
   const scrollToLastMessage = (timeout = 0) => {
     setTimeout(() => {
@@ -334,11 +344,11 @@ export function ChatSession({ pendingMessage }: ChatSessionProps) {
 
 
   return (
-    <PageMain className="h-full py-0">
+    <PageMain className="flex grow flex-col py-0">
       {conversation &&
         <>
           <PageHeading
-              title={pendingMessage?.text || conversation.summary!}
+              title={title!}
               description={`Chat with ${conversation.agent.name}`}
               className="sticky top-0 pt-4 bg-background z-10"
           >
