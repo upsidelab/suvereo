@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { ChevronsUpDownIcon, LogOutIcon, LucideIcon, MonitorIcon, MoonIcon, SunIcon } from "lucide-react";
 import {
   DropdownMenu,
@@ -16,14 +15,11 @@ import {
 } from "@/components/ui/dropdown-menu.tsx";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar.tsx";
 import { SidebarMenuButton } from "@/components/ui/sidebar.tsx";
-import { ApiClient } from "@/lib/api.ts";
-import { authenticationProviderInstance } from "@/lib/authentication-provider.ts";
 import { displayName, initialsOf } from "@/lib/people.ts";
 import { setThemePreference, ThemePreference, themePreference } from "@/lib/theme.ts";
 import { Account } from "@/lib/types.ts";
 import { useApplicationContext } from "@/lib/use-application-context.ts";
-
-const api = new ApiClient(authenticationProviderInstance);
+import { useSignOut } from "@/lib/use-sign-out.ts";
 
 const THEMES: Record<ThemePreference, { label: string; icon: LucideIcon }> = {
   light: { label: "Light", icon: SunIcon },
@@ -43,7 +39,7 @@ function roleLine({ isAdmin, roles }: Account, dataSetId: number | null): string
 }
 
 export function UserMenu() {
-  const navigate = useNavigate();
+  const signOut = useSignOut();
   const { account, dataSetId } = useApplicationContext()!;
   const [theme, setTheme] = useState(themePreference);
   const ThemeIcon = THEMES[theme].icon;
@@ -54,12 +50,6 @@ export function UserMenu() {
 
   const name = displayName(account);
   const secondLine = roleLine(account, dataSetId) || (name === account.email ? null : account.email);
-
-  const logOut = async () => {
-    await api.logout();
-    authenticationProviderInstance.logout();
-    navigate("/login");
-  };
 
   const chooseTheme = (preference: string) => {
     setThemePreference(preference as ThemePreference);
@@ -104,7 +94,7 @@ export function UserMenu() {
           </DropdownMenuSubContent>
         </DropdownMenuSub>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={logOut}>
+        <DropdownMenuItem onSelect={signOut}>
           <LogOutIcon />
           Log out
         </DropdownMenuItem>

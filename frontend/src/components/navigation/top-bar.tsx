@@ -1,4 +1,4 @@
-import { Fragment, useEffect } from "react";
+import { Fragment } from "react";
 import { Link } from "react-router-dom";
 import { PanelLeftOpenIcon } from "lucide-react";
 import { Button } from "@/components/ui/button.tsx";
@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/breadcrumb.tsx";
 import { useSidebar } from "@/components/ui/sidebar.tsx";
 import { Breadcrumbs, Crumb } from "@/lib/breadcrumbs.ts";
+import { useDocumentTitle } from "@/lib/document-title.ts";
 import { dataSetHome } from "@/lib/home.ts";
 import { useApplicationContext } from "@/lib/use-application-context.ts";
 
@@ -30,13 +31,7 @@ export function TopBar({ breadcrumbs }: TopBarProps) {
   const trail: Crumb[] = breadcrumbs ? [...scope, ...breadcrumbs.crumbs] : [];
 
   const tabLabels = trail.filter(({ hiddenFromTab }) => !hiddenFromTab).map(({ label }) => label);
-  const title = [...tabLabels.reverse(), "Suvereo"].join(" · ");
-  useEffect(() => {
-    document.title = title;
-    return () => {
-      document.title = "Suvereo";
-    };
-  }, [title]);
+  useDocumentTitle(...tabLabels.reverse());
 
   return (
     <header className="flex h-topbar shrink-0 items-center gap-2 pl-4 pr-3 md:pl-6">

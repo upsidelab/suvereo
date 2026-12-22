@@ -55,10 +55,7 @@ export class ApiClient extends BaseApiClient {
       body: JSON.stringify({ email, password })
     });
 
-    if (response.status !== 200) {
-      throw 'Could not sign in';
-    }
-
+    await ensureOk(response);
     return await response.json() as TokenPair;
   }
 

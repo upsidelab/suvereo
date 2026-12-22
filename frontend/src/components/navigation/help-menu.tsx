@@ -6,9 +6,10 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu.tsx";
 import { SidebarMenuButton } from "@/components/ui/sidebar.tsx";
+import { DOCS_URL } from "@/lib/links.ts";
 
 const LINKS = [
-  { title: "Suvereo docs", href: "https://upsidelab.io/suvereo/docs", icon: BookOpenIcon },
+  { title: "Suvereo docs", href: DOCS_URL, icon: BookOpenIcon },
   { title: "API reference", href: `${import.meta.env.VITE_API_BASE}/api/docs`, icon: CodeIcon },
 ];
 

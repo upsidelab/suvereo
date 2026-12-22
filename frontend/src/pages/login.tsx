@@ -1,29 +1,10 @@
 import { LoginForm } from "@/components/login/login-form.tsx";
-import { Logo } from "@/components/util/logo.tsx";
+import { AuthLayout } from "@/components/util/auth-layout.tsx";
 
 export function LoginPage() {
   return (
-    <>
-      <div className="container relative hidden h-full flex-col items-center justify-center md:grid lg:max-w-none lg:grid-cols-2 lg:px-0">
-        <div data-theme="dark" className="relative hidden h-full flex-col border-r border-line-hairline bg-surface-canvas p-10 text-fg-primary lg:flex">
-          <div className="relative z-20 flex items-center text-lg font-medium">
-            <Logo className="h-8" />
-          </div>
-        </div>
-        <div className="lg:p-8">
-          <div className="mx-auto flex w-full flex-col justify-center space-y-6 sm:w-[350px]">
-            <div className="flex flex-col space-y-2 text-center">
-              <h1 className="text-2xl font-semibold tracking-tight">
-                Log in to continue
-              </h1>
-              <p className="text-sm text-muted-foreground">
-                Enter your email and password to get started
-              </p>
-            </div>
-            <LoginForm />
-          </div>
-        </div>
-      </div>
-    </>
-  )
+    <AuthLayout variant="split">
+      <LoginForm />
+    </AuthLayout>
+  );
 }
