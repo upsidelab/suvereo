@@ -8,13 +8,13 @@ const roundedSides = ["s", "e", "t", "r", "b", "l", "ss", "se", "ee", "es", "tl"
 const twMerge = extendTailwindMerge({
   extend: {
     classGroups: {
-      "font-size": [{ text: ["caption", "small", "body", "lead", "title", "page", "display"] }],
+      "font-size": [{ text: ["caption", "small", "body", "chat", "code", "lead", "title", "page", "display"] }],
       shadow: [{ shadow: ["lift", "panel", "raised", "overlay", "button", "tile"] }],
       rounded: [{ rounded: radii }],
       ...Object.fromEntries(roundedSides.map((side) => [`rounded-${side}`, [{ [`rounded-${side}`]: radii }]])),
-      h: [{ h: ["topbar", "control-sm"] }],
+      h: [{ h: ["topbar", "control", "control-sm"] }],
       w: [{ w: ["sidebar", "content"] }],
-      size: [{ size: ["tile", "avatar"] }],
+      size: [{ size: ["tile", "avatar", "control"] }],
       "max-w": [{ "max-w": ["content"] }],
       duration: [{ duration: ["fast", "base", "moderate", "slow", "slower"] }],
       ease: [{ ease: ["standard", "enter", "exit", "emphasized"] }],

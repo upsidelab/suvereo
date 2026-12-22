@@ -76,7 +76,7 @@ export function PermissionChecklist({
                         checked={selected.includes(permission.code)}
                         disabled={disabled}
                         onCheckedChange={(value) => toggleCode(permission.code, value === true)}
-                        className={cn("mt-0.5", isUnmet && "border-destructive")}
+                        className={cn("mt-0.5", isUnmet && "border-status-danger-dot")}
                       />
                       <label htmlFor={checkboxId} className="flex min-w-0 grow items-baseline gap-3">
                         <span className="text-sm w-24 shrink-0">{permissionActionName(permission.code)}</span>

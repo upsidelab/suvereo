@@ -3,7 +3,7 @@ import { type DialogProps } from "@radix-ui/react-dialog"
 import { Command as CommandPrimitive } from "cmdk"
 import { cn } from "@/lib/utils"
 import { Dialog, DialogContent } from "@/components/ui/dialog"
-import { MagnifyingGlassIcon } from "@radix-ui/react-icons"
+import { SearchIcon } from "lucide-react"
 
 const Command = React.forwardRef<
   React.ElementRef<typeof CommandPrimitive>,
@@ -36,16 +36,18 @@ const CommandInput = React.forwardRef<
   React.ElementRef<typeof CommandPrimitive.Input>,
   React.ComponentPropsWithoutRef<typeof CommandPrimitive.Input>
 >(({ className, ...props }, ref) => (
-  <div className="flex items-center border-b border-line-hairline px-3" cmdk-input-wrapper="">
-    <MagnifyingGlassIcon className="mr-2 h-4 w-4 shrink-0 text-icon" />
-    <CommandPrimitive.Input
-      ref={ref}
-      className={cn(
-        "flex h-10 w-full bg-transparent py-3 text-body outline-none placeholder:text-fg-placeholder disabled:cursor-not-allowed disabled:opacity-50",
-        className
-      )}
-      {...props}
-    />
+  <div className="border-b border-line-hairline p-1" cmdk-input-wrapper="">
+    <div className="flex h-control items-center gap-2 rounded-control border border-input bg-surface-panel px-3 transition-colors duration-fast focus-within:border-ring focus-within:ring-1 focus-within:ring-ring">
+      <SearchIcon className="size-4 shrink-0 text-icon" />
+      <CommandPrimitive.Input
+        ref={ref}
+        className={cn(
+          "h-full w-full bg-transparent text-base outline-none placeholder:text-fg-placeholder md:text-body disabled:cursor-not-allowed disabled:opacity-50",
+          className
+        )}
+        {...props}
+      />
+    </div>
   </div>
 ))
 

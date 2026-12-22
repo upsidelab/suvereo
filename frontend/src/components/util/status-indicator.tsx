@@ -3,10 +3,10 @@ import { cn } from "@/lib/utils.ts";
 export type StatusTone = "success" | "info" | "warning" | "danger" | "neutral";
 
 const DOT: Record<StatusTone, string> = {
-  success: "bg-status-success-dot",
-  info: "bg-status-info-dot",
-  warning: "bg-status-warning-dot",
-  danger: "bg-status-danger-dot",
+  success: "bg-status-success-dot ring-[3px] ring-status-success-halo",
+  info: "bg-status-info-dot ring-[3px] ring-status-info-halo",
+  warning: "bg-status-warning-dot ring-[3px] ring-status-warning-halo",
+  danger: "bg-status-danger-dot ring-[3px] ring-status-danger-halo",
   neutral: "bg-icon",
 };
 

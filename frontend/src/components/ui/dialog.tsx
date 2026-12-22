@@ -4,7 +4,7 @@ import * as React from "react"
 import * as DialogPrimitive from "@radix-ui/react-dialog"
 import { dialogMotion, overlayMotion } from "@/lib/motion"
 import { cn } from "@/lib/utils"
-import { Cross2Icon } from "@radix-ui/react-icons"
+import { XIcon } from "lucide-react"
 
 const Dialog = DialogPrimitive.Root
 
@@ -39,15 +39,15 @@ const DialogContent = React.forwardRef<
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        "fixed left-[50%] top-[50%] z-50 grid grid-cols-1 w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 rounded-hero border border-line-hairline bg-surface-raised p-6 shadow-overlay",
+        "fixed left-[50%] top-[50%] z-50 grid grid-cols-1 w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-6 rounded-hero border border-line-hairline bg-surface-raised p-6 shadow-overlay",
         dialogMotion,
         className
       )}
       {...props}
     >
       {children}
-      <DialogPrimitive.Close disabled={closeDisabled} className="absolute right-4 top-4 flex size-7 items-center justify-center rounded-badge text-icon transition-colors duration-fast hover:bg-surface-hover hover:text-fg-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50">
-        <Cross2Icon className="h-4 w-4" />
+      <DialogPrimitive.Close disabled={closeDisabled} className="absolute right-6 top-6 flex size-8 items-center justify-center rounded-nav text-icon transition-colors duration-fast hover:bg-surface-hover hover:text-fg-primary focus-ring disabled:pointer-events-none disabled:opacity-50">
+        <XIcon className="size-4" />
         <span className="sr-only">Close</span>
       </DialogPrimitive.Close>
     </DialogPrimitive.Content>
@@ -61,7 +61,7 @@ const DialogHeader = ({
 }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
     className={cn(
-      "flex flex-col gap-1 text-center sm:text-left",
+      "flex flex-col gap-1 px-12 text-center sm:pl-0 sm:text-left",
       className
     )}
     {...props}

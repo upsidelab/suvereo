@@ -17,7 +17,7 @@ const tabsListVariants = cva("flex items-center", {
 })
 
 const tabsTriggerVariants = cva(
-  "inline-flex items-center gap-2 whitespace-nowrap text-small font-medium text-fg-tertiary transition-colors duration-fast hover:text-fg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 data-[state=active]:text-fg-primary",
+  "inline-flex items-center gap-2 whitespace-nowrap text-small font-medium text-fg-tertiary transition-colors duration-fast hover:text-fg-primary focus-ring disabled:pointer-events-none disabled:opacity-50 data-[state=active]:text-fg-primary",
   {
     variants: {
       variant: {
@@ -73,7 +73,7 @@ const TabsContent = React.forwardRef<
   <TabsPrimitive.Content
     ref={ref}
     className={cn(
-      "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+      "focus-ring",
       className
     )}
     {...props}

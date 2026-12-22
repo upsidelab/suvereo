@@ -8,7 +8,7 @@ const badgeVariants = cva(
   {
     variants: {
       tone: {
-        neutral: "bg-surface-hover text-fg-secondary",
+        neutral: "bg-surface-hover text-fg-secondary ring-1 ring-inset ring-line-control",
         brand: "bg-brand-subtle text-brand-on-subtle",
         success: "bg-status-success-subtle text-status-success-text",
         info: "bg-status-info-subtle text-status-info-text",

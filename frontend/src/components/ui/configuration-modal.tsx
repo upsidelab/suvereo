@@ -51,7 +51,7 @@ export function ConfigurationModal({
         )}
         
         <DialogFooter className="flex-shrink-0 gap-y-2">
-          <Button onClick={onCancel} disabled={submitting}>
+          <Button variant="outline" onClick={onCancel} disabled={submitting}>
             {readOnly ? "Close" : cancelLabel}
           </Button>
           {!readOnly && (

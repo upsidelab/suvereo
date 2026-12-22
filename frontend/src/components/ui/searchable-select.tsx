@@ -1,21 +1,22 @@
 import * as React from "react"
-import { CheckIcon, ChevronDownIcon } from "@radix-ui/react-icons"
+import { CheckIcon, ChevronDownIcon } from "lucide-react"
 
+import { selectTriggerStyles } from "@/components/ui/select"
 import { cn } from "@/lib/utils"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
 
-interface SearchableSelectProps {
+interface SearchableSelectProps
+  extends Omit<React.ComponentPropsWithoutRef<"button">, "value" | "onChange"> {
   value?: string
   onChange: (value: string) => void
   options?: string[]
   placeholder?: string
   searchPlaceholder?: string
   emptyText?: string
-  disabled?: boolean
 }
 
-export function SearchableSelect({
+export const SearchableSelect = React.forwardRef<HTMLButtonElement, SearchableSelectProps>(({
   value,
   onChange,
   options = [],
@@ -23,20 +24,24 @@ export function SearchableSelect({
   searchPlaceholder = "Search...",
   emptyText = "No results found.",
   disabled,
-}: SearchableSelectProps) {
+  className,
+  ...props
+}, ref) => {
   const [open, setOpen] = React.useState(false)
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild disabled={disabled}>
         <button
+          {...props}
+          ref={ref}
           type="button"
           role="combobox"
           aria-expanded={open}
-          className="flex h-9 w-full items-center justify-between whitespace-nowrap rounded-control border border-input bg-surface-panel px-3 text-body text-fg-primary transition-colors duration-fast focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+          className={cn(selectTriggerStyles, className)}
         >
-          <span className={cn("line-clamp-1 text-left", !value && "text-fg-placeholder")}>{value || placeholder}</span>
-          <ChevronDownIcon className="h-4 w-4 shrink-0 text-icon" />
+          <span className={cn("text-left", !value && "text-fg-placeholder")}>{value || placeholder}</span>
+          <ChevronDownIcon className="h-4 w-4" />
         </button>
       </PopoverTrigger>
       <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
@@ -55,7 +60,7 @@ export function SearchableSelect({
                   }}
                 >
                   {option}
-                  <CheckIcon className={cn("ml-auto h-4 w-4", option === value ? "opacity-100" : "opacity-0")} />
+                  <CheckIcon className={cn("ml-auto h-4 w-4 text-icon", option === value ? "opacity-100" : "opacity-0")} />
                 </CommandItem>
               ))}
             </CommandGroup>
@@ -64,4 +69,5 @@ export function SearchableSelect({
       </PopoverContent>
     </Popover>
   )
-}
+})
+SearchableSelect.displayName = "SearchableSelect"

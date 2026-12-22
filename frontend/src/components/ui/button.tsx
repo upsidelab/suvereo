@@ -5,7 +5,7 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-control text-small font-medium transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-control text-small font-medium transition-colors duration-fast focus-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
@@ -14,18 +14,18 @@ const buttonVariants = cva(
         destructive:
           "bg-destructive text-destructive-foreground shadow-button hover:bg-action-destructive-hover",
         outline:
-          "border border-line-control bg-action-outline text-fg-primary shadow-lift hover:bg-action-outline-hover",
+          "border border-line-control bg-action-outline text-fg-primary shadow-lift hover:bg-action-outline-hover [:where(&)_svg]:text-icon",
         secondary:
-          "bg-secondary text-secondary-foreground hover:bg-action-secondary-hover",
-        ghost: "text-fg-primary hover:bg-accent hover:text-accent-foreground",
+          "bg-secondary text-secondary-foreground hover:bg-action-secondary-hover [:where(&)_svg]:text-icon",
+        ghost: "text-fg-primary hover:bg-accent hover:text-accent-foreground [:where(&)_svg]:text-icon",
         link: "text-fg-link underline-offset-4 hover:underline",
       },
       size: {
-        default: "h-9 px-3.5",
-        sm: "h-control-sm rounded-nav px-3 [&_svg]:size-3.5",
+        default: "h-control px-3.5",
+        sm: "h-control-sm gap-1.5 rounded-nav px-3 [&_svg]:size-3.5",
         lg: "h-10 px-6",
-        icon: "h-9 w-9",
-        "icon-sm": "size-8 rounded-nav",
+        icon: "size-control [:where(&:hover)_svg]:text-fg-secondary",
+        "icon-sm": "size-8 rounded-nav [:where(&:hover)_svg]:text-fg-secondary",
       },
     },
     defaultVariants: {

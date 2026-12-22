@@ -92,7 +92,7 @@ export function ConfirmDialog({
             </div>
           )}
           {error && (
-            <Alert variant="destructive">
+            <Alert status="danger">
               <AlertDescription>{error}</AlertDescription>
             </Alert>
           )}
