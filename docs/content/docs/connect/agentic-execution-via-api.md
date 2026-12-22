@@ -66,6 +66,7 @@ Authorization: Token <API_TOKEN>
   "id": 42,
   "agent": 7,
   "execution_key": "summarize-document",
+  "execution_name": "Summarize Document",
   "conversation": 198,
   "status": "pending",
   "input": {
@@ -91,6 +92,8 @@ Authorization: Token <API_TOKEN>
   "steps": []
 }
 ```
+
+`execution_name` is the name of the execution type. It falls back to `execution_key` when that type is no longer registered.
 
 Returns 400 if `execution_key` is unknown or belongs to a different agent type, or if `input` fails validation against the execution type's schema. Returns 404 if the agent does not exist.
 
@@ -122,6 +125,7 @@ Authorization: Token <API_TOKEN>
   "id": 42,
   "agent": 7,
   "execution_key": "summarize-document",
+  "execution_name": "Summarize Document",
   "conversation": 198,
   "status": "in_progress",
   "input": { "topics": ["pricing", "support"], "additional_instructions": null },
@@ -151,6 +155,7 @@ Authorization: Token <API_TOKEN>
   "id": 42,
   "agent": 7,
   "execution_key": "summarize-document",
+  "execution_name": "Summarize Document",
   "conversation": 198,
   "status": "finished",
   "input": { "topics": ["pricing", "support"], "additional_instructions": null },
@@ -189,6 +194,7 @@ Authorization: Token <API_TOKEN>
   "id": 42,
   "agent": 7,
   "execution_key": "summarize-document",
+  "execution_name": "Summarize Document",
   "conversation": 198,
   "status": "failed",
   "input": { "topics": ["pricing", "support"], "additional_instructions": null },

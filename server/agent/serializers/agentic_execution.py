@@ -1,9 +1,11 @@
 import json
+from functools import cached_property
 
 from drf_yasg.utils import swagger_serializer_method
 from pydantic import ValidationError as PydanticValidationError
 from rest_framework import serializers
 
+from agent.agentic_execution.registry import AgenticExecutionDefinitionRegistry
 from agent.conversation.serializers import ConversationFileSerializer
 from agent.models.agentic_execution import AgenticExecution
 from agent.models.message import Message
@@ -12,6 +14,7 @@ _BASE_FIELDS = [
     "id",
     "agent",
     "execution_key",
+    "execution_name",
     "conversation",
     "status",
     "input",
@@ -33,11 +36,20 @@ class AgenticExecutionSerializer(serializers.ModelSerializer):
     user_email = serializers.EmailField(source="conversation.user.email", read_only=True)
     user_first_name = serializers.CharField(source="conversation.user.first_name", read_only=True)
     user_last_name = serializers.CharField(source="conversation.user.last_name", read_only=True)
+    execution_name = serializers.SerializerMethodField()
 
     class Meta:
         model = AgenticExecution
         fields = _BASE_FIELDS
         read_only_fields = _BASE_FIELDS
+
+    def get_execution_name(self, obj: AgenticExecution) -> str:
+        return self._execution_names.get(obj.execution_key, obj.execution_key)
+
+    # A list reuses one child serializer for every row, so the registry is read once.
+    @cached_property
+    def _execution_names(self) -> dict[str, str]:
+        return AgenticExecutionDefinitionRegistry().names_by_key()
 
 
 class AgenticExecutionStepSerializer(serializers.ModelSerializer):

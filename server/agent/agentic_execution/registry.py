@@ -1,7 +1,10 @@
+import logging
 
 from django.conf import settings
 from suvereo_common.agentic_execution import BaseAgenticExecutionDefinition
 from utils.base_registry import BaseRegistry
+
+logger = logging.getLogger(__name__)
 
 
 class AgenticExecutionDefinitionRegistry(BaseRegistry[BaseAgenticExecutionDefinition]):
@@ -18,3 +21,14 @@ class AgenticExecutionDefinitionRegistry(BaseRegistry[BaseAgenticExecutionDefini
 
     def get_by_agent_type(self, agent_type: str) -> list[type[BaseAgenticExecutionDefinition]]:
         return [cls for cls in self.get_all() if agent_type == cls.AGENT_KEY]
+
+    # A definition that cannot load is skipped, so one broken plugin path does not break the runs history.
+    def names_by_key(self) -> dict[str, str]:
+        names: dict[str, str] = {}
+        for path in settings.AVAILABLE_AGENTIC_EXECUTION_DEFINITIONS:
+            try:
+                definition = self._get_plugin_class_by_path(path)
+                names.setdefault(definition.EXECUTION_KEY, definition.NAME)
+            except Exception:
+                logger.exception("Cannot load the agentic execution definition %s to name its runs.", path)
+        return names

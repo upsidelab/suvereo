@@ -143,7 +143,7 @@ class AgenticExecutionListView(ListAPIView):
         return super().get(request, *args, **kwargs)
 
     def get_queryset(self) -> QuerySet[AgenticExecution]:
-        qs = AgenticExecution.objects.visible_to(self.request.user).select_related("agent")
+        qs = AgenticExecution.objects.visible_to(self.request.user).select_related("conversation__user")
         dataset_id = self.request.query_params.get("dataset_id")
         if dataset_id:
             qs = qs.filter(agent__dataset_id=dataset_id)
@@ -171,4 +171,4 @@ class AgenticExecutionDetailView(RetrieveAPIView):
         return super().get(request, *args, **kwargs)
 
     def get_queryset(self) -> QuerySet[AgenticExecution]:
-        return AgenticExecution.objects.visible_to(self.request.user).select_related("agent", "conversation")
+        return AgenticExecution.objects.visible_to(self.request.user).select_related("conversation__user")
