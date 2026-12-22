@@ -49,15 +49,32 @@ export default {
   			tile: 'var(--shadow-agent-tile)',
   		},
   		transitionDuration: {
+  			DEFAULT: 'var(--duration-base)',
   			fast: 'var(--duration-fast)',
   			base: 'var(--duration-base)',
   			moderate: 'var(--duration-moderate)',
   			slow: 'var(--duration-slow)',
+  			slower: 'var(--duration-slower)',
   		},
   		transitionTimingFunction: {
+  			DEFAULT: 'var(--easing-standard)',
   			standard: 'var(--easing-standard)',
   			enter: 'var(--easing-enter)',
   			exit: 'var(--easing-exit)',
+  			emphasized: 'var(--easing-emphasized)',
+  		},
+  		animationTranslate: {
+  			xs: 'var(--distance-xs)',
+  			sm: 'var(--distance-sm)',
+  			md: 'var(--distance-md)',
+  			lg: 'var(--distance-lg)',
+  		},
+  		animationScale: {
+  			enter: 'var(--scale-enter)',
+  		},
+  		animation: {
+  			spin: 'spin var(--duration-loop-spin) linear infinite',
+  			pulse: 'pulse var(--duration-loop-pulse) var(--easing-standard) infinite',
   		},
   		// `bg-destructive` is the button's red, too dark for text in the dark theme.
   		textColor: {

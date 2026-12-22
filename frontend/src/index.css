@@ -64,12 +64,12 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *:not(.animate-spin, .animate-pulse),
-  *:not(.animate-spin, .animate-pulse)::before,
-  *:not(.animate-spin, .animate-pulse)::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    scroll-behavior: auto !important;
-  }
+[data-sonner-toaster] [data-sonner-toast] {
+  transition-duration: var(--duration-moderate);
+  transition-timing-function: var(--easing-enter);
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-removed="true"] {
+  transition-duration: var(--duration-fast);
+  transition-timing-function: var(--easing-exit);
 }

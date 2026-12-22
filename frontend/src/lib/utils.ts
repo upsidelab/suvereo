@@ -15,8 +15,8 @@ const twMerge = extendTailwindMerge({
       h: [{ h: ["topbar", "control-sm"] }],
       w: [{ w: ["sidebar", "content"] }],
       "max-w": [{ "max-w": ["content"] }],
-      duration: [{ duration: ["fast", "base", "moderate", "slow"] }],
-      ease: [{ ease: ["standard", "enter", "exit"] }],
+      duration: [{ duration: ["fast", "base", "moderate", "slow", "slower"] }],
+      ease: [{ ease: ["standard", "enter", "exit", "emphasized"] }],
     },
   },
 })

@@ -1,5 +1,4 @@
 import { ChangeEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
-import './message-composer.css';
 import { ApiClient } from "@/lib/api.ts";
 import { cn } from '@/lib/utils';
 import { authenticationProviderInstance } from "@/lib/authentication-provider";
