@@ -1,5 +1,6 @@
 from typing import Any
 
+from django.db import transaction
 from django.shortcuts import get_object_or_404
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
@@ -17,10 +18,16 @@ from account.models import User
 from account.serializers import (
     AvailabilityResponseSerializer,
     CreateUpdateServiceAccountSerializer,
+    ServiceAccountDetailSerializer,
     ServiceAccountSerializer,
     TokenResponseSerializer,
+    roles_held_prefetches,
 )
 from account.services import ServiceAccountNameService
+
+SERVICE_ACCOUNT_ID_PARAMETER = openapi.Parameter(
+    "id", openapi.IN_PATH, description="ID of the service account", type=openapi.TYPE_INTEGER
+)
 
 
 class CheckServiceNameView(APIView):
@@ -48,20 +55,22 @@ class ResetTokenView(APIView):
 
     @swagger_auto_schema(
         operation_description="Revoke and regenerate a token for a service account",
-        manual_parameters=[
-            openapi.Parameter("id", openapi.IN_PATH, description="ID of the service account", type=openapi.TYPE_INTEGER)
-        ],
+        manual_parameters=[SERVICE_ACCOUNT_ID_PARAMETER],
         responses={200: TokenResponseSerializer},
     )
     @global_permission_required(PERMISSIONS.SERVICE_ACCOUNT.CHANGE)
     def post(self, request: Request, id: int) -> Response:
-        service_account = get_object_or_404(User, id=id, is_service_account=True)
-        if service_account.is_superuser and not request.user.is_superuser:
-            # Handing back a fresh token for an admin account is handing over admin.
-            raise PermissionDenied("Only an admin can modify an admin service account.")
+        with transaction.atomic():
+            # Locked, so an admin promotion that commits first is seen and one that comes later waits.
+            service_account = get_object_or_404(
+                User.objects.select_for_update(no_key=True), id=id, is_service_account=True
+            )
+            if service_account.is_superuser and not request.user.is_superuser:
+                # Handing back a fresh token for an admin account is handing over admin.
+                raise PermissionDenied("Only an admin can modify an admin service account.")
 
-        Token.objects.filter(user=service_account).delete()
-        token, created = Token.objects.get_or_create(user=service_account)
+            Token.objects.filter(user=service_account).delete()
+            token, created = Token.objects.get_or_create(user=service_account)
         serializer = TokenResponseSerializer({"token": token.key})
         return Response(serializer.data, status=status.HTTP_200_OK)
 
@@ -69,7 +78,11 @@ class ResetTokenView(APIView):
 class ServiceAccountListView(ListAPIView):
     permission_classes = [IsAuthenticated]
     serializer_class = ServiceAccountSerializer
-    queryset = User.objects.filter(is_service_account=True).order_by("-date_joined")
+    queryset = (
+        User.objects.filter(is_service_account=True)
+        .prefetch_related(*roles_held_prefetches())
+        .order_by("-date_joined", "-id")
+    )
 
     @swagger_auto_schema(
         operation_description="Get list of service accounts",
@@ -95,11 +108,21 @@ class ServiceAccountView(APIView):
     permission_classes = [IsAuthenticated]
 
     @swagger_auto_schema(
+        operation_description="Retrieve a service account, with the roles and groups it holds",
+        responses={200: ServiceAccountDetailSerializer},
+        manual_parameters=[SERVICE_ACCOUNT_ID_PARAMETER],
+    )
+    @global_permission_required(PERMISSIONS.SERVICE_ACCOUNT.VIEW)
+    def get(self, request: Request, id: int) -> Response:
+        service_accounts = User.objects.filter(is_service_account=True).prefetch_related(*roles_held_prefetches())
+        service_account = get_object_or_404(service_accounts, id=id)
+        serializer = ServiceAccountDetailSerializer(service_account, context={"request": request})
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    @swagger_auto_schema(
         operation_description="Update a service account",
         request_body=CreateUpdateServiceAccountSerializer,
-        manual_parameters=[
-            openapi.Parameter("id", openapi.IN_PATH, description="ID of the service account", type=openapi.TYPE_INTEGER)
-        ],
+        manual_parameters=[SERVICE_ACCOUNT_ID_PARAMETER],
     )
     @global_permission_required(PERMISSIONS.SERVICE_ACCOUNT.CHANGE)
     def patch(self, request: Request, id: int) -> Response:

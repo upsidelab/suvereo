@@ -21,12 +21,16 @@ _BASE_FIELDS = [
     "finished_at",
     "duration_seconds",
     "user_email",
+    "user_first_name",
+    "user_last_name",
 ]
 
 
 class AgenticExecutionSerializer(serializers.ModelSerializer):
     duration_seconds = serializers.FloatField(read_only=True)
     user_email = serializers.EmailField(source="conversation.user.email", read_only=True)
+    user_first_name = serializers.CharField(source="conversation.user.first_name", read_only=True)
+    user_last_name = serializers.CharField(source="conversation.user.last_name", read_only=True)
 
     class Meta:
         model = AgenticExecution

@@ -56,10 +56,20 @@ class ConversationCreationSerializer(serializers.Serializer):
 class ConversationSerializer(serializers.ModelSerializer):
     agent = AgentListSerializer()
     user_email = serializers.EmailField(source="user.email", read_only=True)
+    user_first_name = serializers.CharField(source="user.first_name", read_only=True)
+    user_last_name = serializers.CharField(source="user.last_name", read_only=True)
 
     class Meta:
         model = Conversation
-        fields = ["id", "started_at", "summary", "agent", "user_email"]
+        fields = [
+            "id",
+            "started_at",
+            "summary",
+            "agent",
+            "user_email",
+            "user_first_name",
+            "user_last_name",
+        ]
 
 
 class MessageFeedbackSerializer(serializers.ModelSerializer):
@@ -96,10 +106,22 @@ class ConversationContentSerializer(serializers.ModelSerializer):
     agent = AgentListSerializer()
     is_execution_conversation = serializers.SerializerMethodField()
     user_email = serializers.EmailField(source="user.email", read_only=True)
+    user_first_name = serializers.CharField(source="user.first_name", read_only=True)
+    user_last_name = serializers.CharField(source="user.last_name", read_only=True)
 
     class Meta:
         model = Conversation
-        fields = ["id", "started_at", "summary", "history", "agent", "is_execution_conversation", "user_email"]
+        fields = [
+            "id",
+            "started_at",
+            "summary",
+            "history",
+            "agent",
+            "is_execution_conversation",
+            "user_email",
+            "user_first_name",
+            "user_last_name",
+        ]
 
     def get_is_execution_conversation(self, obj: Conversation) -> bool:
         return hasattr(obj, "agentic_execution")

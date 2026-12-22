@@ -1,4 +1,4 @@
-from .accounts import AccountSerializer
+from .accounts import AccountSerializer, AccountUpdateSerializer
 from .auth import RefreshTokenSerializer, TokenPairResponseSerializer
 from .dataset_roles import (
     DatasetGroupRoleAssignmentSerializer,
@@ -8,20 +8,24 @@ from .dataset_roles import (
 )
 from .global_roles import GlobalRoleDetailSerializer, GlobalRoleReferenceSerializer, GlobalRoleSerializer
 from .groups import GroupDetailSerializer, GroupReferenceSerializer, GroupSerializer
+from .groups_held import GroupsHeldSerializer
 from .permissions import (
     GrantedPermissionsMixin,
     PermissionCodeField,
     PermissionEntitySerializer,
     PermissionOptionSerializer,
 )
+from .roles_held import RoleHeldSerializer, RolesHeldSerializer, roles_held_prefetches
 from .service_accounts import (
     AvailabilityResponseSerializer,
     CreateUpdateServiceAccountSerializer,
+    ServiceAccountDetailSerializer,
     ServiceAccountSerializer,
     TokenResponseSerializer,
 )
 from .users import (
     OnlyAdminsManageAdminsMixin,
+    UserDetailSerializer,
     UserReferenceSerializer,
     UserSerializer,
     UserSummarySerializer,
@@ -31,6 +35,7 @@ from .users import (
 
 __all__ = [
     "AccountSerializer",
+    "AccountUpdateSerializer",
     "AvailabilityResponseSerializer",
     "CreateUpdateServiceAccountSerializer",
     "DatasetGroupRoleAssignmentSerializer",
@@ -44,17 +49,23 @@ __all__ = [
     "GroupDetailSerializer",
     "GroupReferenceSerializer",
     "GroupSerializer",
+    "GroupsHeldSerializer",
     "OnlyAdminsManageAdminsMixin",
     "PermissionCodeField",
     "PermissionEntitySerializer",
     "PermissionOptionSerializer",
+    "ServiceAccountDetailSerializer",
     "ServiceAccountSerializer",
     "RefreshTokenSerializer",
+    "RoleHeldSerializer",
+    "RolesHeldSerializer",
     "TokenPairResponseSerializer",
     "TokenResponseSerializer",
+    "UserDetailSerializer",
     "UserReferenceSerializer",
     "UserSerializer",
     "UserSummarySerializer",
     "UserUpdatePasswordSerializer",
     "UserUpdateSerializer",
+    "roles_held_prefetches",
 ]

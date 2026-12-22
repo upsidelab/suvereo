@@ -164,9 +164,7 @@ class TestUserView:
         assert "is_active" in response.data
         assert "is_admin" in response.data
 
-    def test_update_response_reflects_the_saved_values_not_the_previous_ones(
-        self, admin_api_client, target_user, url
-    ):
+    def test_update_response_reflects_the_saved_values_not_the_previous_ones(self, admin_api_client, target_user, url):
         response = admin_api_client.patch(
             url, {"email": "fresh@example.com", "is_active": False, "is_admin": True}, format="json"
         )
@@ -174,6 +172,8 @@ class TestUserView:
         assert response.data == {
             "id": target_user.id,
             "email": "fresh@example.com",
+            "first_name": "",
+            "last_name": "",
             "is_active": False,
             "is_admin": True,
         }

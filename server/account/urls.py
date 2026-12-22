@@ -33,7 +33,11 @@ urlpatterns = [
         account.views.service_accounts.ServiceAccountListView.as_view(),
         name="service_account_list",
     ),
-    path("api/service_accounts/<int:id>", account.views.service_accounts.ServiceAccountView.as_view()),
+    path(
+        "api/service_accounts/<int:id>",
+        account.views.service_accounts.ServiceAccountView.as_view(),
+        name="service_account_details",
+    ),
     path(
         "api/service_accounts/<int:id>/reset_token",
         account.views.service_accounts.ResetTokenView.as_view(),
@@ -45,7 +49,11 @@ urlpatterns = [
         name="check_service_name",
     ),
     path("api/global_roles", account.views.global_roles.GlobalRoleListView.as_view(), name="global_role_list"),
-    path("api/global_roles/<int:id>", account.views.global_roles.GlobalRoleDetailView.as_view(), name="global_role_details"),
+    path(
+        "api/global_roles/<int:id>",
+        account.views.global_roles.GlobalRoleDetailView.as_view(),
+        name="global_role_details",
+    ),
     path(
         "api/global_roles/<int:id>/members",
         account.views.global_role_members.GlobalRoleMemberListView.as_view(),

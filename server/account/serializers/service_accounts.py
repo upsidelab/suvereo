@@ -1,6 +1,9 @@
+from django.db import transaction
 from rest_framework import serializers
 
 from account.models import User
+from account.serializers.groups_held import GroupsHeldSerializer
+from account.serializers.roles_held import RolesHeldSerializer
 from account.serializers.users import OnlyAdminsManageAdminsMixin
 from account.services import ServiceAccountNameService
 
@@ -24,11 +27,13 @@ class CreateUpdateServiceAccountSerializer(OnlyAdminsManageAdminsMixin, serializ
         )
 
     def update(self, instance: User, validated_data: dict) -> User:
-        if "name" in validated_data:
-            instance.email = self._build_service_account_email(validated_data.pop("name"))
-        for attribute, value in validated_data.items():
-            setattr(instance, attribute, value)
-        instance.save()
+        with transaction.atomic():
+            instance = self.lock_for_update(instance, validated_data)
+            if "name" in validated_data:
+                validated_data["email"] = self._build_service_account_email(validated_data.pop("name"))
+            for attribute, value in validated_data.items():
+                setattr(instance, attribute, value)
+            instance.save(update_fields=list(validated_data))
         return instance
 
     def _build_service_account_email(self, name: str) -> str:
@@ -38,10 +43,18 @@ class CreateUpdateServiceAccountSerializer(OnlyAdminsManageAdminsMixin, serializ
 
 class ServiceAccountSerializer(serializers.ModelSerializer):
     is_admin = serializers.BooleanField(source="is_superuser")
+    roles = RolesHeldSerializer()
 
     class Meta:
         model = User
-        fields = ["id", "email", "date_joined", "is_active", "is_admin"]
+        fields = ["id", "email", "date_joined", "is_active", "is_admin", "roles"]
+
+
+class ServiceAccountDetailSerializer(ServiceAccountSerializer):
+    groups = GroupsHeldSerializer()
+
+    class Meta(ServiceAccountSerializer.Meta):
+        fields = [*ServiceAccountSerializer.Meta.fields, "groups"]
 
 
 class TokenResponseSerializer(serializers.Serializer):
