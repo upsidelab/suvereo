@@ -9,7 +9,7 @@ const twMerge = extendTailwindMerge({
   extend: {
     classGroups: {
       "font-size": [{ text: ["caption", "small", "body", "lead", "title", "page", "display"] }],
-      shadow: [{ shadow: ["lift", "panel", "raised", "floating", "button", "tile"] }],
+      shadow: [{ shadow: ["lift", "panel", "raised", "overlay", "button", "tile"] }],
       rounded: [{ rounded: radii }],
       ...Object.fromEntries(roundedSides.map((side) => [`rounded-${side}`, [{ [`rounded-${side}`]: radii }]])),
       h: [{ h: ["topbar", "control-sm"] }],

@@ -10,11 +10,13 @@ React 18 + TypeScript + Vite + Tailwind. Run commands from `frontend/` with pnpm
 - Dev server: `pnpm run dev` (needs `VITE_API_BASE` and `VITE_WS_BASE`)
 - Build (type-check + bundle): `pnpm build`
 - Lint: `pnpm run lint`, fix: `pnpm run lint:fix`
+- Regenerate the design tokens: `pnpm run tokens`
 
 ## Structure
 
 - `src/main.tsx` — routes (`createBrowserRouter`) and the `protectedLoginLoader` that redirects unauthenticated users; `src/App.tsx` — authenticated layout with `ApplicationContextProvider` and sidebar
 - `src/pages/` — route components, laid out like the URLs (`data-sets/(id)/...`). A page is thin: it composes `PageMain`, `PageHeading` and one feature component.
+- `design-tokens/` — the design tokens; `src/styles/tokens.css` is generated from them
 - `src/components/<feature>/` — feature components, with their hooks in `hooks/`
 - `src/components/util/` — shared building blocks (`PageMain`, `PageHeading`, `PaginatedTable`, `EmptyState`, `SkeletonLoader`, `RequirePermission`)
 - `src/components/ui/` — Radix primitives and generic form/modal components styled with Tailwind (excluded from ESLint)
@@ -39,6 +41,27 @@ The server decides what is allowed; the frontend only hides what the user cannot
 - Add a new endpoint as a method on the matching sub-client in `src/lib/api/`, extending `BaseApiClient`, which handles auth headers and token refresh. A new resource gets a new sub-client, registered in `ApiClient`.
 - Sub-clients take the server's snake_case responses and return camelCase domain types; keep that mapping in the sub-client (see `toGroupOption` in `src/lib/api/groups.ts`).
 - A module creates its client with `new ApiClient(authenticationProviderInstance)`.
+
+## Design tokens
+
+Colours, spacing, sizes, radii, shadows and motion come from `design-tokens/tokens.mjs`, which mirrors the variables in Figma. To change one, edit that file, run `pnpm run tokens` (it fails when a text colour gets too faint) and change the variable in Figma to match. A new token also needs a name in `tailwind.config.js` and, if it is not a colour, in `src/lib/utils.ts`.
+
+| Figma | Class |
+|---|---|
+| `surface/panel` | `bg-surface-panel` |
+| `text/secondary` | `text-fg-secondary` |
+| `border/hairline` | `border-line-hairline`, `ring-line-hairline` |
+| `icon/default` | `text-icon` |
+| `accent/solid` | `bg-brand-solid` |
+| `status/danger/text` | `text-status-danger-text` |
+| `focus/ring` | the `focus-ring` utility |
+| `Body/Small`, `Title/Page` | `text-small`, `text-page` |
+| `radius/control`, `Elevation/Raised` | `rounded-control`, `shadow-raised` |
+
+- Never write a raw colour, a Tailwind palette class (`bg-gray-100`) or a `dark:` colour. Each token already has a light and a dark value.
+- In new code the shadcn names (`bg-accent`, `text-muted-foreground`) stay inside `src/components/ui/`. `bg-accent` is the grey hover, not the brand colour.
+- For space use Tailwind's scale: `gap-2` is `space/8`.
+- What opens and closes takes its animation from `src/lib/motion.ts` (popovers and menus, tooltips, dialogs, scrims). Elsewhere use `duration-fast` to `duration-slower` with `ease-standard`, `ease-enter`, `ease-exit` or `ease-emphasized`. The duration tokens already shorten for people who prefer reduced motion; put movement behind `motion-safe:`.
 
 ## UI consistency
 

@@ -41,12 +41,12 @@ export default {
   			composer: 'var(--radius-composer)',
   		},
   		boxShadow: {
-  			lift: '0 1px 2px rgb(17 17 22 / 5%)',
-  			panel: '0 1px 3px rgb(17 17 22 / 4%), 0 12px 32px -18px rgb(17 17 22 / 12%)',
-  			raised: '0 1px 2px rgb(17 17 22 / 4%), 0 8px 24px -8px rgb(17 17 22 / 8%)',
-  			floating: '0 1px 1.5px rgb(17 17 22 / 4%), 0 12px 32px rgb(17 17 22 / 12%)',
-  			button: 'inset 0 1px 0 rgb(255 255 255 / 14%), 0 1px 2px rgb(17 17 22 / 25%)',
-  			tile: 'inset 0 1px 0 rgb(255 255 255 / 25%), 0 2px 6px -2px rgb(17 17 22 / 20%)',
+  			lift: 'var(--shadow-lift)',
+  			panel: 'var(--shadow-panel)',
+  			raised: 'var(--shadow-raised)',
+  			overlay: 'var(--shadow-overlay)',
+  			button: 'var(--shadow-button-primary)',
+  			tile: 'var(--shadow-agent-tile)',
   		},
   		transitionDuration: {
   			fast: 'var(--duration-fast)',

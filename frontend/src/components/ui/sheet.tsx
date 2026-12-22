@@ -30,7 +30,7 @@ const SheetOverlay = React.forwardRef<
 SheetOverlay.displayName = SheetPrimitive.Overlay.displayName
 
 const sheetVariants = cva(
-  "fixed z-50 gap-4 border-line-hairline bg-surface-raised p-6 shadow-floating transition ease-standard data-[state=closed]:duration-moderate data-[state=open]:duration-slow data-[state=open]:animate-in data-[state=closed]:animate-out",
+  "fixed z-50 gap-4 border-line-hairline bg-surface-raised p-6 shadow-overlay transition ease-standard data-[state=closed]:duration-moderate data-[state=open]:duration-slow data-[state=open]:animate-in data-[state=closed]:animate-out",
   {
     variants: {
       side: {

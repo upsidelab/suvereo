@@ -4,6 +4,9 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
 import tseslint from 'typescript-eslint'
 
+const palette = '/(^|[^a-z-])(bg|text|border(-[xytrblse])?|ring(-offset)?|outline|fill|stroke|from|via|to|divide|placeholder|shadow|decoration|accent|caret)-(\\[#|white|black|(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-[0-9])/'
+const paletteMessage = 'Use a design token class such as bg-surface-panel or text-fg-secondary, see frontend/AGENTS.md.'
+
 export default tseslint.config(
   { ignores: ['dist', 'src/components/ui'] },
   {
@@ -33,6 +36,8 @@ export default tseslint.config(
           selector: 'CallExpression[callee.name=/^has(DataSet)?Permission$/] > Literal',
           message: 'Use a PERMISSIONS constant from src/lib/permissions/codes.ts, see frontend/AGENTS.md.',
         },
+        { selector: `Literal[value=${palette}]`, message: paletteMessage },
+        { selector: `TemplateElement[value.raw=${palette}]`, message: paletteMessage },
       ],
       'no-restricted-imports': [
         'error',
