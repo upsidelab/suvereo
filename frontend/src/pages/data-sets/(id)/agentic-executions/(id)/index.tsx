@@ -143,7 +143,7 @@ export function AgenticExecutionDetailPage() {
         )}
 
         {execution.status === "failed" && (
-          <div className="rounded-md border border-red-200 bg-red-50 p-4 space-y-2">
+          <div className="rounded-md border border-line-hairline bg-status-danger-surface p-4 space-y-2">
             {execution.failure_code && (
               <p className="text-sm">
                 <span className="text-muted-foreground">Failure code: </span>
@@ -151,7 +151,7 @@ export function AgenticExecutionDetailPage() {
               </p>
             )}
             {execution.failure_explanation && (
-              <p className="text-sm text-red-700">{execution.failure_explanation}</p>
+              <p className="text-sm text-status-danger-text">{execution.failure_explanation}</p>
             )}
           </div>
         )}

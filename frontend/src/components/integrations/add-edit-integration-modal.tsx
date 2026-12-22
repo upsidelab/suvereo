@@ -356,7 +356,7 @@ export function AddEditIntegrationModal({
                 </Button>
               )}
               {connected ? (
-                <p className="text-xs text-green-700">Connected — token filled in below.</p>
+                <p className="text-xs text-status-success-text">Connected — token filled in below.</p>
               ) : (
                 <p className="text-xs text-muted-foreground">Sign in to fill the token in automatically.</p>
               )}

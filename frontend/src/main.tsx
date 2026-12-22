@@ -8,6 +8,7 @@ import { Chat } from "@/pages/data-sets/(id)/chat/index.tsx";
 import { LoginPage } from "@/pages/login.tsx";
 import { OAuthCompletePage } from "@/pages/oauth-complete.tsx";
 import { authenticationProviderInstance } from "@/lib/authentication-provider.ts";
+import { followThemeChanges } from "@/lib/theme.ts";
 import { ApiConnectionIndex } from "@/pages/service-accounts/index.tsx";
 import { NoDataSets } from "@/pages/no-data-sets.tsx";
 import { ErrorPage } from "@/pages/error.tsx";
@@ -280,6 +281,8 @@ authenticationProviderInstance.onSessionEnded((reason) => {
   }
   void router.navigate(reason === "expired" ? loginPath(pathOf(window.location), true) : "/login");
 });
+
+followThemeChanges();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

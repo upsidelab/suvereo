@@ -7,6 +7,16 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <title>Suvereo</title>
+    <script>
+      (function () {
+        var preference = null;
+        try {
+          preference = localStorage.getItem("suvereo.theme");
+        } catch (error) {}
+        var dark = preference === "dark" || (preference !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.dataset.theme = dark ? "dark" : "light";
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

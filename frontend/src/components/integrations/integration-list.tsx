@@ -21,7 +21,7 @@ import { AddEditIntegrationModal } from "@/components/integrations/add-edit-inte
 const api = new ApiClient(authenticationProviderInstance);
 
 function IntegrationTypeBadge({ typeName }: { typeName: string | null }) {
-  const colors = typeName ? "bg-blue-100 text-blue-800" : "bg-gray-100 text-gray-500";
+  const colors = typeName ? "bg-surface-hover text-fg-secondary" : "bg-surface-hover text-fg-tertiary";
   return (
     <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${colors}`}>
       {typeName ?? "Unknown"}
@@ -134,7 +134,7 @@ export function IntegrationList({ dataSetId }: IntegrationListProps) {
   if (isAccessDenied) {
     return (
       <div className="text-center py-12">
-        <p className="text-lg font-medium text-gray-500">
+        <p className="text-lg font-medium text-fg-tertiary">
           You don't have permission to view this data set's sources.
         </p>
       </div>
@@ -216,7 +216,7 @@ export function IntegrationList({ dataSetId }: IntegrationListProps) {
         </Table>
       ) : (
         <div className="text-center py-12">
-          <div className="text-gray-500 mb-6">
+          <div className="text-fg-tertiary mb-6">
             <p className="text-lg font-medium">No integrations configured</p>
             <p className="text-sm">Add an integration to start importing data</p>
           </div>
@@ -240,7 +240,7 @@ export function IntegrationList({ dataSetId }: IntegrationListProps) {
             <DialogTitle>Delete Integration</DialogTitle>
           </DialogHeader>
           <div className="py-4">
-            <p className="text-sm text-gray-600">
+            <p className="text-sm text-fg-secondary">
               Are you sure you want to delete this integration? This action cannot be undone.
               Entities imported by this integration will be deleted as well.
             </p>

@@ -7,10 +7,10 @@
     width: 8px;
     height: 8px;
     margin: 0 4px;
-    background: #8d8c91;
+    background: var(--icon-default);
     border-radius: 50%;
-    opacity: 0;
-    animation: loadingFade 1s infinite;
+    opacity: 0.5;
+    animation: loadingFade var(--duration-loop-pulse) infinite;
 }
 
 .typingDot:nth-child(1) {

@@ -44,7 +44,7 @@ export function UsersList() {
       )}
       {isAccessDenied ? (
         <div className="text-center py-12">
-          <p className="text-lg font-medium text-gray-500">You don't have permission to view users.</p>
+          <p className="text-lg font-medium text-fg-tertiary">You don't have permission to view users.</p>
         </div>
       ) : (
         <PaginatedTable<User>
@@ -59,9 +59,11 @@ export function UsersList() {
                 <TableCell width="5%">{item.isActive && <Check size={16} />}</TableCell>
                 <TableCell width="5%">{item.isAdmin && <Check size={16} />}</TableCell>
                 {canChangeUsers && (
-                  <TableCell className="flex space-x-4" width="20%">
-                    <EditUserModal user={item} onUserUpdated={() => setVersion(version + 1)} />
-                    <ChangePasswordModal user={item} onUserUpdated={() => setVersion(version + 1)} />
+                  <TableCell width="20%">
+                    <div className="flex gap-4">
+                      <EditUserModal user={item} onUserUpdated={() => setVersion(version + 1)} />
+                      <ChangePasswordModal user={item} onUserUpdated={() => setVersion(version + 1)} />
+                    </div>
                   </TableCell>
                 )}
               </TableRow>

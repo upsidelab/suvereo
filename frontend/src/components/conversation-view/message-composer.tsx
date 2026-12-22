@@ -1,5 +1,4 @@
 import { ChangeEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
-import './message-composer.css';
 import { ApiClient } from "@/lib/api.ts";
 import { cn } from '@/lib/utils';
 import { authenticationProviderInstance } from "@/lib/authentication-provider";
@@ -242,8 +241,8 @@ const handleFilesChange = async (files: UploadedFile[]) => {
   return (
     <div className="space-y-3">
       {uploadError && (
-        <div className="bg-red-50 border border-red-200 rounded-lg p-3">
-          <div className="text-sm text-red-600">{uploadError}</div>
+        <div className="bg-status-danger-surface border border-line-hairline rounded-lg p-3">
+          <div className="text-sm text-status-danger-text">{uploadError}</div>
         </div>
       )}
 
@@ -260,7 +259,7 @@ const handleFilesChange = async (files: UploadedFile[]) => {
         }}
         className="flex w-full items-center space-x-2 relative"
       >
-        <div className={cn("relative flex-1 rounded-md border bg-white", showUploadArea && 'border-dashed')}>
+        <div className={cn("relative flex-1 rounded-md border bg-background", showUploadArea && 'border-dashed')}>
           {fileUploadEnabled && (
             <FileUpload
               onFilesChange={handleFilesChange}
@@ -296,7 +295,7 @@ const handleFilesChange = async (files: UploadedFile[]) => {
               }
             >
               {isLoading || uploadingFiles ? (
-                <Loader className="h-4 w-4 animate-spin text-gray-500" />
+                <Loader className="h-4 w-4 animate-spin text-icon" />
               ) : (
                 <Send className="h-4 w-4" />
               )}

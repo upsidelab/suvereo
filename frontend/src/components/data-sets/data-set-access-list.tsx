@@ -110,7 +110,7 @@ export function DataSetAccessList({ dataSetId }: DataSetAccessListProps) {
   if (isAccessDenied) {
     return (
       <div className="text-center py-12">
-        <p className="text-lg font-medium text-gray-500">
+        <p className="text-lg font-medium text-fg-tertiary">
           You don't have permission to manage this data set's access.
         </p>
       </div>
@@ -151,8 +151,10 @@ export function DataSetAccessList({ dataSetId }: DataSetAccessListProps) {
                   )}
                 </TableCell>
                 <TableCell width="20%">{row.role.name}</TableCell>
-                <TableCell className="flex space-x-4" width="20%">
-                  <Button onClick={() => handleRevoke(row)} variant="secondary">Remove</Button>
+                <TableCell width="20%">
+                  <div className="flex gap-4">
+                    <Button onClick={() => handleRevoke(row)} variant="secondary">Remove</Button>
+                  </div>
                 </TableCell>
               </TableRow>
             ))}

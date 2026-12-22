@@ -32,20 +32,22 @@ export function DataSetList() {
               <TableCell width="100%">
                 {item.name}
               </TableCell>
-              <TableCell className="flex space-x-4 whitespace-nowrap">
-                {canAssignRoles &&
+              <TableCell>
+                <div className="flex gap-4 whitespace-nowrap">
+                  {canAssignRoles &&
+                    <Button onClick={() => {
+                      navigate(`/data-sets/${item.id}/users`)
+                    }} variant="secondary">Manage Access</Button>
+                  }
+                  {canViewIntegrations(item.id!) &&
+                    <Button onClick={() => {
+                      navigate(`/data-sets/${item.id}/integrations`)
+                    }} variant="secondary">Integrations</Button>
+                  }
                   <Button onClick={() => {
-                    navigate(`/data-sets/${item.id}/users`)
-                  }} variant="secondary">Manage Access</Button>
-                }
-                {canViewIntegrations(item.id!) &&
-                  <Button onClick={() => {
-                    navigate(`/data-sets/${item.id}/integrations`)
-                  }} variant="secondary">Integrations</Button>
-                }
-                <Button onClick={() => {
-                  navigate(`/data-sets/${item.id}/edit`)
-                }} variant="secondary">{canEditDataSets ? "Edit" : "View"}</Button>
+                    navigate(`/data-sets/${item.id}/edit`)
+                  }} variant="secondary">{canEditDataSets ? "Edit" : "View"}</Button>
+                </div>
               </TableCell>
              </TableRow>
           ))}

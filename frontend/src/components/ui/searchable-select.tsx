@@ -33,10 +33,10 @@ export function SearchableSelect({
           type="button"
           role="combobox"
           aria-expanded={open}
-          className="flex h-9 w-full items-center justify-between whitespace-nowrap rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm ring-offset-background focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+          className="flex h-9 w-full items-center justify-between whitespace-nowrap rounded-control border border-input bg-surface-panel px-3 text-body text-fg-primary transition-colors duration-fast focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
         >
-          <span className={cn("line-clamp-1 text-left", !value && "text-muted-foreground")}>{value || placeholder}</span>
-          <ChevronDownIcon className="h-4 w-4 shrink-0 opacity-50" />
+          <span className={cn("line-clamp-1 text-left", !value && "text-fg-placeholder")}>{value || placeholder}</span>
+          <ChevronDownIcon className="h-4 w-4 shrink-0 text-icon" />
         </button>
       </PopoverTrigger>
       <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">

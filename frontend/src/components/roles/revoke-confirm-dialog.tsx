@@ -33,7 +33,7 @@ export function RevokeConfirmDialog({
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
         <div className="py-4">
-          <p className="text-sm text-gray-600">
+          <p className="text-sm text-fg-secondary">
             {description ?? `${countSentence}This action cannot be undone.`}
           </p>
         </div>

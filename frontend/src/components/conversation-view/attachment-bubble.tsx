@@ -35,7 +35,7 @@ export function AttachmentBubble({ variant, message, conversationId, version, in
       <div className="rounded-md border shadow-sm px-3 py-2 space-y-2">
         {previewUrl && <img src={previewUrl} alt={filename} className="max-h-80 rounded" />}
         <div className="flex items-center space-x-2">
-          <div className="h-8 w-8 bg-gray-200 rounded flex items-center justify-center">
+          <div className="h-8 w-8 bg-surface-hover rounded flex items-center justify-center">
             {getFileIcon(message)}
           </div>
           <div className="flex-1 min-w-0">

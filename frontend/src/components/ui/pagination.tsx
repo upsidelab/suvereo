@@ -51,7 +51,8 @@ const PaginationLink = ({
         variant: isActive ? "outline" : "ghost",
         size,
       }),
-      "text-base",
+      "text-body",
+      !isActive && "text-fg-secondary",
       className
     )}
     {...props}
@@ -126,7 +127,7 @@ const PaginationEllipsis = ({
       <MoreHorizontal className="h-4 w-4 cursor-pointer" onClick={() => setIsDropdownOpen(!isDropdownOpen)} />
       {isDropdownOpen && (
         <select
-          className="absolute top-full mt-1 w-16 p-1 border rounded"
+          className="absolute top-full mt-1 w-16 rounded-badge border border-line-control bg-surface-raised p-1 text-small"
           onChange={handlePageSelect}
           onBlur={() => setIsDropdownOpen(false)}
         >

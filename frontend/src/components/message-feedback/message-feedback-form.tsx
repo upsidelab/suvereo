@@ -62,7 +62,6 @@ export function MessageFeedbackForm({ messageId }: MessageFeedbackFormProps, { c
             <Textarea
               disabled={isSubmitted}
               onChange={(event) => setFeedback(event.target.value)}
-              className="bg-white"
               placeholder="Type your feedback here."
             />
           </div>
