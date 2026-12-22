@@ -23,6 +23,7 @@ React 18 + TypeScript + Vite + Tailwind. Run commands from `frontend/` with pnpm
 - `src/lib/api.ts` and `src/lib/api/` — the API client; `src/lib/types.ts` — shared domain types
 - `src/lib/permissions/` — permission codes and role-form logic
 - `src/lib/application-context.ts`, `use-application-context.ts` — shared state: data sets, current data set, available agents, account
+- `src/lib/time.ts`, `src/lib/text.ts` — how times, waits, durations, counts and lists are written
 - `src/lib/authentication-provider.ts` — JWT access and refresh tokens
 - Forms use React Hook Form + Zod. Path alias `@/*` maps to `src/*`.
 

@@ -53,7 +53,7 @@ export function ExecutionsList() {
       }
 
       try {
-        const result = await api.agenticExecutions().list({ datasetId: dataSetId, agentId, status }, page);
+        const result = await api.agenticExecutions().list({ datasetId: dataSetId, agentId, statuses: status ? [status] : undefined }, page);
         setHasItems(result.count > 0);
         setIsAccessDenied(false);
         return result;

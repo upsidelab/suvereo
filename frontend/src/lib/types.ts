@@ -231,13 +231,21 @@ export type ConversationFile = {
   content_type: string;
 };
 
+export type AgenticExecutionStatus = 'pending' | 'in_progress' | 'finished' | 'failed';
+
 export type AgenticExecution = {
   id: number;
+  dataset_id: number;
   agent: number;
   user_email: string;
+  user_first_name: string;
+  user_last_name: string;
+  /** Whether a person or a service account started it. */
+  origin: 'panel' | 'api';
   execution_key: string;
+  execution_name: string;
   conversation: number;
-  status: 'pending' | 'in_progress' | 'finished' | 'failed';
+  status: AgenticExecutionStatus;
   input: Record<string, unknown>;
   result: Record<string, unknown> | null;
   failure_code: string | null;
@@ -248,8 +256,17 @@ export type AgenticExecution = {
   duration_seconds: number | null;
 };
 
+export type AgenticExecutionStep = {
+  tool_name: string;
+  /** What the agent wrote before the call; often empty. */
+  text: string;
+  /** When the answer it belongs to was saved, not when the tool ran. */
+  created_at: string;
+};
+
 export type AgenticExecutionDetail = AgenticExecution & {
   files: ConversationFile[];
+  steps: AgenticExecutionStep[];
 };
 
 export type ExecutionDefinition = {
