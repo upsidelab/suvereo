@@ -10,7 +10,7 @@ export interface PageHeadingProps {
 
 export function PageHeading({ title, description, className, children }: PageHeadingProps) {
   return (
-    <div className={cn("mb-10 flex items-start justify-between gap-6", className)}>
+    <div className={cn("mb-6 flex items-start justify-between gap-6 md:mb-10", className)}>
       <div className="flex min-w-0 flex-col gap-2">
         <h1 className="text-page font-semibold text-fg-primary">{title}</h1>
         <p className="text-body text-fg-tertiary">{description}</p>
