@@ -1,6 +1,6 @@
 import { KeyboardEvent, PointerEvent, useRef, useState } from "react";
 import { useLocation, useMatches, useNavigate } from "react-router-dom";
-import { ChevronsUpDownIcon, DatabaseIcon, PlusIcon, SearchIcon } from "lucide-react";
+import { ChevronsUpDownIcon, DatabaseIcon, PlusIcon } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -12,6 +12,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu.tsx";
 import { SidebarMenuButton } from "@/components/ui/sidebar.tsx";
+import { SearchField } from "@/components/util/search-field.tsx";
 import { WorkspaceTile } from "@/components/navigation/workspace-tile.tsx";
 import { dataSetHome, dataSetSettings } from "@/lib/home.ts";
 import { PERMISSIONS } from "@/lib/permissions/codes.ts";
@@ -132,19 +133,14 @@ export function DataSetSelector() {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-[272px]">
         {hasSearch && (
-          <label className="flex h-9 items-center gap-2 rounded-control border border-line-input bg-surface-panel px-3 transition-colors duration-fast focus-within:border-ring focus-within:ring-1 focus-within:ring-ring">
-            <SearchIcon className="size-4 shrink-0 text-icon" />
-            <input
-              ref={searchRef}
-              autoFocus
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              onKeyDown={onSearchKeyDown}
-              placeholder="Find a workspace"
-              aria-label="Find a workspace"
-              className="min-w-0 flex-1 bg-transparent text-body text-fg-primary outline-none placeholder:text-fg-placeholder"
-            />
-          </label>
+          <SearchField
+            ref={searchRef}
+            autoFocus
+            label="Find a workspace"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={onSearchKeyDown}
+          />
         )}
         <DropdownMenuLabel>{hasSearch ? `Workspaces · ${dataSets.length}` : "Workspaces"}</DropdownMenuLabel>
         <DropdownMenuRadioGroup
