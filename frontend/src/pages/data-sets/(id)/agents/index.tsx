@@ -8,7 +8,7 @@ export default function AgentsPage() {
 
   return (
     <PageMain>
-      <PageHeading title="Agents" description="Manage the agents for this data set." />
+      <PageHeading title="Agents" description="They answer people in Chat and run agentic executions for other systems." />
       <AgentsTable />
     </PageMain>
   );

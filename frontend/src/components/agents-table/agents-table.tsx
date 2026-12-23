@@ -1,39 +1,36 @@
 import { useCallback, useState } from "react";
-import { TableCell, TableRow } from "@/components/ui/table";
-import { Button } from "@/components/ui/button";
-import { useApplicationContext } from "@/lib/use-application-context";
 import { AlertTriangle, Eye, Plus, Settings, Trash2 } from "lucide-react";
-
-import { ConfirmDialog } from "@/components/util/confirm-dialog.tsx";
-import { useAgentTypes } from "./hooks/use-agent-types";
-import { Agent, PaginatedResult } from "@/lib/types";
-import { AgentFormModal } from "./agent-form-modal";
-import { PAGE_SIZE, PaginatedTable } from "@/components/util/paginated-table.tsx";
-import { ApiClient } from "@/lib/api.ts";
-import { authenticationProviderInstance } from "@/lib/authentication-provider.ts";
+import { Link, useNavigate } from "react-router-dom";
+import { agentPath, agentSettingsPath } from "@/components/agent/agent-paths.ts";
+import { DeleteAgentDialog } from "@/components/agent/delete-agent-dialog.tsx";
+import { Button } from "@/components/ui/button.tsx";
 import { ButtonWithTooltip } from "@/components/ui/button-with-tooltip.tsx";
+import { TableCell, TableRow } from "@/components/ui/table.tsx";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip.tsx";
+import { PAGE_SIZE, PaginatedTable } from "@/components/util/paginated-table.tsx";
+import { useDialogState } from "@/hooks/use-dialog-state.ts";
+import { ApiClient } from "@/lib/api.ts";
 import { ApiError } from "@/lib/api-error.ts";
+import { authenticationProviderInstance } from "@/lib/authentication-provider.ts";
 import { PERMISSIONS } from "@/lib/permissions/codes.ts";
+import { Agent, PaginatedResult } from "@/lib/types.ts";
+import { useApplicationContext } from "@/lib/use-application-context.ts";
+import { AddAgentDialog } from "./add-agent-dialog.tsx";
+import { useAgentTypes } from "./hooks/use-agent-types.ts";
 
 const api = new ApiClient(authenticationProviderInstance);
 
 export default function AgentsTable() {
-  const { dataSetId, refetchAgents, hasDataSetPermission } = useApplicationContext()
-    ?? { dataSetId: null, refetchAgents: async () => {}, hasDataSetPermission: () => false };
+  const { dataSetId, removeAgent, hasDataSetPermission } = useApplicationContext()!;
   const canAddAgents = hasDataSetPermission(PERMISSIONS.AGENT.ADD);
   const canChangeAgents = hasDataSetPermission(PERMISSIONS.AGENT.CHANGE);
   const canDeleteAgents = hasDataSetPermission(PERMISSIONS.AGENT.DELETE);
-  const { agentTypes, loadingTypes } = useAgentTypes(canAddAgents || canChangeAgents);
-
+  const agentTypes = useAgentTypes(canAddAgents);
   const [isAccessDenied, setIsAccessDenied] = useState(false);
   const [version, setVersion] = useState(0);
-  
-  const [formModalOpen, setFormModalOpen] = useState(false);
-  const [editingAgent, setEditingAgent] = useState<Agent | null>(null);
-  const [isViewingAgent, setIsViewingAgent] = useState(false);
-  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
-  const [agentToDelete, setAgentToDelete] = useState<Agent | null>(null);
+  const [isAdding, setIsAdding] = useState(false);
+  const deleteDialog = useDialogState<Agent>();
+  const navigate = useNavigate();
 
   const fetchAgents = useCallback(async (page: number): Promise<PaginatedResult<Agent> | undefined> => {
     if (dataSetId === null) {
@@ -56,69 +53,26 @@ export default function AgentsTable() {
     }
   }, [dataSetId]);
 
-  const reload = async () => {
+  const onDeleted = (agentId: number) => {
     setVersion((current) => current + 1);
-    await refetchAgents();
+    removeAgent(agentId);
   };
 
-  const openNew = () => {
-    setEditingAgent(null);
-    setIsViewingAgent(false);
-    setFormModalOpen(true);
-  };
-
-  const openEdit = (agent: Agent) => {
-    setEditingAgent(agent);
-    setIsViewingAgent(false);
-    setFormModalOpen(true);
-  };
-
-  const openView = (agent: Agent) => {
-    setEditingAgent(agent);
-    setIsViewingAgent(true);
-    setFormModalOpen(true);
-  };
-
-  const handleDelete = (agent: Agent) => {
-    setAgentToDelete(agent);
-    setDeleteModalOpen(true);
-  };
-
-  const handleFormSuccess = async () => {
-    setFormModalOpen(false);
-    await reload();
-  };
-
-  const handleFormClose = (open: boolean) => {
-    if (!open) {
-      setFormModalOpen(false);
-      setEditingAgent(null);
-      setIsViewingAgent(false);
-    }
-  };
-
-  const onDeleteDialogOpenChange = (open: boolean) => {
-    setDeleteModalOpen(open);
-    if (!open) setAgentToDelete(null);
-  };
-
-  const deleteAgent = async () => {
-    if (!agentToDelete) return;
-    await api.agents().deleteAgent(agentToDelete.id);
-    await reload();
-  };
+  if (dataSetId === null) {
+    return null;
+  }
 
   return (
     <>
       {canAddAgents && (
         <div className="flex items-center justify-end mb-6">
-          <Button onClick={openNew}><Plus className="h-4 w-4"/>New agent</Button>
+          <Button onClick={() => setIsAdding(true)}><Plus aria-hidden="true" />Add agent</Button>
         </div>
       )}
 
       {isAccessDenied ? (
         <div className="text-center py-12">
-          <p className="text-lg font-medium text-fg-tertiary">You don't have permission to view this data set's agents.</p>
+          <p className="text-lg font-medium text-fg-tertiary">You don't have permission to view the agents of this workspace.</p>
         </div>
       ) : (
         <PaginatedTable
@@ -131,9 +85,9 @@ export default function AgentsTable() {
               <TableCell>
                 <div className="flex items-center gap-2">
                   {item.corrupted && <AlertTriangle className="h-4 w-4 text-status-warning-dot" />}
-                  <span className={item.corrupted ? "text-muted-foreground" : ""}>
-                      {item.name}
-                    </span>
+                  <Link to={agentPath(dataSetId, item.id)} className="rounded-xs font-medium underline-offset-4 focus-ring hover:underline">
+                    {item.name}
+                  </Link>
                 </div>
               </TableCell>
               <TableCell className="max-w-[200px]">
@@ -155,38 +109,26 @@ export default function AgentsTable() {
                 )}
               </TableCell>
               <TableCell className={"w-1/4"}>
-                {item.agent_type_name || agentTypes.find(t => t.key === item.agent_type)?.name || item.agent_type || 'Unknown'}
+                {item.agent_type_name || item.agent_type}
               </TableCell>
               <TableCell className="text-right w-1">
                 <div className="flex justify-end space-x-2">
-                  {!canChangeAgents && (
-                    <ButtonWithTooltip
-                      variant="outline"
-                      size="sm"
-                      onClick={() => openView(item)}
-                      tooltip="View configuration"
-                    >
-                      <Eye className="h-4 w-4"/>
-                    </ButtonWithTooltip>
-                  )}
-                  {canChangeAgents && (
-                    <ButtonWithTooltip
-                      variant="outline"
-                      size="sm"
-                      onClick={() => openEdit(item)}
-                      tooltip="Settings"
-                    >
-                      <Settings className="h-4 w-4"/>
-                    </ButtonWithTooltip>
-                  )}
+                  <ButtonWithTooltip
+                    variant="outline"
+                    size="sm"
+                    onClick={() => navigate(agentSettingsPath(dataSetId, item.id))}
+                    tooltip={canChangeAgents ? "Agent settings" : "View settings"}
+                  >
+                    {canChangeAgents ? <Settings /> : <Eye />}
+                  </ButtonWithTooltip>
                   {canDeleteAgents && (
                     <ButtonWithTooltip
                       variant="outline"
                       size="sm"
-                      onClick={() => handleDelete(item)}
+                      onClick={() => deleteDialog.open(item)}
                       tooltip="Delete"
                     >
-                      <Trash2 className="h-4 w-4"/>
+                      <Trash2 />
                     </ButtonWithTooltip>
                   )}
                 </div>
@@ -196,27 +138,16 @@ export default function AgentsTable() {
         />
       )}
 
-      <AgentFormModal
-        open={formModalOpen}
-        onOpenChange={handleFormClose}
-        agent={editingAgent}
-        agentTypes={agentTypes}
-        loadingTypes={loadingTypes}
-        dataSetId={dataSetId}
-        onSuccess={handleFormSuccess}
-        readOnly={isViewingAgent}
-      />
-
-      <ConfirmDialog
-        open={deleteModalOpen}
-        onOpenChange={onDeleteDialogOpenChange}
-        title="Confirm Deletion"
-        description={<p>Are you sure you want to delete agent "{agentToDelete?.name}"? This action cannot be undone.</p>}
-        confirmLabel="Delete"
-        pendingLabel="Deleting..."
-        errorFallback="Failed to delete agent. Please try again."
-        onConfirm={deleteAgent}
-      />
+      <AddAgentDialog dataSetId={dataSetId} agentTypes={agentTypes} isOpen={isAdding} onOpenChange={setIsAdding} />
+      {deleteDialog.subject && (
+        <DeleteAgentDialog
+          key={deleteDialog.key}
+          agent={deleteDialog.subject}
+          isOpen={deleteDialog.isOpen}
+          onOpenChange={deleteDialog.onOpenChange}
+          onDeleted={() => onDeleted(deleteDialog.subject!.id)}
+        />
+      )}
     </>
   );
 }
