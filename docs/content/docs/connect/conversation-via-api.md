@@ -35,11 +35,13 @@ Authorization: Token <API_TOKEN>
   "history": [],
   "agent": { "id": 7, "name": "Support Assistant", ... },
   "is_execution_conversation": false,
-  "user_email": "service-account@example.com"
+  "agentic_execution_id": null,
+  "user_email": "service-account@example.com",
+  "origin": "api"
 }
 ```
 
-The conversation belongs to the account that created it, and the data set is the agent's.
+The conversation belongs to the account that created it, and the data set is the agent's. `origin` is `api` for conversations started by a service account and `panel` for those started by a person, even when that person uses the API.
 
 ## Send a Message
 
@@ -123,7 +125,9 @@ Authorization: Token <API_TOKEN>
   ],
   "agent": { "id": 7, "name": "Support Assistant", ... },
   "is_execution_conversation": false,
-  "user_email": "service-account@example.com"
+  "agentic_execution_id": null,
+  "user_email": "service-account@example.com",
+  "origin": "api"
 }
 ```
 
@@ -132,7 +136,31 @@ Each message in `history` has:
 - `text`: the message content
 - `type`: `human` for the messages you sent, `ai` for the agent's answers, `notice` for a message the platform recorded, and `file` for an attached file (with `file_type` and `file_name` set)
 
-`GET /api/conversations` lists conversations, and accepts `data_set_id` and `agent_id` as query parameters.
+`is_execution_conversation` is `true` for the conversation of an [agentic execution](/docs/connect/agentic-execution-via-api). `agentic_execution_id` is then the id of that execution, or `null` if your account may not open it.
+
+## List Conversations
+
+```http
+GET /api/conversations?mine=true&ordering=-last_activity_at
+Authorization: Token <API_TOKEN>
+```
+
+Supports these query parameters:
+
+| Parameter | Description |
+|-----------|-------------|
+| `data_set_id` | Only conversations in this data set |
+| `agent_id` | Only conversations with this agent |
+| `mine` | `true` lists only your own conversations |
+| `origin` | `api` or `panel`: only conversations started by service accounts, or only those started by people |
+| `search` | Words to look for in the title (`summary`) and in the owner's email and name. Every word must match. With `mine=true`, only the title is searched |
+| `ordering` | `started_at` or `last_activity_at`, with a `-` in front for newest first |
+
+A filter value that cannot be read, such as an id that is not a number or an unknown origin, returns 400.
+
+Results are paginated (25 per page) and ordered by when they started, newest first, unless you ask for another order. They have the same fields as a single conversation, without `history`, `is_execution_conversation` and `agentic_execution_id`, and with `last_activity_at`: the time of the latest message, or of the start if there are no messages yet. The conversations of agentic executions and Always-On Agents are not listed.
+
+`GET /api/conversations/agents` returns the agents to filter this list by, as `[{"id", "name", "dataset", "deleted_at"}]`: every agent that has a conversation you can see, including agents that have since been deleted. It accepts `data_set_id` and is not paginated.
 
 ## Send Files
 

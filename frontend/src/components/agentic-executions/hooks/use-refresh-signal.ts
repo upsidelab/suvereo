@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { afterPause } from "./after-pause.ts";
+import { afterPause } from "@/lib/after-pause.ts";
 
 const REFRESH_EVERY_MS = 5000;
 

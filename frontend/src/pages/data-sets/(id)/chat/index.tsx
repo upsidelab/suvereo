@@ -1,36 +1,18 @@
-import { useState } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
-import {useApplicationContext} from "@/lib/use-application-context.ts";
-
-import { NewChat } from "@/components/conversation-view/new-chat.tsx";
+import { useMatch, useParams } from "react-router-dom";
+import { ChatLayout } from "@/components/conversation-view/chat-layout.tsx";
 import { ChatSession } from "@/components/conversation-view/chat-session.tsx";
-import { RequirePermission } from "@/components/util/require-permission.tsx";
-import { DATA_SET_PAGES } from "@/lib/permissions/pages.ts";
-
-import type { Message } from "@/components/conversation-view/message-composer.tsx";
-
-export type OnPendingMessage = (message: Message, conversationId: number) => void;
+import { NewChat } from "@/components/conversation-view/new-chat.tsx";
 
 export function Chat() {
-  const { dataSetId } = useApplicationContext()!;
-  const { pathname } = useLocation();
-  const navigate = useNavigate();
-  const isNewChat = pathname.includes("/new");
+  const { id, chatId } = useParams();
+  const dataSetId = Number(id);
+  const isNewChat = useMatch("/data-sets/:id/chat/new/*") !== null;
 
-  const [pendingMessage, setPendingMessage] = useState<Message>();
-
-  const onPendingMessage: OnPendingMessage = (message, conversationId) => {
-    setPendingMessage(message);
-    navigate(`/data-sets/${dataSetId}/chat/${conversationId}`);
-  }
-
-  if (isNewChat) {
-    return (
-      <RequirePermission dataSetAnyOf={DATA_SET_PAGES.history}>
-        <NewChat onPendingMessage={onPendingMessage}/>
-      </RequirePermission>
-    );
-  }
-
-  return (<ChatSession pendingMessage={pendingMessage} />)
+  return (
+    <ChatLayout dataSetId={dataSetId} openChatId={isNewChat ? null : Number(chatId)}>
+      {isNewChat
+        ? <NewChat dataSetId={dataSetId} />
+        : <ChatSession key={chatId} dataSetId={dataSetId} conversationId={Number(chatId)} />}
+    </ChatLayout>
+  );
 }

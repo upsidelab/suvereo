@@ -1,7 +1,8 @@
 from typing import Any
 
-from django.db.models import Prefetch, QuerySet
+from django.db.models import OuterRef, Prefetch, QuerySet, Subquery
 from django.shortcuts import get_object_or_404
+from django_filters.rest_framework import DjangoFilterBackend
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 from rest_framework import status
@@ -10,8 +11,10 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from utils.filters import StableOrderingFilter
 
 from account.authorization import PERMISSIONS, enforce_dataset_scoped_permission, has_dataset_perm
+from agent.conversation.filters import ConversationFilter, ConversationSearchFilter
 from agent.conversation.manager import ConversationManager
 from agent.conversation.serializers import (
     AskQuestionSerializer,
@@ -25,7 +28,7 @@ from agent.conversation.turn_lock import ConversationTurnLock
 from agent.conversation.views.access import get_conversation_to_write_to
 from agent.core.registries.language_models import LanguageModelRegistry
 from agent.core.repositories import DjangoDataSetRepository
-from agent.models import Conversation, Message
+from agent.models import AgenticExecution, Conversation, Message
 from agent.models.agent import Agent
 from agent.models.conversation import ConversationFile
 from catalog.models import DataSet
@@ -47,17 +50,11 @@ class ConversationView(APIView):
         responses={200: ConversationContentSerializer()},
     )
     def get(self, request: Request, conversation_id: int) -> Response:
+        visible_run = AgenticExecution.objects.visible_to(request.user).filter(conversation=OuterRef("pk"))
         conversation = get_object_or_404(
-            Conversation.objects.select_related("agent")
-            .prefetch_related(
-                Prefetch(
-                    "messages",
-                    queryset=Message.objects.readable()
-                    .select_related("file")
-                    .defer("file__llm_content")
-                    .order_by("id"),
-                )
-            )
+            Conversation.objects.select_related("agent", "user")
+            .annotate(visible_agentic_execution_id=Subquery(visible_run.values("id")[:1]))
+            .prefetch_related(Prefetch("messages", queryset=Message.objects.readable().order_by("id")))
             .visible_to(request.user),
             id=conversation_id,
         )
@@ -123,32 +120,45 @@ class ConversationView(APIView):
 class ConversationListView(ListAPIView):
     permission_classes = [IsAuthenticated]
     serializer_class = ConversationSerializer
+    filter_backends = [DjangoFilterBackend, ConversationSearchFilter, StableOrderingFilter]
+    filterset_class = ConversationFilter
+    search_fields = ["summary", "user__email", "user__first_name", "user__last_name"]
+    ordering_fields = ["last_activity_at", "started_at"]
+    ordering = ["-started_at", "-id"]
 
     @swagger_auto_schema(
-        operation_description="List conversations for a user",
+        operation_description="List the chats the caller can see, newest first, or most recently active first with "
+        "?ordering=-last_activity_at.",
         manual_parameters=[
             openapi.Parameter(
                 "data_set_id", openapi.IN_QUERY, description="ID of the data set", type=openapi.TYPE_INTEGER
             ),
             openapi.Parameter("agent_id", openapi.IN_QUERY, description="ID of the agent", type=openapi.TYPE_INTEGER),
+            openapi.Parameter(
+                "mine",
+                openapi.IN_QUERY,
+                description="true: only the caller's own chats",
+                type=openapi.TYPE_STRING,
+                enum=["true", "false"],
+            ),
+            openapi.Parameter(
+                "origin",
+                openapi.IN_QUERY,
+                description="api: chats started by service accounts; panel: chats started by people",
+                type=openapi.TYPE_STRING,
+                enum=Conversation.Origin.values,
+            ),
         ],
     )
     def get(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         return super().get(request, *args, **kwargs)
 
     def get_queryset(self) -> QuerySet[Conversation]:
-        user = self.request.user
-        data_set_id = self.request.query_params.get("data_set_id")
-        agent_id = self.request.query_params.get("agent_id")
-
-        qs = Conversation.objects.interactive_visible_to(user)
-
-        if data_set_id:
-            qs = qs.filter(data_set_id=data_set_id)
-        if agent_id:
-            qs = qs.filter(agent_id=agent_id)
-
-        return qs.order_by("-started_at")
+        return (
+            Conversation.objects.interactive_visible_to(self.request.user)
+            .select_related("agent", "user")
+            .with_last_activity()
+        )
 
     @swagger_auto_schema(
         operation_description="Create a new conversation",
@@ -163,6 +173,8 @@ class ConversationListView(ListAPIView):
         enforce_dataset_scoped_permission(self, PERMISSIONS.CONVERSATION.CONVERSE, agent.dataset, obscured_model=Agent)
 
         conversation = ConversationManager().create_conversation(user_id=request.user.id, agent_id=agent.id)
-        conversation = Conversation.objects.select_related("agent").prefetch_related("messages").get(pk=conversation.pk)
+        conversation = (
+            Conversation.objects.select_related("agent", "user").prefetch_related("messages").get(pk=conversation.pk)
+        )
         serializer = ConversationContentSerializer(conversation)
         return Response(serializer.data, status=status.HTTP_201_CREATED)

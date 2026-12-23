@@ -1,5 +1,6 @@
 import { useContext } from "react";
 import { ApplicationContext } from "@/lib/application-context.ts";
+import { canOpenPage, DATA_SET_PAGES } from "@/lib/permissions/pages.ts";
 
 export function useApplicationContext() {
   const context = useContext(ApplicationContext);
@@ -12,5 +13,8 @@ export function useApplicationContext() {
     return !!dataSet?.permissions.includes(code);
   };
 
-  return context ? { ...context, currentDataSet, hasPermission, hasDataSetPermission } : null;
+  const canOpen = (page: keyof typeof DATA_SET_PAGES): boolean =>
+    canOpenPage(DATA_SET_PAGES[page], currentDataSet?.permissions ?? []);
+
+  return context ? { ...context, currentDataSet, hasPermission, hasDataSetPermission, canOpen } : null;
 }

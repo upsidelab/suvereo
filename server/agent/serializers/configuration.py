@@ -1,3 +1,5 @@
+from functools import cached_property
+
 from rest_framework import serializers
 from rest_framework.exceptions import APIException
 from suvereo_common.agents import BaseAgent
@@ -18,11 +20,6 @@ def agent_class_for(agent: Agent) -> type[BaseAgent] | None:
         return AgentRegistry().get_agent_class_by_type(agent.agent_type)
     except Exception:
         return None
-
-
-def agent_type_display_name(agent: Agent) -> str:
-    agent_class = agent_class_for(agent)
-    return getattr(agent_class, "NAME", None) or agent.agent_type
 
 
 def agent_type_config_schema(agent_class: type[BaseAgent]) -> dict:
@@ -59,7 +56,17 @@ class AgentConfigSerializer(ParentDataContextSerializerMixin, serializers.Serial
     tools = PydanticModelToolMapField()
 
 
-class AgentSerializer(ParentDataContextSerializerMixin, serializers.ModelSerializer):
+class AgentTypeNameMixin:
+    def get_agent_type_name(self, agent: Agent) -> str:
+        return self._agent_type_names.get(agent.agent_type, agent.agent_type)
+
+    # Built once per serializer: a list, or an agent nested in a list, reuses one serializer for every row.
+    @cached_property
+    def _agent_type_names(self) -> dict[str, str]:
+        return AgentRegistry().display_names_by_type()
+
+
+class AgentSerializer(AgentTypeNameMixin, ParentDataContextSerializerMixin, serializers.ModelSerializer):
     context_keys_to_propagate = ["agent_type"]
 
     config = AgentConfigSerializer()
@@ -104,9 +111,6 @@ class AgentSerializer(ParentDataContextSerializerMixin, serializers.ModelSeriali
     def _data_set_id(self) -> int | None:
         return self.instance.dataset_id if self.instance is not None else self.context.get("data_set_id")
 
-    def get_agent_type_name(self, agent: Agent) -> str:
-        return agent_type_display_name(agent)
-
     def get_config_schema(self, agent: Agent) -> dict:
         agent_class = agent_class_for(agent)
         return agent_type_config_schema(agent_class) if agent_class else {}
@@ -132,7 +136,7 @@ class AgentSerializer(ParentDataContextSerializerMixin, serializers.ModelSeriali
         return super().create(validated_data)
 
 
-class AgentListSerializer(ParentDataContextSerializerMixin, serializers.ModelSerializer):
+class AgentListSerializer(AgentTypeNameMixin, ParentDataContextSerializerMixin, serializers.ModelSerializer):
     context_keys_to_propagate = ["agent_type"]
 
     agent_type_name = serializers.SerializerMethodField()
@@ -151,9 +155,6 @@ class AgentListSerializer(ParentDataContextSerializerMixin, serializers.ModelSer
             "deleted_at",
             "corrupted",
         ]
-
-    def get_agent_type_name(self, agent: Agent) -> str:
-        return agent_type_display_name(agent)
 
 
 class ToolProvidingIntegrationOptionSerializer(IntegrationSerializer):

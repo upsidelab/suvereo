@@ -18,12 +18,13 @@ React 18 + TypeScript + Vite + Tailwind. Run commands from `frontend/` with pnpm
 - `src/pages/` — route components, laid out like the URLs (`data-sets/(id)/...`). A page is thin: it composes `PageMain`, `PageHeading` and one feature component.
 - `design-tokens/` — the design tokens; `src/styles/tokens.css` is generated from them
 - `src/components/<feature>/` — feature components, with their hooks in `hooks/`
-- `src/components/util/` — shared building blocks (`PageMain`, `PageHeading`, `AuthLayout`, `PaginatedTable`, `EmptyState`, `SkeletonLoader`, `RequirePermission`)
+- `src/components/util/` — shared building blocks (`PageMain`, `PageHeading`, `AuthLayout`, `PaginatedTable`, `EmptyState`, `SkeletonLoader`, `RequirePermission`, `FilterMenu`, `RowLink`, `SearchField`)
+- `src/hooks/` — hooks that several features share, such as `useChangeFilters` for list filters kept in the URL
 - `src/components/ui/` — Radix primitives and generic form/modal components styled with Tailwind (excluded from ESLint)
 - `src/lib/api.ts` and `src/lib/api/` — the API client; `src/lib/types.ts` — shared domain types
 - `src/lib/permissions/` — permission codes and role-form logic
 - `src/lib/application-context.ts`, `use-application-context.ts` — shared state: data sets, current data set, available agents, account
-- `src/lib/time.ts`, `src/lib/text.ts` — how times, waits, durations, counts and lists are written
+- `src/lib/time.ts`, `src/lib/text.ts`, `src/lib/tool-name.ts` — how times, waits, durations, counts, lists and the names of tools are written
 - `src/lib/authentication-provider.ts` — JWT access and refresh tokens
 - Forms use React Hook Form + Zod. Path alias `@/*` maps to `src/*`.
 
@@ -33,7 +34,7 @@ The server decides what is allowed; the frontend only hides what the user cannot
 
 - Use the `PERMISSIONS` constants from `src/lib/permissions/codes.ts`, never string literals. They mirror the server's public permission codes.
 - Gate routes in `main.tsx` with `RequirePermission` (`globalAnyOf`, `dataSetAnyOf`, `dataSetAccess`). It renders the not-found page and mounts nothing when access is missing.
-- Gate controls (buttons, menu items, table actions) with `hasPermission(code)` for global permissions and `hasDataSetPermission(code)` for the current data set, both from `useApplicationContext()`. Permissions are already loaded in the context; do not fetch them again.
+- Gate controls (buttons, menu items, table actions) with `hasPermission(code)` for global permissions and `hasDataSetPermission(code)` for the current data set, both from `useApplicationContext()`. `canOpen(page)`, from there too, tells whether a workspace page opens, for a link to it. Permissions are already loaded in the context; do not fetch them again.
 - A global permission and a data-set permission are not interchangeable. Use the one that matches how the server scopes the resource.
 
 ## API client
@@ -68,7 +69,8 @@ Colours, spacing, sizes, radii, shadows and motion come from `design-tokens/toke
 ## UI consistency
 
 - Reuse before creating: look in `src/components/util/` and `src/components/ui/` first. Do not hand-roll a table, modal, empty state, loader or page heading that already exists.
-- Every page inside the app uses `PageMain` and `PageHeading`; a screen before the app (sign in, first run, "no access yet") uses `AuthLayout` and `AuthHeading`, the only place for `font-display`; lists use `PaginatedTable`; empty lists use `EmptyState`; forms in dialogs use `FormModal`; destructive actions use `ConfirmDialog`.
+- Every page inside the app uses `PageMain` and `PageHeading`; a screen before the app (sign in, first run, "no access yet") uses `AuthLayout` and `AuthHeading`, the only place for `font-display`; lists use `PaginatedTable`, with `RowLink` in rows that open a page; empty lists use `EmptyState`; forms in dialogs use `FormModal`; destructive actions use `ConfirmDialog`.
+- Chat is the one page without `PageMain` and the top bar: `ChatLayout` fills the panel, scrolls on its own and names itself in `ChatHeader` (`useOwnHeader` in `src/lib/breadcrumbs.ts`). It still sets breadcrumbs, which name the browser tab; mark text people wrote with `hiddenFromTab`.
 - Confirm a save or an action with `toast.success` (sonner). Errors stay inline, next to what failed.
 - Style with Tailwind and the existing `ui` components; merge class names with `cn` from `src/lib/utils.ts`. Do not add new UI libraries or one-off styles.
 - Reference implementations: a simple page `src/pages/users/index.tsx` with `src/components/users/users-list.tsx`; a full CRUD feature `src/components/agents-table/`.

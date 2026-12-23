@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ACTIVE_STATUSES, RUN_STATUSES } from "@/components/agentic-executions/runs.ts";
-import { DEFAULT_PAGE_PARAM } from "@/components/util/paginated-table.tsx";
+import { readId, useChangeFilters } from "@/hooks/use-change-filters.ts";
 import { AgenticExecutionStatus } from "@/lib/types.ts";
 
 export type RunsTab = "all" | "running" | "failed";
@@ -29,7 +29,8 @@ export interface RunFilters {
 
 /** The filters of the runs list, kept in the URL. */
 export function useRunFilters(canViewAll: boolean): RunFilters {
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
+  const change = useChangeFilters();
 
   const requestedStatuses = searchParams.get("status");
   const statuses = useMemo(() => {
@@ -37,18 +38,8 @@ export function useRunFilters(canViewAll: boolean): RunFilters {
     return RUN_STATUSES.filter((status) => requested.includes(status));
   }, [requestedStatuses]);
 
-  const requestedAgent = searchParams.get("agent_id") ?? "";
-  const agentId = /^\d+$/.test(requestedAgent) ? Number(requestedAgent) : undefined;
+  const agentId = readId(searchParams.get("agent_id"));
   const mine = canViewAll && searchParams.get("mine") === "true";
-
-  const change = (values: Record<string, string | undefined>) => {
-    setSearchParams((previous) => {
-      const next = new URLSearchParams(previous);
-      next.delete(DEFAULT_PAGE_PARAM);
-      Object.entries(values).forEach(([name, value]) => (value ? next.set(name, value) : next.delete(name)));
-      return next;
-    });
-  };
 
   return {
     statuses,

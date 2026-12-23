@@ -1,5 +1,4 @@
 import { StatusIndicatorProps } from "@/components/util/status-indicator.tsx";
-import { displayName } from "@/lib/people.ts";
 import { capitalized } from "@/lib/text.ts";
 import { formatAgo, formatDayAndTime, formatDuration, formatElapsed, secondsSince } from "@/lib/time.ts";
 import { Agent, AgenticExecution, AgenticExecutionStatus } from "@/lib/types.ts";
@@ -75,14 +74,6 @@ export const runTitle = (run: Pick<AgenticExecution, "execution_name" | "id">) =
 /** Undefined when the agent is deleted, or the person may not see the agents. */
 export const runAgentName = (run: Pick<AgenticExecution, "agent">, agents: Agent[]) =>
   agents.find((agent) => agent.id === run.agent)?.name;
-
-/** A service account's email is its name at a domain nobody writes to. */
-export function starterName(
-  run: Pick<AgenticExecution, "origin" | "user_email" | "user_first_name" | "user_last_name">,
-): string {
-  if (run.origin === "api") return run.user_email.split("@")[0];
-  return displayName({ firstName: run.user_first_name, lastName: run.user_last_name, email: run.user_email });
-}
 
 type RunTimes = Pick<AgenticExecution, "status" | "started_at" | "duration_seconds">;
 

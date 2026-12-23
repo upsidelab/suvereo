@@ -1,43 +1,26 @@
-import React from "react";
-import { MessageComposer } from "@/components/conversation-view/message-composer.tsx";
-import { cn } from "@/lib/utils";
+import type { ReactNode } from "react";
+import { DropZone } from "./drop-zone.tsx";
+import { useAttachments } from "./hooks/use-attachments.ts";
+import { MessageComposer, type MessageComposerProps } from "./message-composer.tsx";
 
-import type { OnSubmit } from "@/components/conversation-view/message-composer.tsx";
-
-interface ChatWindowProps {
-  children: React.ReactNode;
-  className?: string;
-  onSubmit: OnSubmit;
-  isLoading: boolean;
-  conversationLocked?: boolean;
+export interface ChatWindowProps extends Omit<MessageComposerProps, "attachments"> {
+  children: ReactNode;
   conversationId?: number;
   agentId?: number;
-  fileUploadEnabled?: boolean;
+  canAttachFiles: boolean;
 }
 
-export function ChatWindow({
-  children,
-  className,
-  onSubmit,
-  isLoading,
-  conversationLocked,
-  conversationId,
-  agentId,
-  fileUploadEnabled
-}: ChatWindowProps) {
+/** A chat one can write in: the messages with the composer under them. */
+export function ChatWindow({ children, conversationId, agentId, canAttachFiles, ...composer }: ChatWindowProps) {
+  const attachments = useAttachments({ conversationId, agentId, isEnabled: canAttachFiles });
+
   return (
-    <div className={cn("flex grow flex-col px-4", className)}>
-      {children}
-      <div className="bottom-0 sticky flex-shrink-0 bg-background pb-4">
-        <MessageComposer
-          onSubmit={onSubmit}
-          isLoading={isLoading}
-          conversationLocked={conversationLocked}
-          conversationId={conversationId}
-          agentId={agentId}
-          fileUploadEnabled={fileUploadEnabled}
-        />
+    <div {...attachments.getRootProps()} className="flex min-h-0 flex-1 flex-col">
+      <div className="relative min-h-0 flex-1">
+        {children}
+        {attachments.isDragging && <DropZone types={attachments.types} />}
       </div>
+      <MessageComposer attachments={attachments} {...composer} />
     </div>
   );
 }

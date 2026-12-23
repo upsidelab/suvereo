@@ -1,7 +1,10 @@
 import inspect
+import logging
 from enum import StrEnum
 from importlib import import_module
-from typing import Generic, TypeVar
+from typing import ClassVar, Generic, TypeVar
+
+logger = logging.getLogger(__name__)
 
 T = TypeVar("T")
 U = TypeVar("U")
@@ -18,6 +21,23 @@ class BaseRegistry(Generic[T]):
 
     def _get_plugin_class_by_path(self, path: str) -> type[T]:
         return self._get_class_by_path(path, self.plugin_base)
+
+    # (plugin base, path) pairs already reported, so a broken path is logged once per process, not per request.
+    _reported_unloadable_paths: ClassVar[set[tuple[type, str]]] = set()
+
+    # For names only: a class that cannot load is skipped, so one broken plugin path does not break a whole list.
+    def _loadable_plugin_classes(self, paths: list[str]) -> list[type[T]]:
+        classes = []
+        for path in paths:
+            try:
+                classes.append(self._get_plugin_class_by_path(path))
+            except Exception:
+                if (self.plugin_base, path) not in BaseRegistry._reported_unloadable_paths:
+                    BaseRegistry._reported_unloadable_paths.add((self.plugin_base, path))
+                    logger.exception(
+                        "Cannot load the plugin class %s; it is left out where only names are needed.", path
+                    )
+        return classes
 
     @staticmethod
     def _get_class_by_path(path: str, base_class: type[U], path_type: PathType = PathType.CLASS) -> type[U]:

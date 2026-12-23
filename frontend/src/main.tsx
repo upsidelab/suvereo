@@ -100,11 +100,15 @@ const router = createBrowserRouter([
         ]
       },
       {
-        path: '/data-sets/:id/history',
+        path: '/data-sets/:id/conversations',
         lazy: page(
-          () => import("@/pages/data-sets/(id)/history.tsx").then((m) => m.ChatHistory),
-          { dataSetAnyOf: DATA_SET_PAGES.history },
+          () => import("@/pages/data-sets/(id)/conversations.tsx").then((m) => m.ConversationsPage),
+          { dataSetAnyOf: DATA_SET_PAGES.conversations },
         )
+      },
+      {
+        path: '/data-sets/:id/history',
+        loader: ({ params, request }) => redirect(`/data-sets/${params.id}/conversations${new URL(request.url).search}`),
       },
       {
         path: '/data-sets',

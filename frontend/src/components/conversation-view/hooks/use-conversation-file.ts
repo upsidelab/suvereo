@@ -6,15 +6,17 @@ const api = new ApiClient(authenticationProviderInstance);
 // Revoking right after click() can cancel the download before the browser reads the blob.
 const REVOKE_DELAY_MS = 60_000;
 
-export function useConversationFile(conversationId: number, fileId: number | null | undefined, preview: boolean) {
+export function useConversationFile(conversationId: number | null, fileId: number | null, preview: boolean) {
   const [previewUrl, setPreviewUrl] = useState<string>();
+  const [previewFailed, setPreviewFailed] = useState(false);
   const [downloadFailed, setDownloadFailed] = useState(false);
 
   useEffect(() => {
-    if (!preview || !fileId) {
+    if (!preview || !conversationId || !fileId) {
       return;
     }
 
+    setPreviewFailed(false);
     let objectUrl: string | undefined;
     let cancelled = false;
     api.conversations().getFile(conversationId, fileId)
@@ -24,7 +26,7 @@ export function useConversationFile(conversationId: number, fileId: number | nul
           setPreviewUrl(objectUrl);
         }
       })
-      .catch(() => setPreviewUrl(undefined));
+      .catch(() => !cancelled && setPreviewFailed(true));
 
     return () => {
       cancelled = true;
@@ -36,7 +38,7 @@ export function useConversationFile(conversationId: number, fileId: number | nul
   }, [conversationId, fileId, preview]);
 
   const download = async (filename: string) => {
-    if (!fileId) {
+    if (!conversationId || !fileId) {
       return;
     }
 
@@ -55,5 +57,5 @@ export function useConversationFile(conversationId: number, fileId: number | nul
     }
   };
 
-  return { previewUrl, download, downloadFailed };
+  return { previewUrl, previewFailed, download, downloadFailed };
 }

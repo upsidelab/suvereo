@@ -8,11 +8,12 @@ import { cn } from "@/lib/utils"
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 
-const SIDEBAR_STORAGE_KEY = "suvereo.sidebar"
 const SIDEBAR_KEYBOARD_SHORTCUT = "b"
 
+type SidebarState = "expanded" | "collapsed"
+
 type SidebarContext = {
-  state: "expanded" | "collapsed"
+  state: SidebarState
   isMobile: boolean
   openMobile: boolean
   setOpenMobile: (open: boolean) => void
@@ -32,21 +33,26 @@ function useSidebar() {
 
 const SidebarProvider = React.forwardRef<
   HTMLDivElement,
-  React.ComponentProps<"div">
->(({ className, children, ...props }, ref) => {
+  React.ComponentProps<"div"> & {
+    /** Where the choice is remembered. A part of the app with its own key has its own choice. */
+    storageKey: string
+    startsAs: SidebarState
+  }
+>(({ storageKey, startsAs, className, children, ...props }, ref) => {
   const isMobile = useIsMobile()
   const [openMobile, setOpenMobile] = React.useState(false)
-  const [open, setOpen] = React.useState(() => readStored(SIDEBAR_STORAGE_KEY) !== "collapsed")
-  const state = open ? "expanded" : "collapsed"
+  const [chosen, setChosen] = React.useState<Record<string, SidebarState>>({})
+  const state = chosen[storageKey] ?? (readStored(storageKey) as SidebarState | null) ?? startsAs
 
   const toggleSidebar = React.useCallback(() => {
     if (isMobile) {
       setOpenMobile((current) => !current)
       return
     }
-    setOpen(!open)
-    writeStored(SIDEBAR_STORAGE_KEY, open ? "collapsed" : null)
-  }, [isMobile, open])
+    const next = state === "expanded" ? "collapsed" : "expanded"
+    setChosen((current) => ({ ...current, [storageKey]: next }))
+    writeStored(storageKey, next)
+  }, [isMobile, state, storageKey])
 
   React.useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -109,7 +115,7 @@ const Sidebar = React.forwardRef<
       ref={ref}
       data-state={state}
       className={cn(
-        "group flex w-sidebar shrink-0 flex-col px-3 pb-5 pt-4 transition-[width,padding] duration-moderate ease-standard data-[state=collapsed]:w-14 data-[state=collapsed]:px-2 motion-reduce:transition-none",
+        "group flex w-sidebar shrink-0 flex-col px-3 pb-5 pt-4 transition-[width,padding] duration-moderate ease-standard data-[state=collapsed]:w-14 data-[state=collapsed]:px-2 data-[state=collapsed]:pt-3 motion-reduce:transition-none",
         className
       )}
       {...props}

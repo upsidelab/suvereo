@@ -22,7 +22,7 @@ export function EmptyState({ title, description, illustration, icon, children, c
           {icon}
         </div>
       )}
-      <div className="flex max-w-sm flex-col items-center gap-1">
+      <div className="flex w-full max-w-sm flex-col items-center gap-1 [&>*]:max-w-full [&>*]:break-words">
         <h2 className="text-lead font-semibold text-fg-primary">{title}</h2>
         {description && <p className="text-small text-fg-secondary">{description}</p>}
       </div>

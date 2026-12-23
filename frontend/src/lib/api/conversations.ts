@@ -1,7 +1,15 @@
 import { FeedbackData, TaskHandle } from "@/lib/api.ts";
 import { BaseApiClient } from "@/lib/api/base.ts";
-import { Conversation, Message, PaginatedResult } from "@/lib/types.ts";
+import { Conversation, ConversationAgent, ConversationListItem, PaginatedResult } from "@/lib/types.ts";
 import { ApiError, ensureOk } from "@/lib/api-error.ts";
+
+export interface ConversationFilters {
+  agentId?: number;
+  origin?: ConversationListItem["origin"];
+  search?: string;
+  /** Only the conversations the signed-in person started. */
+  mine?: boolean;
+}
 
 export type CreateConversationPayload = {
   agent_id: number;
@@ -40,8 +48,8 @@ export type MessageTaskStatusResponse = TaskStatusResponse<{
 }>
 
 export class ConversationsApiClient extends BaseApiClient {
-  async getWebSocketTicket(): Promise<string> {
-    const response = await this.authenticatedFetch(`${this.apiBase}/api/auth/ws_ticket`, { method: "POST" });
+  async getWebSocketTicket(signal?: AbortSignal): Promise<string> {
+    const response = await this.authenticatedFetch(`${this.apiBase}/api/auth/ws_ticket`, { method: "POST", signal });
 
     if (!response.ok) {
       throw new Error(`Failed to get WebSocket ticket: ${response.statusText}`);
@@ -51,10 +59,31 @@ export class ConversationsApiClient extends BaseApiClient {
     return ticket;
   }
 
-  async getConversations(dataSetId: number, page: number = 1): Promise<PaginatedResult<Conversation>> {
-    const response = await this.authenticatedFetch(`${this.apiBase}/api/conversations?data_set_id=${dataSetId}&page=${page}`);
+  /** Those with the newest activity first. */
+  async getConversations(
+    dataSetId: number,
+    page: number = 1,
+    filters: ConversationFilters = {},
+    signal?: AbortSignal,
+  ): Promise<PaginatedResult<ConversationListItem>> {
+    const params = new URLSearchParams({
+      data_set_id: dataSetId.toString(),
+      page: page.toString(),
+      ordering: "-last_activity_at",
+    });
+    if (filters.agentId !== undefined) params.set("agent_id", filters.agentId.toString());
+    if (filters.origin) params.set("origin", filters.origin);
+    if (filters.search) params.set("search", filters.search);
+    if (filters.mine) params.set("mine", "true");
+    const response = await this.authenticatedFetch(`${this.apiBase}/api/conversations?${params}`, { signal });
     await ensureOk(response);
-    return await response.json() as PaginatedResult<Conversation>;
+    return await response.json() as PaginatedResult<ConversationListItem>;
+  }
+
+  async getConversationAgents(dataSetId: number): Promise<ConversationAgent[]> {
+    const response = await this.authenticatedFetch(`${this.apiBase}/api/conversations/agents?data_set_id=${dataSetId}`);
+    await ensureOk(response);
+    return await response.json() as ConversationAgent[];
   }
 
   async createConversation(agentId: number): Promise<number> {
@@ -67,10 +96,7 @@ export class ConversationsApiClient extends BaseApiClient {
       body: JSON.stringify(requestBody)
     });
 
-    if (!response.ok) {
-      throw new Error(`Failed to create conversation: ${response.statusText}`);
-    }
-
+    await ensureOk(response);
     const { id } = await response.json();
     return id;
   }
@@ -87,28 +113,14 @@ export class ConversationsApiClient extends BaseApiClient {
       method: "POST",
       body: JSON.stringify(requestBody)
     });
-
-    if (!response.ok) {
-      throw new Error(`Failed to enqueue task: ${response.statusText}`);
-    }
-
+    await ensureOk(response);
     return await response.json() as TaskHandle;
   }
 
   async getTaskStatus(taskHandle: TaskHandle): Promise<MessageTaskStatusResponse> {
-    const response = await this.authenticatedFetch(`${this.apiBase}/api/message-push-status/${taskHandle.task_id}`);
+    const response = await this.authenticatedFetch(`${this.apiBase}/api/message-push-status/${taskHandle.task_id}/`);
+    await ensureOk(response);
     return await response.json() as MessageTaskStatusResponse;
-  }
-
-  async fetchHistoryWhenAnswered(conversationId: number, taskHandle: TaskHandle): Promise<Message[] | null> {
-    const { status: taskStatus } = await this.getTaskStatus(taskHandle);
-
-    if (taskStatus === "SUCCESS" || taskStatus === "FAILURE") {
-      const conversation = await this.getConversation(conversationId);
-      return conversation.history!;
-    }
-
-    return null;
   }
 
   async getConversation(conversation_id: number | null): Promise<Conversation> {

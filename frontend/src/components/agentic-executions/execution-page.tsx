@@ -9,6 +9,7 @@ import { PageHeading } from "@/components/util/page-heading.tsx";
 import { PageMain } from "@/components/util/page-main.tsx";
 import { StatusIndicator } from "@/components/util/status-indicator.tsx";
 import { useBreadcrumbs } from "@/lib/breadcrumbs.ts";
+import { starterName } from "@/lib/people.ts";
 import { PERMISSIONS } from "@/lib/permissions/codes.ts";
 import { AgenticExecutionDetail, ExecutionDefinition } from "@/lib/types.ts";
 import { useApplicationContext } from "@/lib/use-application-context.ts";
@@ -22,7 +23,7 @@ import { RunBanner } from "./run-banner.tsx";
 import { RunInput } from "./run-input.tsx";
 import { RunResult } from "./run-result.tsx";
 import { RunSteps } from "./run-steps.tsx";
-import { fullTimes, runAgentName, runTitle, starterName, statusOf } from "./runs.ts";
+import { fullTimes, runAgentName, runTitle, statusOf } from "./runs.ts";
 
 const ORIGINS = { panel: " in the panel", api: " through the API" };
 

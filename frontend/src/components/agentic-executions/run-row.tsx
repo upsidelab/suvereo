@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { ArrowRight, Copy, MoreHorizontal, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
-import { failureOf, runTitle, shortTimes, starterName, statusOf } from "@/components/agentic-executions/runs.ts";
+import { failureOf, runTitle, shortTimes, statusOf } from "@/components/agentic-executions/runs.ts";
 import { Button } from "@/components/ui/button.tsx";
 import {
   DropdownMenu,
@@ -10,7 +10,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu.tsx";
 import { TableCell, TableRow } from "@/components/ui/table.tsx";
+import { RowLink } from "@/components/util/row-link.tsx";
 import { StatusIndicator } from "@/components/util/status-indicator.tsx";
+import { starterName } from "@/lib/people.ts";
 import { AgenticExecution } from "@/lib/types.ts";
 
 interface RunRowProps {
@@ -42,13 +44,10 @@ export function RunRow({ run, path, agentName, showsStarter, onRunAgain, onMenuO
     <TableRow className="relative">
       <TableCell className="max-w-0">
         <div className="flex flex-col gap-0.5">
-          <Link
-            to={path}
-            className="truncate text-body font-medium outline-none after:absolute after:inset-0 after:rounded-nav after:-outline-offset-2 focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-ring"
-          >
+          <RowLink to={path}>
             {run.execution_name}
             <span className="sr-only"> #{run.id}</span>
-          </Link>
+          </RowLink>
           <span className="text-fg-tertiary lg:truncate">{details}</span>
         </div>
         <div className="mt-3 flex flex-col gap-1 lg:hidden">

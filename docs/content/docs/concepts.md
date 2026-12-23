@@ -20,7 +20,11 @@ A tool is a capability an agent can call while it works: searching content, read
 
 ## Conversation
 
-A conversation is an interactive exchange between a person and an agent in the web UI. Answers are streamed as the agent writes them, and the history is saved. People can attach files for the agent to work with.
+A conversation is an interactive exchange between a person and an agent in the web UI. Answers are streamed as the agent writes them, and the history is saved. Above an answer, a line that opens lists the steps the agent took to get there. People can attach files for the agent to work with, if the agent accepts them, and rate the answers they get.
+
+A conversation stays with the agent it was started with, and only the person who started it can add to it. It becomes read-only when the agent is deleted or stops working. A read-only conversation says why no one can write in it.
+
+The **Conversations** page lists them, the most recently active first, so that a person can pick one up again or search for it by its title, which is its first message. With the permission to [view all conversations](/docs/management/roles-and-groups#permissions), a person can also switch to **Everyone**: the conversations of the whole workspace (a data set), with who started each one and whether it came from the panel or the API. The filters are part of the page's address, so a filtered list can be bookmarked or shared.
 
 ## Agentic execution
 

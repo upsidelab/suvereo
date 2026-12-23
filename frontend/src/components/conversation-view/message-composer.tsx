@@ -1,309 +1,151 @@
-import { ChangeEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
-import { ApiClient } from "@/lib/api.ts";
-import { cn } from '@/lib/utils';
-import { authenticationProviderInstance } from "@/lib/authentication-provider";
-import { Loader, Send } from "lucide-react";
-import { Textarea } from "@/components/ui/textarea.tsx";
+import { type FormEvent, type KeyboardEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { ArrowUpIcon, PlusIcon } from "lucide-react";
 import { Button } from "@/components/ui/button.tsx";
-import { FileUpload, UploadedFile } from "./file-upload";
-import { FileList } from "./file-list";
-
-import type { HandleFileRemove } from "./file-list";
-
-export interface MessageFile {
-  id: number;
-  name: string;
-  type: string;
-}
-export interface Message {
-  text: string;
-  files: MessageFile[];
-}
-export type OnSubmit = (message: Message, createdConversationId?: number) => Promise<void>;
+import { ButtonWithTooltip } from "@/components/ui/button-with-tooltip.tsx";
+import { Textarea } from "@/components/ui/textarea.tsx";
+import { plural } from "@/lib/text.ts";
+import { AttachedFile } from "./attached-file.tsx";
+import { ChatColumn } from "./chat-column.tsx";
+import type { Attachments } from "./hooks/use-attachments.ts";
+import { MessageNotice } from "./message-notice.tsx";
+import type { OutgoingMessage, UnsentMessage, UploadedFile } from "./outgoing-message.ts";
 
 export interface MessageComposerProps {
-  onSubmit: OnSubmit;
-  isLoading: boolean;
-  conversationLocked?: boolean;
-  conversationId?: number;
-  agentId?: number;
-  fileUploadEnabled?: boolean;
+  attachments: Attachments;
+  /** `startedConversation` is there when an attached file already started the conversation. */
+  onSubmit: (message: OutgoingMessage, startedConversation?: Promise<number>) => void;
+  unsent: UnsentMessage | null;
+  onEdit?: () => void;
+  /** The next message can be written meanwhile, not sent. */
+  isAnswering?: boolean;
+  isStarting?: boolean;
+  placeholder: string;
+  /** Who the message goes to. */
+  agent: ReactNode;
 }
 
-const maxHeight = 300;
-const api = new ApiClient(authenticationProviderInstance);
+function whyNotReady(files: UploadedFile[]): string | null {
+  const failed = files.filter(({ status }) => status === "failed").length;
+  if (failed > 0) return failed === 1 ? "Remove the failed file" : `Remove ${failed} failed files`;
+  const uploading = files.filter(({ status }) => status === "uploading").length;
+  return uploading > 0 ? `Waiting for ${plural(uploading, "upload")}` : null;
+}
 
-export function MessageComposer({ onSubmit, isLoading, conversationLocked = false, conversationId, agentId, fileUploadEnabled }: MessageComposerProps) {
+export function MessageComposer({
+  attachments,
+  onSubmit,
+  unsent,
+  onEdit,
+  isAnswering = false,
+  isStarting = false,
+  placeholder,
+  agent,
+}: MessageComposerProps) {
+  const { files, replace, startedConversation } = attachments;
   const [input, setInput] = useState("");
-  const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([]);
-  const [showUploadArea, setShowUploadArea] = useState(false);
-  const [uploadingFiles, setUploadingFiles] = useState(false);
-  const [uploadError, setUploadError] = useState<string | null>(null);
-  const createdConversationIdRef = useRef<number | null>(null);
-  const inputRef = useRef<HTMLTextAreaElement | null>(null);
-  const inputLength = input.trim().length;
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const restored = useRef<UnsentMessage | null>(null);
+  const filesProblem = whyNotReady(files);
+  const hasText = input.trim() !== "";
+  const canSubmit = hasText && !isAnswering && !isStarting && !filesProblem;
+  const hint = filesProblem ?? (isAnswering && hasText ? "Waiting for the answer" : null);
+  const error = attachments.error ?? unsent?.reason;
 
   useEffect(() => {
-    const handleDragOver = (e: DragEvent) => {
-      e.preventDefault();
+    if (!unsent || restored.current === unsent) return;
+    restored.current = unsent;
+    setInput((written) => [unsent.message.text, written].filter(Boolean).join("\n\n"));
+    replace((added) => [...unsent.message.files, ...added]);
+  }, [unsent, replace]);
 
-      if (!fileUploadEnabled || isLoading || conversationLocked || showUploadArea) {
-        return;
-      }
+  useLayoutEffect(() => {
+    const element = inputRef.current!;
+    element.style.height = "0px";
+    element.style.height = `${element.scrollHeight}px`;
+  }, [input]);
 
-      setShowUploadArea(true);
-    };
+  useEffect(() => {
+    // On a touch screen this would open the keyboard over the conversation.
+    if (matchMedia("(pointer: fine)").matches) inputRef.current?.focus();
+  }, []);
 
-    const handleDragEnd = () => {
-      setShowUploadArea(false);
-    };
-
-    const handleDragLeave = (e: DragEvent) => {
-      e.preventDefault();
-
-      if (e.relatedTarget && e.relatedTarget !== document.documentElement) {
-        return;
-      }
-
-      handleDragEnd();
-    };
-
-    document.body.addEventListener("dragover", handleDragOver);
-    document.body.addEventListener("dragleave", handleDragLeave);
-    document.body.addEventListener("dragend", handleDragEnd);
-    window.addEventListener("blur", handleDragEnd);
-
-    return () => {
-      document.body.removeEventListener("dragover", handleDragOver);
-      document.body.removeEventListener("dragleave", handleDragLeave);
-      document.body.removeEventListener("dragend", handleDragEnd);
-      window.removeEventListener("blur", handleDragEnd);
-    };
-  }, [fileUploadEnabled, isLoading, conversationLocked, showUploadArea]);
-
-  const resizeTextArea = (element: HTMLTextAreaElement) => {
-    if (!element) {
-      return;
-    }
-
-    element.style.height = '0px';
-    element.style.height = `${Math.min(element.scrollHeight, maxHeight)}px`;
-  }
-
-  const uploadFile = async (file: File, conversationId: number): Promise<string> => {
-    const uploadResponse = await api.conversations().uploadFile(conversationId, file);
-    return uploadResponse.task_id;
-  };
-
-  const pollUploadStatus = async (taskId: string): Promise<number> => {
-    const maxAttempts = 30;
-    let attempts = 0;
-
-    while (attempts < maxAttempts) {
-      const statusData = await api.conversations().getFileUploadStatus(taskId);
-
-      if (statusData.status === 'SUCCESS') {
-        return statusData.result!.file_id!;
-      } else if (statusData.status === 'FAILURE') {
-        throw new Error(statusData.result?.error || 'Upload failed');
-      }
-
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      attempts++;
-    }
-
-    throw new Error('Upload timeout - please try again');
-  };
-
-  const resetComposer = () => {
+  const submit = () => {
+    if (!canSubmit) return;
+    onSubmit({ text: input.trim(), files }, startedConversation.current);
     setInput("");
-    setUploadedFiles([]);
-    setShowUploadArea(false);
-    setUploadError(null);
-    createdConversationIdRef.current = null;
-    
-    setTimeout(() => {
-      resizeTextArea(inputRef.current!);
-    });
+    replace([]);
+    attachments.setError(null);
+    inputRef.current?.focus();
   };
-  const submitMessage = async () => {
-    if (inputLength === 0) return;
 
-    const allFilesReady = uploadedFiles.every(f => f.uploaded && f.fileId);
-    const hasUploadingFiles = uploadedFiles.some(f => f.uploading);
-    const hasErrors = uploadedFiles.some(f => f.uploadError);
-
-    if (uploadedFiles.length > 0 && !allFilesReady) {
-      if (hasUploadingFiles) {
-        setUploadError('Please wait for all files to finish uploading.');
-      } else if (hasErrors) {
-        setUploadError('Please fix upload errors before sending.');
-      }
-      return;
-    }
-
-    if (!uploadedFiles.length) {
-      try {
-        await onSubmit({ text: input, files: [] }, createdConversationIdRef.current || undefined);
-        resetComposer();
-      } catch {
-        setUploadError("You don't have permission to converse in this data set");
-      }
-      return;
-    }
-
-    try {
-      setUploadingFiles(true);
-      
-      const message = {
-        text: input,
-        files: uploadedFiles.filter(f => f.uploaded && f.fileId).map(f => ({
-          id: f.fileId!,
-          name: f.file.name,
-          type: f.file.name.includes('.') ? f.file.name.split('.').pop() : '',
-        }))
-      } as Message;
-
-      await onSubmit(message, createdConversationIdRef.current || undefined);
-      resetComposer();
-    } catch {
-      setUploadError('Failed to send message. Please try again.');
-    } finally {
-      setUploadingFiles(false);
-    }
-  }
-
-  const handleTextAreaInput = (event: ChangeEvent<HTMLTextAreaElement>) => {
-    setInput(event.target.value);
-    resizeTextArea(event.target);
-  }
-
-  const handleTextAreaKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.shiftKey || event.key !== 'Enter')
-      return;
-
+  const submitOnEnter = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.shiftKey || event.key !== "Enter" || event.nativeEvent.isComposing) return;
     event.preventDefault();
-    submitMessage();
-  }
-
-const handleFilesChange = async (files: UploadedFile[]) => {
-  setUploadedFiles(files.map(f => ({ ...f, uploading: true, uploadError: undefined })));
-  let currentConversationId = conversationId || createdConversationIdRef.current;
-
-  if (!currentConversationId && agentId) {
-    currentConversationId = await api.conversations().createConversation(agentId);
-    createdConversationIdRef.current = currentConversationId;
-  }
-
-  if (!currentConversationId) {
-    throw new Error('No conversation ID available for file upload');
-  }
-  const uploadPromises = files.map(async file => {
-    try {
-      const taskId = await uploadFile(file.file, currentConversationId);
-
-      setUploadedFiles(prev => prev.map(f =>
-        f.id === file.id ? { ...f, taskId, uploading: true } : f
-      ));
-
-      const fileId = await pollUploadStatus(taskId);
-
-      setUploadedFiles(prev => prev.map(f =>
-        f.id === file.id ? { ...f, uploaded: true, fileId, uploading: false } : f
-      ));
-    } catch {
-      setUploadedFiles(prev => prev.map(f =>
-        f.id === file.id ? { ...f, uploading: false, uploadError: 'Upload failed' } : f
-      ));
-    }
-  });
-
-  await Promise.all(uploadPromises);
-};
-
-  const handleFileRemove: HandleFileRemove = (fileId) => {
-    setUploadedFiles(prev => {
-      const newFiles = prev.filter(f => f.id !== fileId);
-      if (newFiles.length === 0) {
-        setShowUploadArea(false);
-      }
-      return newFiles;
-    });
-    setUploadError(null);
+    submit();
   };
 
-  useEffect(() => {
-    if (!isLoading) {
-      inputRef.current?.focus();
-    }
-  }, [isLoading]);
+  const removeFile = (id: string) => {
+    attachments.remove(id);
+    attachments.setError(null);
+    inputRef.current?.focus();
+  };
 
   return (
-    <div className="space-y-3">
-      {uploadError && (
-        <div className="bg-status-danger-surface border border-line-hairline rounded-lg p-3">
-          <div className="text-sm text-status-danger-text">{uploadError}</div>
-        </div>
-      )}
-
-      <FileList
-        uploadedFiles={uploadedFiles}
-        handleFileRemove={handleFileRemove}
-        disabled={isLoading || uploadingFiles || conversationLocked}
-      />
-
+    <ChatColumn className="shrink-0 space-y-2 pb-4">
+      {error && <div role="alert"><MessageNotice>{error}</MessageNotice></div>}
       <form
-        onSubmit={(event) => {
+        onSubmit={(event: FormEvent) => {
           event.preventDefault();
-          submitMessage();
+          submit();
         }}
-        className="flex w-full items-center space-x-2 relative"
+        className="space-y-2 rounded-composer border border-line-control bg-surface-raised px-3 pb-3 pt-4 shadow-raised"
       >
-        <div className={cn("relative flex-1 rounded-md border bg-background", showUploadArea && 'border-dashed')}>
-          {fileUploadEnabled && (
-            <FileUpload
-              onFilesChange={handleFilesChange}
-              uploadedFiles={uploadedFiles}
-              disabled={isLoading || uploadingFiles || conversationLocked}
-              onClose={() => setShowUploadArea(false)}
-              showUploadArea={showUploadArea}
-              onUploadError={setUploadError}
-            />
+        {files.length > 0 && (
+          <ul aria-label="Attached files" className="flex max-h-32 flex-wrap gap-2 overflow-y-auto px-1">
+            {files.map((file) => <AttachedFile key={file.id} upload={file} onRemove={removeFile} />)}
+          </ul>
+        )}
+        <Textarea
+          id="message"
+          ref={inputRef}
+          rows={1}
+          aria-label="Message"
+          placeholder={placeholder}
+          autoComplete="off"
+          value={input}
+          onChange={(event) => {
+            setInput(event.target.value);
+            onEdit?.();
+          }}
+          onKeyDown={submitOnEnter}
+          readOnly={isStarting}
+          className="max-h-[min(300px,35dvh)] min-h-0 resize-none rounded-none border-0 bg-transparent px-2 py-0 leading-[26px] focus-visible:ring-0 md:text-chat"
+        />
+        <div className="flex items-center gap-1">
+          {attachments.canAttach && (
+            <>
+              <input {...attachments.getInputProps()} />
+              <ButtonWithTooltip
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                tooltip="Attach files"
+                disabled={isStarting}
+                onClick={attachments.openPicker}
+                className="shrink-0"
+              >
+                <PlusIcon />
+              </ButtonWithTooltip>
+            </>
           )}
-          <Textarea
-            id="message"
-            ref={inputRef}
-            placeholder={conversationLocked ? "This conversation is read-only." : "Type your message..."}
-            className="w-full resize-none border-0 focus-visible:ring-0 focus-visible:outline-none shadow-none pt-3"
-            autoComplete="off"
-            value={input}
-            onChange={handleTextAreaInput}
-            onKeyDown={handleTextAreaKeyDown}
-            disabled={isLoading || uploadingFiles || conversationLocked}
-          />
-          <div className="flex">
-            <Button
-              type="submit"
-              size="icon"
-              className="ml-auto mr-2 mb-2"
-              disabled={
-                isLoading || 
-                uploadingFiles || 
-                inputLength === 0 || 
-                conversationLocked ||
-                uploadedFiles.some(f => f.uploading || f.uploadError)
-              }
-            >
-              {isLoading || uploadingFiles ? (
-                <Loader className="h-4 w-4 animate-spin text-icon" />
-              ) : (
-                <Send className="h-4 w-4" />
-              )}
-              <span className="sr-only">Send</span>
-            </Button>
-          </div>
+          {agent}
+          <p role="status" className="ml-auto shrink-0 px-2 text-caption text-fg-secondary">{hint}</p>
+          <Button type="submit" aria-label="Send" disabled={!canSubmit} className="size-8 shrink-0 rounded-full p-0">
+            <ArrowUpIcon />
+          </Button>
         </div>
       </form>
-    </div>
+      <p className="text-center text-caption text-fg-tertiary">Agents can make mistakes. Check important information.</p>
+    </ChatColumn>
   );
 }

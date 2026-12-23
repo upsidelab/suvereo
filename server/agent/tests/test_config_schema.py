@@ -3,12 +3,13 @@ from unittest.mock import patch
 import pytest
 from model_bakery import baker
 from pydantic import Field
+from suvereo_common.agents import BaseAgent
 from suvereo_common.config import FunctionToolConfig
 from suvereo_common.tools import BaseFunctionTool
 from suvereo_common.utils import RequiredFieldsModel
 
 from agent.models.agent import Agent
-from agent.serializers.configuration import AgentSerializer, agent_type_config_schema, agent_type_display_name
+from agent.serializers.configuration import AgentListSerializer, AgentSerializer, agent_type_config_schema
 from catalog.models import DataSet
 
 pytestmark = pytest.mark.django_db
@@ -44,6 +45,11 @@ class DummyAgent:
     PROMPT_INPUT = PromptInput
     TOOLS = [FunctionToolConfig(tool_class=DummyTool), FunctionToolConfig(tool_class=UnconfigurableTool)]
     FILE_UPLOAD = False
+
+
+class LoadableAgent(BaseAgent):
+    AGENT_KEY = "dummy_agent"
+    NAME = "Dummy Agent"
 
 
 @pytest.fixture
@@ -97,23 +103,24 @@ class TestAgentTypeConfigSchema:
         assert agent_type_config_schema(DummyAgent)["agent_args"]["number_arg"]["required"] is False
 
 
-class TestAgentTypeDisplayName:
-    def test_uses_the_installed_plugin_name(self, agent, installed_agent_class):
-        assert agent_type_display_name(agent) == "Dummy Agent"
+class TestAgentTypeName:
+    @pytest.mark.parametrize("serializer_class", [AgentSerializer, AgentListSerializer])
+    def test_uses_the_plugin_name_even_when_another_plugin_cannot_load(self, agent, settings, serializer_class):
+        settings.AVAILABLE_AGENTS = ["uninstalled.plugin.Gone", f"{__name__}.LoadableAgent"]
 
-    def test_falls_back_to_the_stored_type_key(self, agent):
-        with patch(
-            "agent.serializers.configuration.AgentRegistry.get_agent_class_by_type",
-            side_effect=KeyError("dummy_agent"),
-        ):
-            assert agent_type_display_name(agent) == "dummy_agent"
+        assert serializer_class(agent).data["agent_type_name"] == "Dummy Agent"
+
+    @pytest.mark.parametrize("serializer_class", [AgentSerializer, AgentListSerializer])
+    def test_falls_back_to_the_stored_type_key(self, agent, settings, serializer_class):
+        settings.AVAILABLE_AGENTS = []
+
+        assert serializer_class(agent).data["agent_type_name"] == "dummy_agent"
 
 
 class TestAgentSerializer:
     def test_serves_the_schema_of_the_agents_own_type(self, agent, installed_agent_class):
         data = AgentSerializer(agent).data
 
-        assert data["agent_type_name"] == "Dummy Agent"
         assert data["config_schema"] == agent_type_config_schema(DummyAgent)
 
     def test_an_agent_whose_plugin_is_gone_has_no_schema(self, agent):

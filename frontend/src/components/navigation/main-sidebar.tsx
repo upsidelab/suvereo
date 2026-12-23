@@ -28,7 +28,7 @@ import {
 } from "@/components/navigation/main-sidebar-section.tsx";
 import { UserMenu } from "@/components/navigation/user-menu.tsx";
 import { dataSetSettings } from "@/lib/home.ts";
-import { DATA_SET_PAGES, INSTANCE_PAGES } from "@/lib/permissions/pages.ts";
+import { INSTANCE_PAGES } from "@/lib/permissions/pages.ts";
 import { useApplicationContext } from "@/lib/use-application-context.ts";
 
 function SidebarToggle() {
@@ -48,8 +48,13 @@ function SidebarToggle() {
   );
 }
 
-export function MainSidebar() {
-  const { dataSetId, dataSets, entityTypes, hasPermission, hasDataSetPermission } = useApplicationContext()!;
+export interface MainSidebarProps {
+  /** Where the page belongs when its address doesn't say: a run's conversation opens in Chat. */
+  section?: string;
+}
+
+export function MainSidebar({ section }: MainSidebarProps) {
+  const { dataSetId, dataSets, entityTypes, hasPermission, canOpen } = useApplicationContext()!;
   const { setOpenMobile } = useSidebar();
   const { pathname } = useLocation();
   const hasDataSetAccess = dataSets.length > 0;
@@ -58,11 +63,10 @@ export function MainSidebar() {
     setOpenMobile(false);
   }, [pathname, setOpenMobile]);
 
-  const canOpen = (page: keyof typeof DATA_SET_PAGES) =>
-    DATA_SET_PAGES[page].some((code) => hasDataSetPermission(code));
   const canOpenInstance = (page: keyof typeof INSTANCE_PAGES) =>
     INSTANCE_PAGES[page].some((code) => hasPermission(code));
-  const isUnder = (path: string) => pathname === path || pathname.startsWith(`${path}/`);
+  const location = section ?? pathname;
+  const isUnder = (path: string) => location === path || location.startsWith(`${path}/`);
 
   const dataSetPath = `/data-sets/${dataSetId}`;
   const settingsPath = dataSetId === null ? null : dataSetSettings(dataSetId, hasPermission);
@@ -84,10 +88,10 @@ export function MainSidebar() {
     },
     {
       title: "Conversations",
-      link: `${dataSetPath}/history`,
+      link: `${dataSetPath}/conversations`,
       icon: MessagesSquareIcon,
-      isVisible: canOpen("history"),
-      isActive: isUnder(`${dataSetPath}/history`),
+      isVisible: canOpen("conversations"),
+      isActive: isUnder(`${dataSetPath}/conversations`),
     },
     {
       title: "Agentic executions",

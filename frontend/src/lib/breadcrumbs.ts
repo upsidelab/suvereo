@@ -24,3 +24,15 @@ export function useBreadcrumbs(scope: Breadcrumbs["scope"], ...crumbs: Crumb[]) 
     return () => setBreadcrumbs(null);
   }, [serialized, setBreadcrumbs]);
 }
+
+export const SetOwnHeaderContext = createContext<(hasOwnHeader: boolean) => void>(() => {});
+
+/** For a page that names itself in a header of its own. The breadcrumbs still name the browser tab. */
+export function useOwnHeader() {
+  const setHasOwnHeader = useContext(SetOwnHeaderContext);
+
+  useLayoutEffect(() => {
+    setHasOwnHeader(true);
+    return () => setHasOwnHeader(false);
+  }, [setHasOwnHeader]);
+}

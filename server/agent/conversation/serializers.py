@@ -2,7 +2,7 @@ import logging
 
 from rest_framework import serializers
 
-from agent.models import Conversation, Message
+from agent.models import Agent, Conversation, Message
 from agent.models.conversation import ConversationFile
 from agent.serializers.configuration import AgentListSerializer
 
@@ -58,18 +58,28 @@ class ConversationSerializer(serializers.ModelSerializer):
     user_email = serializers.EmailField(source="user.email", read_only=True)
     user_first_name = serializers.CharField(source="user.first_name", read_only=True)
     user_last_name = serializers.CharField(source="user.last_name", read_only=True)
+    origin = serializers.ChoiceField(choices=Conversation.Origin.choices, read_only=True)
+    last_activity_at = serializers.DateTimeField(read_only=True)  # annotated by ConversationListView
 
     class Meta:
         model = Conversation
         fields = [
             "id",
             "started_at",
+            "last_activity_at",
             "summary",
             "agent",
             "user_email",
             "user_first_name",
             "user_last_name",
+            "origin",
         ]
+
+
+class ConversationAgentSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Agent
+        fields = ["id", "name", "dataset", "deleted_at"]
 
 
 class MessageFeedbackSerializer(serializers.ModelSerializer):
@@ -87,7 +97,6 @@ class MessageFeedbackSerializer(serializers.ModelSerializer):
 
 class MessagesSerializer(serializers.ModelSerializer):
     text = serializers.SerializerMethodField()
-    file_source = serializers.CharField(source="file.source", default=None, read_only=True)
 
     class Meta:
         model = Message
@@ -106,9 +115,11 @@ class ConversationContentSerializer(serializers.ModelSerializer):
     data_set_id = serializers.IntegerField(read_only=True)
     agent = AgentListSerializer()
     is_execution_conversation = serializers.SerializerMethodField()
+    agentic_execution_id = serializers.SerializerMethodField()
     user_email = serializers.EmailField(source="user.email", read_only=True)
     user_first_name = serializers.CharField(source="user.first_name", read_only=True)
     user_last_name = serializers.CharField(source="user.last_name", read_only=True)
+    origin = serializers.ChoiceField(choices=Conversation.Origin.choices, read_only=True)
 
     class Meta:
         model = Conversation
@@ -120,13 +131,19 @@ class ConversationContentSerializer(serializers.ModelSerializer):
             "history",
             "agent",
             "is_execution_conversation",
+            "agentic_execution_id",
             "user_email",
             "user_first_name",
             "user_last_name",
+            "origin",
         ]
 
     def get_is_execution_conversation(self, obj: Conversation) -> bool:
         return hasattr(obj, "agentic_execution")
+
+    # Annotated by ConversationView, only when the caller may open the run.
+    def get_agentic_execution_id(self, obj: Conversation) -> int | None:
+        return getattr(obj, "visible_agentic_execution_id", None)
 
 
 class ConversationFileSerializer(serializers.ModelSerializer):
