@@ -18,11 +18,13 @@ export class IntegrationsApiClient extends BaseApiClient {
   async startOAuth(
     dataSetId: number,
     type: string,
-    config: Record<string, unknown>
+    config: Record<string, unknown>,
+    signal?: AbortSignal
   ): Promise<{ authorizationUrl?: string; state?: string; expiresInMs: number; authorizationRequired: boolean; detail?: string }> {
     const response = await this.authenticatedFetch(`${this.apiBase}/api/data_sets/${dataSetId}/integrations/oauth/start/`, {
       method: "POST",
       body: JSON.stringify({ type, config }),
+      signal,
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
@@ -67,9 +69,10 @@ export class IntegrationsApiClient extends BaseApiClient {
     return (data as { config: Record<string, string> }).config;
   }
 
-  async getOAuthResult(state: string): Promise<{ status: string; config?: Record<string, string>; error?: string }> {
+  async getOAuthResult(state: string, signal?: AbortSignal): Promise<{ status: string; config?: Record<string, string>; error?: string }> {
     const response = await this.authenticatedFetch(
-      `${this.apiBase}/api/integrations/oauth/result/?state=${encodeURIComponent(state)}`
+      `${this.apiBase}/api/integrations/oauth/result/?state=${encodeURIComponent(state)}`,
+      { signal }
     );
     if (!response.ok) {
       const data = await response.json().catch(() => ({}));

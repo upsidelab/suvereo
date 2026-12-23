@@ -28,6 +28,8 @@ export interface JsonSchema {
   maxItems?: number;
   properties?: Record<string, JsonSchema>;
   required?: string[];
+  /** Ours: a setting that is kept, but isn't shown. */
+  hidden?: boolean;
 }
 
 export const isObject = (value: unknown): value is Record<string, unknown> =>
