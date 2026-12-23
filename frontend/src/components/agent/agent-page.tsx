@@ -9,7 +9,7 @@ import { useBreadcrumbs } from "@/lib/breadcrumbs.ts";
 import { useApplicationContext } from "@/lib/use-application-context.ts";
 import { NotFound } from "@/pages/not-found.tsx";
 import { AgentHeader } from "./agent-header.tsx";
-import { AgentOverview } from "./agent-overview.tsx";
+import { AgentOverview } from "./overview/agent-overview.tsx";
 import { agentPath, agentSettingsPath } from "./agent-paths.ts";
 import { useAgent } from "./hooks/use-agent.ts";
 import { useSettingsProblem } from "./hooks/use-settings-problem.ts";
