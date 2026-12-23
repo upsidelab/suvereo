@@ -25,14 +25,6 @@ export function useUploads(conversationId: number | undefined, agentId: number |
   // A file needs a conversation, so the first file of a new chat starts it.
   const startedConversation = useRef<Promise<number>>();
 
-  useEffect(() => {
-    if (conversationId !== undefined) return;
-    return () => {
-      startedConversation.current = undefined;
-      setFiles([]);
-    };
-  }, [conversationId, agentId]);
-
   const startConversation = () => {
     startedConversation.current ??= api.conversations().createConversation(agentId!).catch((error) => {
       startedConversation.current = undefined;
@@ -63,6 +55,18 @@ export function useUploads(conversationId: number | undefined, agentId: number |
     setFiles((previous) => [...previous, ...uploads]);
     uploads.forEach((file) => void upload(file));
   };
+
+  // The files went to a conversation with the agent chosen before, so another one needs them again.
+  const agentOfFiles = useRef(agentId);
+  const startOver = () => {
+    agentOfFiles.current = agentId;
+    startedConversation.current = undefined;
+    setFiles([]);
+    add(files.map(({ file }) => file));
+  };
+  useEffect(() => {
+    if (agentOfFiles.current !== agentId) startOver();
+  });
 
   const remove = (id: string) => setFiles((previous) => previous.filter((file) => file.id !== id));
 

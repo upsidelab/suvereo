@@ -25,6 +25,13 @@ export interface ChatState {
   unsent: UnsentMessage | null;
 }
 
+export interface ChatEvents {
+  /** Nobody looks at the chat and no answer is on its way. */
+  onIdle: (chat: Chat) => void;
+  /** The server has something new: a message, or the end of an answer. */
+  onActivity: () => void;
+}
+
 /**
  * A conversation as this tab knows it. It outlives its page while an answer is on its way, so that
  * coming back finds the answer where it is, and it never touches another conversation.
@@ -35,7 +42,7 @@ export class Chat {
   private hasGap = false;
   private readonly connection: ChatConnection;
 
-  constructor(private readonly id: number, private readonly onIdle: (chat: Chat) => void) {
+  constructor(private readonly id: number, private readonly events: ChatEvents) {
     this.connection = new ChatConnection(id, {
       onEvent: this.receive,
       onGap: () => {
@@ -44,7 +51,7 @@ export class Chat {
       },
       onStateChange: (connection) => this.update({ connection }),
       onDone: (answerId) => this.takeSavedAnswer(answerId),
-      onGiveUp: () => this.endTurn((turn) => failTurn(turn, NO_SIGN)),
+      onGiveUp: () => this.endTurn((turn) => ({ ...turn, notice: NO_SIGN, progress: null })),
     });
   }
 
@@ -94,6 +101,7 @@ export class Chat {
         ...turn,
         attachments: attachments.map((file, index) => ({ ...file, id: fileIds[index] })),
       }));
+      this.events.onActivity();
       if (this.isAnswering(key)) void this.connection.follow(task);
     } catch (error) {
       // Only the reply to the message was lost: its answer is already here.
@@ -163,6 +171,7 @@ export class Chat {
     this.connection.stop();
     this.changeLastTurn(change);
     this.update({ connection: "ok" });
+    this.events.onActivity();
     this.leaveIfIdle();
   }
 
@@ -181,7 +190,7 @@ export class Chat {
   }
 
   private leaveIfIdle(): void {
-    if (this.listeners.size === 0 && !this.isAnswering() && !this.state.unsent) this.onIdle(this);
+    if (this.listeners.size === 0 && !this.isAnswering() && !this.state.unsent) this.events.onIdle(this);
   }
 }
 

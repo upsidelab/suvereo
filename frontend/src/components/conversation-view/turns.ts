@@ -68,15 +68,31 @@ export const startTurn = (text: string, attachments: ChatFile[]): Turn =>
 
 export const isRunning = (turn: Turn | undefined): boolean => !!turn?.progress;
 
-export const failTurn = (turn: Turn, notice: string): Turn => ({ ...turn, notice, progress: null });
+const INCOMPLETE = "This answer is incomplete: the agent ran into an error.";
+
+/** A part of an answer stays, so what is said about it is that it isn't all. */
+const noticeFor = (answer: string, notice: string): string => (answer ? INCOMPLETE : notice);
+
+export const failTurn = (turn: Turn, notice: string): Turn => ({
+  ...turn,
+  notice: noticeFor(turn.answer, notice),
+  progress: null,
+});
 
 export const cutTurn = (turn: Turn): Turn =>
   turn.progress ? { ...turn, progress: { ...turn.progress, isCut: true } } : turn;
 
 /** Fills in what a dropped connection missed. The live steps know their tools, the saved ones don't. */
-export const completeTurn = (live: Turn, saved: Turn): Turn => ({
-  ...saved,
-  key: live.key,
-  steps: saved.steps.length > live.steps.length ? saved.steps : live.steps,
-  answer: saved.answer || live.answer,
-});
+export function completeTurn(live: Turn, saved: Turn): Turn {
+  const answer = saved.answer || live.answer;
+  const steps = saved.steps.length === live.steps.length
+    ? live.steps.map((step, index) => ({ ...step, words: saved.steps[index].words }))
+    : saved.steps.length > live.steps.length ? saved.steps : live.steps;
+  return {
+    ...saved,
+    key: live.key,
+    steps,
+    answer,
+    notice: saved.notice && noticeFor(answer, saved.notice),
+  };
+}
