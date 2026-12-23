@@ -1,7 +1,5 @@
 import { Fragment } from "react";
 import { Link } from "react-router-dom";
-import { PanelLeftOpenIcon } from "lucide-react";
-import { Button } from "@/components/ui/button.tsx";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -10,7 +8,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb.tsx";
-import { useSidebar } from "@/components/ui/sidebar.tsx";
+import { OpenSidebarButton } from "@/components/navigation/open-sidebar-button.tsx";
 import { Breadcrumbs, Crumb } from "@/lib/breadcrumbs.ts";
 import { useDocumentTitle } from "@/lib/document-title.ts";
 import { dataSetHome } from "@/lib/home.ts";
@@ -18,11 +16,12 @@ import { useApplicationContext } from "@/lib/use-application-context.ts";
 
 export interface TopBarProps {
   breadcrumbs: Breadcrumbs | null;
+  /** Set when the page has a header of its own; the browser tab still takes its name from here. */
+  isHidden: boolean;
 }
 
-export function TopBar({ breadcrumbs }: TopBarProps) {
+export function TopBar({ breadcrumbs, isHidden }: TopBarProps) {
   const { currentDataSet, entityTypes } = useApplicationContext()!;
-  const { isMobile, toggleSidebar } = useSidebar();
 
   const workspace: Crumb[] = currentDataSet
     ? [{ label: currentDataSet.name, to: dataSetHome(currentDataSet, entityTypes) ?? undefined }]
@@ -33,13 +32,11 @@ export function TopBar({ breadcrumbs }: TopBarProps) {
   const tabLabels = trail.filter(({ hiddenFromTab }) => !hiddenFromTab).map(({ label }) => label);
   useDocumentTitle(...tabLabels.reverse());
 
+  if (isHidden) return null;
+
   return (
     <header className="flex h-topbar shrink-0 items-center gap-2 pl-4 pr-3 md:pl-6">
-      {isMobile && (
-        <Button variant="ghost" size="icon-sm" onClick={toggleSidebar} aria-label="Open sidebar" className="text-icon">
-          <PanelLeftOpenIcon />
-        </Button>
-      )}
+      <OpenSidebarButton />
       <Breadcrumb className="min-w-0">
         <BreadcrumbList>
           {trail.map(({ label, to }, index) => (

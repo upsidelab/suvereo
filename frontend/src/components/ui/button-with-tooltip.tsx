@@ -1,18 +1,18 @@
 import { Button } from "@/components/ui/button.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip.tsx";
 import { ButtonProps } from "@/components/ui/button.tsx";
-import { ReactNode } from "react";
+import { forwardRef, ReactNode } from "react";
 
 export interface ButtonWithTooltipProps extends ButtonProps {
   tooltip: string;
   children: ReactNode;
 }
 
-export function ButtonWithTooltip({ tooltip, children, ...buttonProps }: ButtonWithTooltipProps) {
-  return (
+export const ButtonWithTooltip = forwardRef<HTMLButtonElement, ButtonWithTooltipProps>(
+  ({ tooltip, children, ...buttonProps }, ref) => (
     <Tooltip>
       <TooltipTrigger asChild>
-        <Button aria-label={tooltip} {...buttonProps}>
+        <Button ref={ref} aria-label={tooltip} {...buttonProps}>
           {children}
         </Button>
       </TooltipTrigger>
@@ -20,5 +20,6 @@ export function ButtonWithTooltip({ tooltip, children, ...buttonProps }: ButtonW
         <p>{tooltip}</p>
       </TooltipContent>
     </Tooltip>
-  );
-} 
+  ),
+);
+ButtonWithTooltip.displayName = "ButtonWithTooltip";

@@ -34,7 +34,7 @@ The server decides what is allowed; the frontend only hides what the user cannot
 
 - Use the `PERMISSIONS` constants from `src/lib/permissions/codes.ts`, never string literals. They mirror the server's public permission codes.
 - Gate routes in `main.tsx` with `RequirePermission` (`globalAnyOf`, `dataSetAnyOf`, `dataSetAccess`). It renders the not-found page and mounts nothing when access is missing.
-- Gate controls (buttons, menu items, table actions) with `hasPermission(code)` for global permissions and `hasDataSetPermission(code)` for the current data set, both from `useApplicationContext()`. Permissions are already loaded in the context; do not fetch them again.
+- Gate controls (buttons, menu items, table actions) with `hasPermission(code)` for global permissions and `hasDataSetPermission(code)` for the current data set, both from `useApplicationContext()`. `canOpen(page)`, from there too, tells whether a workspace page opens, for a link to it. Permissions are already loaded in the context; do not fetch them again.
 - A global permission and a data-set permission are not interchangeable. Use the one that matches how the server scopes the resource.
 
 ## API client
