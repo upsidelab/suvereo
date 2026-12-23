@@ -14,7 +14,7 @@ export function secondsSince(time: string): number {
   return Math.max(0, (Date.now() - Date.parse(time)) / 1000);
 }
 
-function calendarDaysSince(time: string): number {
+export function calendarDaysSince(time: string): number {
   const midnight = (date: Date) => date.setHours(0, 0, 0, 0);
   return Math.round((midnight(new Date()) - midnight(new Date(time))) / (DAY * 1000));
 }
