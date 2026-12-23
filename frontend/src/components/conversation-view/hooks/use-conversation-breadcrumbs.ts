@@ -11,12 +11,12 @@ export function useConversationBreadcrumbs(title: string, home: "run" | "list" |
   const { dataSetId, hasDataSetPermission, canOpen } = useApplicationContext()!;
 
   const section = () => {
-    if (canOpen("agentic-executions") && (home === "run" || !canOpen("history"))) {
+    if (canOpen("agentic-executions") && (home === "run" || !canOpen("conversations"))) {
       return { label: "Agentic executions", to: `/data-sets/${dataSetId}/agentic-executions` };
     }
     return hasDataSetPermission(PERMISSIONS.CONVERSATION.CONVERSE) && home !== "list"
       ? { label: "Chat", to: `/data-sets/${dataSetId}/chat/new` }
-      : { label: "Conversations", to: `/data-sets/${dataSetId}/history` };
+      : { label: "Conversations", to: `/data-sets/${dataSetId}/conversations` };
   };
 
   useBreadcrumbs("workspace", section(), ...(title ? [{ label: title, hiddenFromTab: true }] : []));

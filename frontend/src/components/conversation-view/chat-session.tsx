@@ -137,13 +137,13 @@ export function ChatSession({ dataSetId, conversationId }: ChatSessionProps) {
     );
   }
 
-  const conversationsPath = `/data-sets/${dataSetId}/history${state?.conversationsSearch ?? ""}`;
+  const conversationsPath = `/data-sets/${dataSetId}/conversations${state?.conversationsSearch ?? ""}`;
 
   return (
     <>
       <ChatHeader
         title={title}
-        conversationsPath={isSomeoneElses && canOpen("history") ? conversationsPath : undefined}
+        conversationsPath={isSomeoneElses && canOpen("conversations") ? conversationsPath : undefined}
       />
       <AnswerAnnouncer turn={chat.unsent ? undefined : turns[turns.length - 1]} connection={connection} />
       {conversation && <LoadedChat dataSetId={dataSetId} chat={chat} conversation={conversation} reason={reason} />}

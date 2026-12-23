@@ -88,10 +88,10 @@ export function MainSidebar({ section }: MainSidebarProps) {
     },
     {
       title: "Conversations",
-      link: `${dataSetPath}/history`,
+      link: `${dataSetPath}/conversations`,
       icon: MessagesSquareIcon,
-      isVisible: canOpen("history"),
-      isActive: isUnder(`${dataSetPath}/history`),
+      isVisible: canOpen("conversations"),
+      isActive: isUnder(`${dataSetPath}/conversations`),
     },
     {
       title: "Agentic executions",

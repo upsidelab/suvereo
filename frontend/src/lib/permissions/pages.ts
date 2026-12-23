@@ -5,14 +5,14 @@ import { PERMISSIONS } from "@/lib/permissions/codes.ts";
 export const DATA_SET_PAGES = {
   agents: [PERMISSIONS.AGENT.VIEW],
   chat: [PERMISSIONS.CONVERSATION.CONVERSE],
-  history: [PERMISSIONS.CONVERSATION.CONVERSE, PERMISSIONS.CONVERSATION.VIEW_ALL],
+  conversations: [PERMISSIONS.CONVERSATION.CONVERSE, PERMISSIONS.CONVERSATION.VIEW_ALL],
   "agentic-executions": [PERMISSIONS.AGENTIC_EXECUTION.CREATE, PERMISSIONS.AGENTIC_EXECUTION.VIEW_ALL],
   "always-on-agents": [PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.CREATE, PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.VIEW_ALL],
   integrations: [PERMISSIONS.INTEGRATION.VIEW],
 } as const;
 
 /** Runs have conversations too, so their readers open one; the server decides which ones each person may read. */
-export const CONVERSATION_READERS = [...DATA_SET_PAGES.history, ...DATA_SET_PAGES["agentic-executions"]] as const;
+export const CONVERSATION_READERS = [...DATA_SET_PAGES.conversations, ...DATA_SET_PAGES["agentic-executions"]] as const;
 
 export const INSTANCE_PAGES = {
   "data-sets": [PERMISSIONS.DATA_SET.ADD, PERMISSIONS.DATA_SET.CHANGE, PERMISSIONS.DATA_SET.DELETE],

@@ -38,7 +38,7 @@ function RecentContent({ panel, ...list }: RecentPanelProps) {
         <RecentList {...list} />
       </div>
       <Button asChild variant="ghost" size="sm" className="shrink-0 self-start">
-        <Link to={`/data-sets/${dataSetId}/history`}>
+        <Link to={`/data-sets/${dataSetId}/conversations`}>
           All conversations
           <ArrowRightIcon />
         </Link>
