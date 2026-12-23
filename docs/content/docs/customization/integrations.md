@@ -43,8 +43,12 @@ from suvereo_common.utils import RequiredFieldsModel
 
 class WikiConfig(RequiredFieldsModel):
     base_url: str = Field(title="Base URL", description="Base URL of the API")
-    api_key: str = Field(title="API key", description="Key used to authenticate")
+    api_key: str = Field(
+        title="API key", description="Key used to authenticate", json_schema_extra={"format": "password"}
+    )
 ```
+
+`"format": "password"` makes the form hide what is typed. It changes nothing in how the value is stored.
 
 ### Syncing content in
 
