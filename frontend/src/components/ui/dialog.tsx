@@ -51,9 +51,13 @@ const DialogContent = React.forwardRef<
   const returnFocus = (event: Event) => {
     onCloseAutoFocus?.(event)
     const opener = openerRef.current
-    if (!event.defaultPrevented && opener instanceof HTMLElement && opener !== document.body && opener.isConnected) {
-      event.preventDefault()
+    if (event.defaultPrevented || !(opener instanceof HTMLElement) || opener === document.body) return
+    event.preventDefault()
+    if (opener.isConnected) {
       opener.focus()
+    } else if (document.activeElement === document.body) {
+      // The row that opened the dialog was deleted, or its page was left.
+      document.getElementById("content")?.focus({ preventScroll: true })
     }
   }
 
