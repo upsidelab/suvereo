@@ -11,6 +11,8 @@ export class ApiError extends Error {
   }
 }
 
+export const isNotFound = (error: unknown) => error instanceof ApiError && error.response.status === 404;
+
 export function errorDetail(error: unknown, fallback: string): string {
   if (error instanceof ApiError) {
     const data = error.response.data;
