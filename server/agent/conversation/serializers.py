@@ -103,6 +103,7 @@ class ConversationContentSerializer(serializers.ModelSerializer):
     # This serializer returns conversation details extended with history.
     history = MessagesSerializer(many=True, source="messages")
 
+    data_set_id = serializers.IntegerField(read_only=True)
     agent = AgentListSerializer()
     is_execution_conversation = serializers.SerializerMethodField()
     user_email = serializers.EmailField(source="user.email", read_only=True)
@@ -113,6 +114,7 @@ class ConversationContentSerializer(serializers.ModelSerializer):
         model = Conversation
         fields = [
             "id",
+            "data_set_id",
             "started_at",
             "summary",
             "history",

@@ -5,6 +5,7 @@ import { ApiClient, TaskHandle } from "@/lib/api.ts";
 import { authenticationProviderInstance } from "@/lib/authentication-provider.ts";
 import { useApplicationContext } from "@/lib/use-application-context.ts";
 import { PERMISSIONS } from "@/lib/permissions/codes.ts";
+import { DATA_SET_PAGES } from "@/lib/permissions/pages.ts";
 
 import { PageMain } from "@/components/util/page-main.tsx";
 import { PageHeading } from "@/components/util/page-heading.tsx";
@@ -51,11 +52,11 @@ const api = new ApiClient(authenticationProviderInstance);
 const streamingEnabled = Boolean(import.meta.env.VITE_WS_BASE);
 
 export function ChatSession({ pendingMessage }: ChatSessionProps) {
-  const { chatId } = useParams();
+  const { id: dataSetInUrl, chatId } = useParams();
   const { dataSetId, account, hasDataSetPermission } = useApplicationContext()!;
   const navigate = useNavigate();
 
-  const [conversation, setConversation] = useState<ConversationSchema | null>(null);
+  const [loadedConversation, setConversation] = useState<ConversationSchema | null>(null);
   const [isConversationUnavailable, setIsConversationUnavailable] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isAgentLoading, setIsAgentLoading] = useState(false);
@@ -70,18 +71,29 @@ export function ChatSession({ pendingMessage }: ChatSessionProps) {
   const ws = useRef<WebSocket | null>(null);
 
   const conversationId = Number(chatId);
+  const isElsewhere = loadedConversation?.data_set_id !== undefined
+    && loadedConversation.data_set_id !== Number(dataSetInUrl);
+  const conversation = isElsewhere ? null : loadedConversation;
   const isAgentDeleted = !!conversation?.agent.deleted_at;
   const isAgentCorrupted = !!conversation?.agent.corrupted;
   const isExecutionConversation = !!conversation?.is_execution_conversation;
   const isOwnConversation = !conversation || conversation.user_email === account?.email;
   const canConverse = hasDataSetPermission(PERMISSIONS.CONVERSATION.CONVERSE);
-  const title = pendingMessage?.text || conversation?.summary;
+  const isLocked = isElsewhere || isAgentDeleted || isAgentCorrupted || isExecutionConversation || !isOwnConversation || !canConverse;
+  const title = pendingMessage?.text || conversation?.summary || (isExecutionConversation ? "Conversation of a run" : "");
+  const canOpen = (page: keyof typeof DATA_SET_PAGES) => DATA_SET_PAGES[page].some((code) => hasDataSetPermission(code));
+  const isUnderRuns = canOpen("agentic-executions") && (isExecutionConversation || !canOpen("history"));
+
+  const section = () => {
+    if (isUnderRuns) return { label: "Agentic executions", to: `/data-sets/${dataSetId}/agentic-executions` };
+    return canConverse
+      ? { label: "Chat", to: `/data-sets/${dataSetId}/chat/new` }
+      : { label: "Conversations", to: `/data-sets/${dataSetId}/history` };
+  };
 
   useBreadcrumbs(
     "workspace",
-    canConverse
-      ? { label: "Chat", to: `/data-sets/${dataSetId}/chat/new` }
-      : { label: "Conversations", to: `/data-sets/${dataSetId}/history` },
+    section(),
     ...(title ? [{ label: title, hiddenFromTab: true }] : []),
   );
 
@@ -137,7 +149,7 @@ export function ChatSession({ pendingMessage }: ChatSessionProps) {
 
   useEffect(() => {
     const loadAgentDetails = async () => {
-      if (!agentId || agentDetails) {
+      if (!agentId || agentDetails || isLocked) {
         return;
       }
 
@@ -150,7 +162,7 @@ export function ChatSession({ pendingMessage }: ChatSessionProps) {
     };
 
     loadAgentDetails();
-  }, [agentId, agentDetails]);
+  }, [agentId, agentDetails, isLocked]);
 
   const handleWebSocketMessage = (event: MessageEvent) => {
     const data = JSON.parse(event.data);
@@ -338,7 +350,7 @@ export function ChatSession({ pendingMessage }: ChatSessionProps) {
 
   const versions = useMemo(() => fileVersions(messages), [messages]);
 
-  if (isConversationUnavailable) {
+  if (isConversationUnavailable || isElsewhere) {
     return <NotFound />;
   }
 
@@ -348,20 +360,22 @@ export function ChatSession({ pendingMessage }: ChatSessionProps) {
       {conversation &&
         <>
           <PageHeading
-              title={title!}
+              title={title}
               description={`Chat with ${conversation.agent.name}`}
               className="sticky top-0 pt-4 bg-background z-10"
           >
-            <Button variant="outline" onClick={() => navigate(`/data-sets/${dataSetId}/chat/new/${encodeURIComponent(conversation.agent.id)}`)}>
-              <PlusIcon />
-              New Chat
-            </Button>
+            {canConverse && (
+              <Button variant="outline" onClick={() => navigate(`/data-sets/${dataSetId}/chat/new/${encodeURIComponent(conversation.agent.id)}`)}>
+                <PlusIcon />
+                New Chat
+              </Button>
+            )}
           </PageHeading>
           <ChatWindow
             className="pt-16"
             onSubmit={onMessageComposerSubmit}
             isLoading={isLoading}
-            conversationLocked={isAgentDeleted || isAgentCorrupted || isExecutionConversation || !isOwnConversation || !canConverse}
+            conversationLocked={isLocked}
             conversationId={conversationId}
             agentId={agentId}
             fileUploadEnabled={agentDetails?.file_upload}
@@ -404,6 +418,7 @@ export function ChatSession({ pendingMessage }: ChatSessionProps) {
                     variant={message.type === "human" ? "primary" : "secondary"}
                     questionId={message.type === "intermediate_step" ? null : message.id}
                     inMessageGroup={inMessageGroup}
+                    canGiveFeedback={isOwnConversation}
                   />
                 );
               })}

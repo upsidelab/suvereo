@@ -1,8 +1,9 @@
-import { MouseEvent, ReactNode, useEffect, useRef, useState } from "react";
+import { MouseEvent, ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { EmptyState } from "@/components/util/empty-state.tsx";
 import { PaginatedResult } from "@/lib/types.ts";
 import { isPastLastPage } from "@/lib/api-error.ts";
+import { plural } from "@/lib/text.ts";
 import { SkeletonLoader } from "@/components/util/skeleton-loader.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { Button } from "@/components/ui/button.tsx";
@@ -20,24 +21,37 @@ export const DEFAULT_PAGE_PARAM = "page";
 export const PAGE_SIZE = 25;
 
 interface PaginatedTableProps<T> {
-  loadItems: (page: number) => Promise<PaginatedResult<T> | undefined>;
+  /** The signal says that a background refresh is no longer wanted. */
+  loadItems: (page: number, signal?: AbortSignal) => Promise<PaginatedResult<T> | undefined>;
   itemsReloadDependencies?: unknown;
-  noItemsMessage: string;
+  /** Loads the rows again in the background when it changes: no skeleton, and the focus stays where it is. */
+  refreshSignal?: number;
+  /** Keeps the rows as they are, for an open menu in one of them; a refresh shows when it ends. */
+  holdRows?: boolean;
+  onItemsShown?: (items: PaginatedResult<T>) => void;
+  /** The title of a plain empty state. */
+  noItemsMessage?: string;
+  /** For an empty list that needs more than a title. */
+  emptyState?: ReactNode;
   tableFooter?: string;
-  tableHeaders: string[];
+  tableHeaders: ReactNode[];
   tableHeaderWidths?: string[];
+  tableHeaderClassNames?: string[];
   tableRow: (item: T, index: number) => ReactNode;
   pageParamName?: string;
 }
 
-const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
-
 export function PaginatedTable<T>({
                                     loadItems,
                                     itemsReloadDependencies,
+                                    refreshSignal,
+                                    holdRows = false,
+                                    onItemsShown,
                                     noItemsMessage,
+                                    emptyState,
                                     tableHeaders,
                                     tableHeaderWidths,
+                                    tableHeaderClassNames,
                                     tableRow,
                                     tableFooter,
                                     pageParamName = DEFAULT_PAGE_PARAM,
@@ -49,8 +63,12 @@ export function PaginatedTable<T>({
   const [isPastEnd, setIsPastEnd] = useState(false);
   const [hasFailed, setHasFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [shownLoadItems, setShownLoadItems] = useState(() => loadItems);
+  const [refreshedItems, setRefreshedItems] = useState<PaginatedResult<T> | null>(null);
   const pageWithItems = useRef<number | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const runningRefresh = useRef<AbortController | null>(null);
+  const hadFocus = useRef(false);
 
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedPage = Number(searchParams.get(pageParamName) ?? "1");
@@ -76,12 +94,15 @@ export function PaginatedTable<T>({
   };
   const goToPage = useRef(handlePageChange);
   goToPage.current = handlePageChange;
+  const reportItemsShown = useRef(onItemsShown);
+  reportItemsShown.current = onItemsShown;
 
   useEffect(() => {
     let isCurrent = true;
     const loadData = async () => {
       setIsLoading(true);
       setHasFailed(false);
+      setRefreshedItems(null);
       try {
         let loadedItems: PaginatedResult<T> | undefined;
         try {
@@ -103,6 +124,8 @@ export function PaginatedTable<T>({
         setTotalItems(count);
         setIsPastEnd(pastEnd);
         setLoadedPage(currentPage);
+        setShownLoadItems(() => loadItems);
+        reportItemsShown.current?.({ results, count });
       } catch (error) {
         console.error(error);
         if (isCurrent) setHasFailed(true);
@@ -114,6 +137,8 @@ export function PaginatedTable<T>({
     loadData();
     return () => {
       isCurrent = false;
+      runningRefresh.current?.abort();
+      runningRefresh.current = null;
     };
   }, [currentPage, loadItems, itemsReloadDependencies, attempt]);
 
@@ -127,7 +152,45 @@ export function PaginatedTable<T>({
   const lastItem = Math.min(currentPage * PAGE_SIZE, totalItems);
   const isFirstPage = currentPage === 1;
   const isLastPage = currentPage >= totalPages;
-  const isShowingCurrentPage = !isLoading && loadedPage === currentPage;
+  const isShowingCurrentPage = !isLoading && loadedPage === currentPage && shownLoadItems === loadItems;
+
+  const refresh = useRef(async () => {});
+  refresh.current = async () => {
+    if (!isShowingCurrentPage || hasFailed || isPastEnd || runningRefresh.current) return;
+    const request = new AbortController();
+    runningRefresh.current = request;
+    const isCurrent = () => runningRefresh.current === request;
+    try {
+      const loadedItems = await loadItems(currentPage, request.signal);
+      if (isCurrent() && loadedItems) setRefreshedItems(loadedItems);
+    } catch (error) {
+      // After any other failure the rows stay as they are until the next refresh.
+      if (isCurrent() && isPastLastPage(error)) setAttempt((previous) => previous + 1);
+    } finally {
+      if (isCurrent()) runningRefresh.current = null;
+    }
+  };
+
+  useEffect(() => {
+    refresh.current();
+  }, [refreshSignal]);
+
+  useEffect(() => {
+    if (!refreshedItems || holdRows) return;
+    hadFocus.current = document.activeElement !== document.body;
+    setItems(refreshedItems.results);
+    setTotalItems(refreshedItems.count);
+    setRefreshedItems(null);
+    reportItemsShown.current?.(refreshedItems);
+  }, [refreshedItems, holdRows]);
+
+  // The row that had the focus may be gone after a refresh.
+  useLayoutEffect(() => {
+    if (hadFocus.current && document.activeElement === document.body) {
+      listRef.current?.focus({ preventScroll: true });
+    }
+    hadFocus.current = false;
+  }, [items]);
 
   const content = () => {
     if (hasFailed && !isLoading) {
@@ -151,7 +214,7 @@ export function PaginatedTable<T>({
     }
 
     if (items.length === 0 && isShowingCurrentPage) {
-      return <EmptyState title={noItemsMessage} />;
+      return emptyState ?? (noItemsMessage && <EmptyState title={noItemsMessage} />);
     }
 
     return (
@@ -165,15 +228,15 @@ export function PaginatedTable<T>({
           {tableFooter && <TableCaption>{tableFooter}</TableCaption>}
           <TableHeader>
             <TableRow>
-              {tableHeaders.map((header, i) => <TableHead key={i}>{header}</TableHead>)}
+              {tableHeaders.map((header, i) => <TableHead key={i} className={tableHeaderClassNames?.[i]}>{header}</TableHead>)}
             </TableRow>
           </TableHeader>
           <TableBody>
             {items.map((item, index) => tableRow(item, index))}
           </TableBody>
         </Table>
-        <div className="mt-4 flex items-center justify-between gap-4 pl-1">
-          <p className="text-small text-fg-tertiary">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pl-1">
+          <p className="whitespace-nowrap text-small text-fg-tertiary">
             {firstItem === lastItem ? firstItem : `${firstItem}–${lastItem}`} of {totalItems}
           </p>
           {totalPages > 1 &&

@@ -484,7 +484,7 @@ class TestStartAgenticExecutionView:
         assert call_kwargs["agent"] == agent
         assert call_kwargs["user"] == user
         assert call_kwargs["execution_key"] == "dummy"
-        assert call_kwargs["validated_input"] == {"required_field": "hello", "optional_field": 10}
+        assert call_kwargs["validated_input"] == {"required_field": "hello"}
         assert call_kwargs["uploaded_files"] == []
 
     def test_dataset_outsider_cannot_start_an_execution(self, outsider_api_client, url):

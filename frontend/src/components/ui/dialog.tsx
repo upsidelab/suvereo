@@ -88,7 +88,7 @@ const DialogHeader = ({
 }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
     className={cn(
-      "flex flex-col gap-1 px-12 text-center sm:pl-0 sm:text-left",
+      "flex flex-col gap-1 pr-12",
       className
     )}
     {...props}

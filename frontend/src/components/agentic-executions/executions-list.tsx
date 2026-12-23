@@ -1,153 +1,139 @@
-import { useCallback, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
-import { TableCell, TableRow } from "@/components/ui/table.tsx";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select.tsx";
+import { useCallback, useRef, useState } from "react";
+import { useCanStartRuns } from "@/components/agentic-executions/hooks/use-can-start-runs.ts";
+import { useRefreshSignal } from "@/components/agentic-executions/hooks/use-refresh-signal.ts";
+import { useRunCounts } from "@/components/agentic-executions/hooks/use-run-counts.ts";
+import { RunsTab, useRunFilters } from "@/components/agentic-executions/hooks/use-run-filters.ts";
+import { InitialRun, NewRunDialog } from "@/components/agentic-executions/new-run-dialog.tsx";
+import { NoRuns } from "@/components/agentic-executions/no-runs.tsx";
+import { RunFilterBar } from "@/components/agentic-executions/run-filter-bar.tsx";
+import { RunRow } from "@/components/agentic-executions/run-row.tsx";
+import { useRunTypes } from "@/components/agentic-executions/run-types.ts";
+import { isActive, runAgentName } from "@/components/agentic-executions/runs.ts";
 import { Button } from "@/components/ui/button.tsx";
-import { Plus } from "lucide-react";
-import { DEFAULT_PAGE_PARAM, PaginatedTable } from "@/components/util/paginated-table.tsx";
-import { StatusIndicator } from "@/components/util/status-indicator.tsx";
-import { EXECUTION_STATUS } from "@/components/agentic-executions/statuses.ts";
-import { CreateExecutionModal } from "@/components/agentic-executions/create-execution-modal.tsx";
+import { Tabs, TabsContent } from "@/components/ui/tabs.tsx";
+import { EmptyState } from "@/components/util/empty-state.tsx";
+import { PaginatedTable } from "@/components/util/paginated-table.tsx";
 import { ApiClient } from "@/lib/api.ts";
 import { authenticationProviderInstance } from "@/lib/authentication-provider.ts";
-import { useApplicationContext } from "@/lib/use-application-context.ts";
-import { AgenticExecution } from "@/lib/types.ts";
-import { ApiError, isPastLastPage } from "@/lib/api-error.ts";
 import { PERMISSIONS } from "@/lib/permissions/codes.ts";
+import { AgenticExecution } from "@/lib/types.ts";
+import { useApplicationContext } from "@/lib/use-application-context.ts";
 
 const api = new ApiClient(authenticationProviderInstance);
 
-const STATUSES = Object.keys(EXECUTION_STATUS) as AgenticExecution["status"][];
+const NO_MATCH_TITLE: Record<RunsTab, string> = {
+  all: "No runs match these filters",
+  running: "No runs are running or waiting",
+  failed: "No failed runs",
+};
 
-export function ExecutionsList() {
-  const { availableAgents, dataSetId, hasDataSetPermission } = useApplicationContext()!;
-  const canCreateExecutions = hasDataSetPermission(PERMISSIONS.AGENTIC_EXECUTION.CREATE);
-  const canViewAllExecutions = hasDataSetPermission(PERMISSIONS.AGENTIC_EXECUTION.VIEW_ALL);
-  const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
+interface ExecutionsListProps {
+  dataSetId: number;
+}
 
-  const agentId = searchParams.get("agent_id") ? Number(searchParams.get("agent_id")) : undefined;
-  const status = searchParams.get("status") as AgenticExecution["status"] | undefined ?? undefined;
-  const hasActiveFilters = !!(agentId || status);
+export function ExecutionsList({ dataSetId }: ExecutionsListProps) {
+  const { availableAgents, isLoadingAgents, hasDataSetPermission } = useApplicationContext()!;
+  const canStartRuns = useCanStartRuns();
+  const canViewAll = hasDataSetPermission(PERMISSIONS.AGENTIC_EXECUTION.VIEW_ALL);
+  const runTypes = useRunTypes(canStartRuns);
 
-  const [hasItems, setHasItems] = useState(false);
-  const [modalOpen, setModalOpen] = useState(false);
-  const [isAccessDenied, setIsAccessDenied] = useState(false);
+  const filters = useRunFilters(canViewAll);
+  const { statuses, agentId, mine, isFiltered } = filters;
 
-  const agentName = (id: number) => availableAgents.find(a => a.id === id)?.name ?? `Agent #${id}`;
+  const [hasNoRuns, setHasNoRuns] = useState(false);
+  const [hasActiveRows, setHasActiveRows] = useState(false);
+  const [isRowMenuOpen, setIsRowMenuOpen] = useState(false);
+  const [isRunAgainOpen, setIsRunAgainOpen] = useState(false);
+  const [runToRepeat, setRunToRepeat] = useState<InitialRun>();
+  const listRef = useRef<HTMLDivElement>(null);
 
-  const setFilter = (key: string, value: string | undefined) => {
-    setSearchParams(prev => {
-      const next = new URLSearchParams(prev);
-      if (value) next.set(key, value);
-      else next.delete(key);
-      next.delete(DEFAULT_PAGE_PARAM);
-      return next;
-    });
-  };
+  const [isLive, setIsLive] = useState(false);
+  const refreshSignal = useRefreshSignal(isLive);
+  const shownRuns = useRef("");
+  const counts = useRunCounts({ datasetId: dataSetId, agentId, mine }, refreshSignal, shownRuns);
+  const hasActiveRuns = hasActiveRows || !!counts.running || !!counts.waiting;
+  const isMissingCounts = counts.running === undefined || counts.failed === undefined;
+  const shouldRefresh = hasActiveRuns || isMissingCounts;
+  if (shouldRefresh !== isLive) setIsLive(shouldRefresh);
 
   const loadItems = useCallback(
-    async (page: number) => {
-      if (dataSetId === null) {
-        return;
-      }
-
-      try {
-        const result = await api.agenticExecutions().list({ datasetId: dataSetId, agentId, status }, page);
-        setHasItems(result.count > 0);
-        setIsAccessDenied(false);
-        return result;
-      } catch (loadError) {
-        if (loadError instanceof ApiError && !isPastLastPage(loadError) && [403, 404].includes(loadError.response.status)) {
-          setIsAccessDenied(true);
-          return undefined;
-        }
-        throw loadError;
-      }
-    },
-    [dataSetId, agentId, status]
+    (page: number, signal?: AbortSignal) =>
+      api.agenticExecutions().list({ datasetId: dataSetId, agentId, statuses, mine }, page, signal),
+    [dataSetId, agentId, statuses, mine],
   );
 
+  const focusList = () => listRef.current?.focus({ preventScroll: true });
+  const clearFilters = () => {
+    focusList();
+    filters.clear();
+  };
+
+  const canRunAgain = (run: AgenticExecution) =>
+    run.status !== "in_progress" && runTypes.agents.some(({ agent, definitions }) =>
+      agent.id === run.agent && definitions.some(({ key }) => key === run.execution_key));
+
+  const runAgain = (run: AgenticExecution) => {
+    const initial = { agentId: run.agent, executionKey: run.execution_key, input: run.input };
+    setRunToRepeat(initial);
+    setIsRunAgainOpen(true);
+    // Only the run itself lists its files.
+    api.agenticExecutions().get(run.id)
+      .then(({ files }) => setRunToRepeat((current) =>
+        current === initial ? { ...initial, hadFiles: files.length > 0 } : current))
+      .catch((error: unknown) => console.error("Failed to look up the run's files:", error));
+  };
+
   return (
-    <div>
-      <div className="flex flex-wrap-reverse items-center gap-3 gap-y-10 mb-6">
-        {(hasItems || hasActiveFilters) && (
-          <>
-            <Select
-              value={agentId?.toString() ?? "all"}
-              onValueChange={v => setFilter("agent_id", v === "all" ? undefined : v)}
-            >
-              <SelectTrigger className="w-48">
-                <SelectValue placeholder="All agents" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All agents</SelectItem>
-                {availableAgents.map(a => (
-                  <SelectItem key={a.id} value={a.id.toString()}>{a.name}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            <Select
-              value={status ?? "all"}
-              onValueChange={v => setFilter("status", v === "all" ? undefined : v)}
-            >
-              <SelectTrigger className="w-48">
-                <SelectValue placeholder="All statuses" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All statuses</SelectItem>
-                {STATUSES.map(s => (
-                  <SelectItem key={s} value={s}>{EXECUTION_STATUS[s].label}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </>
-        )}
-
-        {canCreateExecutions && (
-          <Button className="ml-auto shrink-0" onClick={() => setModalOpen(true)}>
-            <Plus className="h-4 w-4" />New execution
-          </Button>
-        )}
-      </div>
-
-      {isAccessDenied ? (
-        <div className="text-center py-12">
-          <p className="text-lg font-medium text-fg-tertiary">
-            You don't have permission to view this data set's agentic executions.
-          </p>
-        </div>
-      ) : (
-        <PaginatedTable
-          loadItems={loadItems}
-          noItemsMessage={hasActiveFilters ? "No agentic executions match your criteria" : "No agentic executions created yet"}
-          tableHeaders={canViewAllExecutions
-            ? ["Status", "Agent", "Execution definition", "Owner", "Started", "Duration"]
-            : ["Status", "Agent", "Execution definition", "Started", "Duration"]}
-          tableHeaderWidths={canViewAllExecutions
-            ? ["11%", "21%", "21%", "21%", "16%", "10%"]
-            : ["11%", "26%", "26%", "26%", "11%"]}
-          tableRow={(item: AgenticExecution, index) => (
-            <TableRow
-              key={index}
-              onClick={() => navigate(`/data-sets/${dataSetId}/agentic-executions/${item.id}`)}
-              className="cursor-pointer"
-            >
-              <TableCell><StatusIndicator {...EXECUTION_STATUS[item.status]} /></TableCell>
-              <TableCell>{agentName(item.agent)}</TableCell>
-              <TableCell className="font-mono text-sm">{item.execution_key}</TableCell>
-              {canViewAllExecutions && <TableCell>{item.user_email}</TableCell>}
-              <TableCell>{new Date(item.started_at).toLocaleString("en-US")}</TableCell>
-              <TableCell>
-                {item.duration_seconds != null ? `${item.duration_seconds.toFixed(1)}s` : "—"}
-              </TableCell>
-            </TableRow>
-          )}
+    <Tabs activationMode="manual" value={filters.tab ?? ""} onValueChange={(tab) => filters.setTab(tab as RunsTab)}>
+      {!hasNoRuns && (
+        <RunFilterBar
+          filters={filters}
+          counts={counts}
+          canViewAll={canViewAll}
+          onClear={clearFilters}
+          focusList={focusList}
         />
       )}
+      <TabsContent ref={listRef} value={filters.tab ?? ""} tabIndex={-1}>
+        <PaginatedTable
+          loadItems={loadItems}
+          refreshSignal={refreshSignal}
+          holdRows={isRowMenuOpen}
+          onItemsShown={({ results, count }) => {
+            setHasNoRuns(!isFiltered && count === 0);
+            setHasActiveRows(results.some(isActive));
+            shownRuns.current = results.map(({ id, status }) => `${id}:${status}`).join();
+            if (runTypes.hasFailed) runTypes.retry();
+            // A menu that goes away with its row doesn't say that it closed.
+            setIsRowMenuOpen(false);
+          }}
+          emptyState={isFiltered ? (
+            <EmptyState
+              illustration="empty-list"
+              title={NO_MATCH_TITLE[agentId !== undefined || mine ? "all" : filters.tab ?? "all"]}
+            >
+              <Button variant="outline" onClick={clearFilters}>Show all runs</Button>
+            </EmptyState>
+          ) : (
+            <NoRuns canViewAll={canViewAll} canStartRuns={canStartRuns} hasNothingToRun={runTypes.isEmpty} />
+          )}
+          tableHeaders={["Run", "Status", "Started · duration", <span className="sr-only">Actions</span>]}
+          tableHeaderClassNames={["w-full lg:w-[42%]", "max-lg:hidden lg:w-[31%]", "max-lg:hidden", "w-12"]}
+          tableRow={(run) => (
+            <RunRow
+              key={run.id}
+              run={run}
+              path={`/data-sets/${dataSetId}/agentic-executions/${run.id}`}
+              agentName={agentId !== undefined || isLoadingAgents ? undefined : runAgentName(run, availableAgents)}
+              showsStarter={canViewAll}
+              onRunAgain={canRunAgain(run) ? () => runAgain(run) : undefined}
+              onMenuOpenChange={setIsRowMenuOpen}
+            />
+          )}
+        />
+      </TabsContent>
 
-      <CreateExecutionModal open={modalOpen} onOpenChange={setModalOpen} />
-    </div>
+      <NewRunDialog open={isRunAgainOpen} onOpenChange={setIsRunAgainOpen} initial={runToRepeat} />
+    </Tabs>
   );
 }

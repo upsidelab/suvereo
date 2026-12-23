@@ -48,7 +48,7 @@ PUBLIC_VIEWS = {
 SELF_SCOPED_VIEWS = {
     "account.views.accounts.AccountView": "the requesting user's account",
     "account.views.ws_ticket.WebSocketTicketView": "issues a ticket for the requesting user",
-    "agent.conversation.views.SupportedFileTypesView": "lists supported file extensions",
+    "agent.conversation.views.files.SupportedFileTypesView": "lists supported file extensions",
 }
 
 

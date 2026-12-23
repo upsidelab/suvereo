@@ -1,4 +1,3 @@
 {
-  "plugins/suvereo-common/suvereo_common/builder/default.py::CV002": 1,
-  "server/agent/conversation/views.py::CV002": 1
+  "plugins/suvereo-common/suvereo_common/builder/default.py::CV002": 1
 }

@@ -5,11 +5,12 @@ from datetime import datetime
 from django.contrib.auth import get_user_model
 from django.contrib.auth.base_user import AbstractBaseUser
 from django.db import models
-from django.db.models import Max, Q
+from django.db.models import Exists, Max, OuterRef, Q
 from suvereo_common.structures import LLMFile
 
 from account.authorization import PERMISSIONS, datasets_with_permission
 from agent.models.agent import Agent
+from agent.models.agentic_execution import AgenticExecution
 from catalog.models import DataSet
 
 
@@ -19,9 +20,16 @@ def conversation_file_path(instance: "ConversationFile", filename: str) -> str:
 
 class ConversationQuerySet(models.QuerySet):
     def visible_to(self, user: AbstractBaseUser) -> "ConversationQuerySet":
-        return self.filter(
-            Q(user=user) | Q(data_set__in=datasets_with_permission(user, PERMISSIONS.CONVERSATION.VIEW_ALL))
-        )
+        # A run's conversation holds its steps, so whoever may see the run may read it.
+        visible_run = AgenticExecution.objects.visible_to(user).filter(conversation=OuterRef("pk"))
+        return self.filter(self._own_or_granted(user) | Exists(visible_run))
+
+    def interactive_visible_to(self, user: AbstractBaseUser) -> "ConversationQuerySet":
+        return self.interactive().filter(self._own_or_granted(user))
+
+    @staticmethod
+    def _own_or_granted(user: AbstractBaseUser) -> Q:
+        return Q(user=user) | Q(data_set__in=datasets_with_permission(user, PERMISSIONS.CONVERSATION.VIEW_ALL))
 
     def interactive(self) -> "ConversationQuerySet":
         return self.exclude(agentic_execution__isnull=False).exclude(always_on_agent_instance__isnull=False)
@@ -37,6 +45,11 @@ class ConversationManager(models.Manager.from_queryset(ConversationQuerySet)):
 
 
 class Conversation(models.Model):
+    # Who started it, not how: a service account's work is "api", a person's is "panel" even through the API.
+    class Origin(models.TextChoices):
+        PANEL = "panel"
+        API = "api"
+
     user = models.ForeignKey(get_user_model(), on_delete=models.PROTECT)
     started_at = models.DateTimeField(auto_now_add=True)
     data_set = models.ForeignKey(DataSet, on_delete=models.PROTECT, null=False)
@@ -56,6 +69,10 @@ class Conversation(models.Model):
 
     objects = ConversationManager()
     all_objects = ConversationQuerySet.as_manager()
+
+    @property
+    def origin(self) -> "Conversation.Origin":
+        return self.Origin.API if self.user.is_service_account else self.Origin.PANEL
 
     @property
     def is_interactive(self) -> bool:

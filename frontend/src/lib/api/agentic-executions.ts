@@ -1,14 +1,33 @@
 import { BaseApiClient } from "@/lib/api/base.ts";
-import { AgenticExecution, AgenticExecutionDetail, ExecutionDefinition, PaginatedResult } from "@/lib/types.ts";
+import {
+  AgenticExecution,
+  AgenticExecutionDetail,
+  AgenticExecutionStatus,
+  ExecutionDefinition,
+  PaginatedResult,
+} from "@/lib/types.ts";
 import { ApiError } from "@/lib/api-error.ts";
 
+export interface AgenticExecutionFilters {
+  datasetId?: number;
+  agentId?: number;
+  statuses?: AgenticExecutionStatus[];
+  /** Only the runs the signed-in person started. */
+  mine?: boolean;
+}
+
 export class AgenticExecutionsApiClient extends BaseApiClient {
-  async list(filters?: { datasetId?: number; agentId?: number; status?: string }, page: number = 1): Promise<PaginatedResult<AgenticExecution>> {
+  async list(
+    filters?: AgenticExecutionFilters,
+    page: number = 1,
+    signal?: AbortSignal,
+  ): Promise<PaginatedResult<AgenticExecution>> {
     const params = new URLSearchParams({ page: page.toString() });
     if (filters?.datasetId) params.set("dataset_id", filters.datasetId.toString());
-    if (filters?.agentId) params.set("agent_id", filters.agentId.toString());
-    if (filters?.status) params.set("status", filters.status);
-    const response = await this.authenticatedFetch(`${this.apiBase}/api/agentic-executions/?${params}`);
+    if (filters?.agentId !== undefined) params.set("agent_id", filters.agentId.toString());
+    if (filters?.statuses?.length) params.set("status", filters.statuses.join(","));
+    if (filters?.mine) params.set("mine", "true");
+    const response = await this.authenticatedFetch(`${this.apiBase}/api/agentic-executions/?${params}`, { signal });
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
       throw new ApiError(`Failed to list agentic executions: ${response.statusText}`, {
@@ -43,7 +62,7 @@ export class AgenticExecutionsApiClient extends BaseApiClient {
     return await response.json() as ExecutionDefinition[];
   }
 
-  async create(agentId: number, data: { execution_key: string; input: Record<string, unknown>; files?: File[] }): Promise<AgenticExecution> {
+  async create(agentId: number, data: { execution_key: string; input: Record<string, unknown>; files?: File[] }): Promise<AgenticExecutionDetail> {
     const { execution_key, input, files } = data;
     let response: Response;
 
@@ -72,6 +91,6 @@ export class AgenticExecutionsApiClient extends BaseApiClient {
       });
     }
 
-    return await response.json() as AgenticExecution;
+    return await response.json() as AgenticExecutionDetail;
   }
 }

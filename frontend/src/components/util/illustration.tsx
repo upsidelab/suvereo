@@ -3,10 +3,13 @@ import emptyList from "@/assets/illustrations/empty-list.png";
 import emptyListDark from "@/assets/illustrations/empty-list-dark.png";
 import noAccess from "@/assets/illustrations/no-access.png";
 import noAccessDark from "@/assets/illustrations/no-access-dark.png";
+import noRuns from "@/assets/illustrations/no-runs.png";
+import noRunsDark from "@/assets/illustrations/no-runs-dark.png";
 
 const SCENES = {
   "empty-list": { light: emptyList, dark: emptyListDark },
   "no-access": { light: noAccess, dark: noAccessDark },
+  "no-runs": { light: noRuns, dark: noRunsDark },
 } as const;
 
 export type IllustrationScene = keyof typeof SCENES;

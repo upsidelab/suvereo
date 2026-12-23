@@ -7,7 +7,6 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from utils.views.task_status import TaskStatusView
 
-from account.authorization import PERMISSIONS, has_dataset_perm
 from agent.conversation.tasks import TaskType
 from agent.models import Conversation
 from agent.task_status.serializers import FileUploadTaskStatusSerializer, MessagePushTaskStatusSerializer
@@ -18,13 +17,7 @@ class ConversationTaskStatusView(TaskStatusView):
         if not isinstance(result, dict) or result.get("task_type") != self.task_type:
             return False
 
-        conversation = Conversation.objects.select_related("data_set").filter(id=result.get("conversation_id")).first()
-        if conversation is None:
-            return False
-
-        return conversation.user_id == user.id or has_dataset_perm(
-            user, PERMISSIONS.CONVERSATION.VIEW_ALL, conversation.data_set
-        )
+        return Conversation.objects.visible_to(user).filter(id=result.get("conversation_id")).exists()
 
 
 class FileUploadStatusView(ConversationTaskStatusView):

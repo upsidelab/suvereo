@@ -41,7 +41,7 @@ class TestAskingWhileAnswering:
 
     @pytest.fixture
     def apply_async(self):
-        with patch("agent.conversation.views.respond_to_user_message_task.apply_async") as apply_async:
+        with patch("agent.conversation.views.conversations.respond_to_user_message_task.apply_async") as apply_async:
             apply_async.return_value = type("obj", (), {"id": "fake-task-id"})
             yield apply_async
 

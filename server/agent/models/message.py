@@ -4,6 +4,13 @@ from django.db import models
 from agent.models.conversation import Conversation, ConversationFile
 
 
+class MessageQuerySet(models.QuerySet):
+    def readable(self) -> "MessageQuerySet":
+        return self.exclude(type=Message.MessageType.FUNCTION).exclude(
+            type=Message.MessageType.INTERMEDIATE_STEP, text=""
+        )
+
+
 class Message(models.Model):
     class MessageType(models.TextChoices):
         FUNCTION = "function"
@@ -35,6 +42,8 @@ class Message(models.Model):
     file = models.ForeignKey(
         ConversationFile, null=True, blank=True, on_delete=models.SET_NULL, related_name="messages"
     )
+
+    objects = MessageQuerySet.as_manager()
 
     @property
     def langchain_type(self) -> str:

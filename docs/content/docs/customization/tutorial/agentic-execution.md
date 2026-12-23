@@ -428,7 +428,7 @@ Rebuild and restart with `docker compose up -d --build`.
 
 You need the id of a user that the sample source created, for example `anna.kowalska@example.com`. The list of users, `GET /api/users`, returns the ids.
 
-**From the UI.** Go to **Configure** → **Agentic Executions**, choose **New Execution**, select the nutrition assistant and **Weekly meal plan**, and enter the user id and the number of days. The detail view refreshes while the execution runs. See [Agentic executions](/docs/management/agentic-executions).
+**From the UI.** Open **Agentic executions** in the left sidebar, click **New run**, pick **Weekly meal plan** under the nutrition assistant, and enter the user id and the number of days. The page of the run updates while the agent works. See [Agentic executions](/docs/management/agentic-executions).
 
 **From the API.** List the execution types of the agent to see the input schema generated from `WeeklyMealPlanInput`, then start one. Replace `7` with the id of your agent:
 

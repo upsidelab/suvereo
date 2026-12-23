@@ -11,6 +11,9 @@ export const DATA_SET_PAGES = {
   integrations: [PERMISSIONS.INTEGRATION.VIEW],
 } as const;
 
+/** Runs have conversations too, so their readers open one; the server decides which ones each person may read. */
+export const CONVERSATION_READERS = [...DATA_SET_PAGES.history, ...DATA_SET_PAGES["agentic-executions"]] as const;
+
 export const INSTANCE_PAGES = {
   "data-sets": [PERMISSIONS.DATA_SET.ADD, PERMISSIONS.DATA_SET.CHANGE, PERMISSIONS.DATA_SET.DELETE],
   users: [PERMISSIONS.USER.VIEW],
