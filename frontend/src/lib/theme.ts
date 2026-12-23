@@ -1,3 +1,5 @@
+import { readStored, writeStored } from "@/lib/storage.ts"
+
 export type ThemePreference = "light" | "dark" | "system"
 
 // index.html reads the same key to set the theme before the first paint.
@@ -6,24 +8,12 @@ const STORAGE_KEY = "suvereo.theme"
 const systemPrefersDark = window.matchMedia("(prefers-color-scheme: dark)")
 
 export function themePreference(): ThemePreference {
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY)
-    return stored === "light" || stored === "dark" ? stored : "system"
-  } catch {
-    return "system"
-  }
+  const stored = readStored(STORAGE_KEY)
+  return stored === "light" || stored === "dark" ? stored : "system"
 }
 
 export function setThemePreference(preference: ThemePreference): void {
-  try {
-    if (preference === "system") {
-      localStorage.removeItem(STORAGE_KEY)
-    } else {
-      localStorage.setItem(STORAGE_KEY, preference)
-    }
-  } catch {
-    // Storage can be blocked; the choice then lasts until the page reloads.
-  }
+  writeStored(STORAGE_KEY, preference === "system" ? null : preference)
   applyTheme(preference)
 }
 

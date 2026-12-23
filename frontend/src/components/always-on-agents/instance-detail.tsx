@@ -14,6 +14,7 @@ import { useApplicationContext } from "@/lib/use-application-context.ts";
 import { AlwaysOnEventStatus, AlwaysOnInstanceDetail, AlwaysOnInstanceStatus } from "@/lib/types.ts";
 import { ApiError } from "@/lib/api-error.ts";
 import { PERMISSIONS } from "@/lib/permissions/codes.ts";
+import { useBreadcrumbs } from "@/lib/breadcrumbs.ts";
 
 const api = new ApiClient(authenticationProviderInstance);
 const REFRESH_MS = 5000;
@@ -34,6 +35,11 @@ export function InstanceDetail() {
   const [busy, setBusy] = useState(false);
   const [terminateOpen, setTerminateOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useBreadcrumbs(
+    "workspace",
+    { label: "Always-on agents", to: `/data-sets/${dataSetId}/always-on-agents` },
+    { label: instance?.alwaysOnAgentKey ?? `Instance #${instanceId}` },
+  );
 
   const agentName = (id: number) => availableAgents.find(a => a.id === id)?.name ?? `Agent #${id}`;
 

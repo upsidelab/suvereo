@@ -7,42 +7,12 @@ import { authenticationProviderInstance } from "@/lib/authentication-provider.ts
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { ApiClient } from "@/lib/api.ts";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert.tsx";
-import { PERMISSIONS } from "@/lib/permissions/codes.ts";
 
 const api = new ApiClient(authenticationProviderInstance);
 
-async function firstAgentId(dataSetId: number): Promise<number | undefined> {
-  try {
-    const agents = await api.agents().getDatasetAvailableAgents(dataSetId);
-    return agents?.[0]?.id;
-  } catch {
-    // Listing agents needs `agent.view`, which a signed-in user may not hold.
-    return undefined;
-  }
-}
-
-/**
- * Where to send a user who has just signed in: straight into a conversation when they can hold
- * one, and the start page otherwise - `protectedLoginLoader` decides from there, so no permission
- * rule is duplicated here.
- */
-async function landingPage(): Promise<string> {
-  const dataSets = await api.dataSets().getDataSets();
-  const dataSet = dataSets[0];
-
-  if (!dataSet || !dataSet.permissions.includes(PERMISSIONS.CONVERSATION.CONVERSE)) {
-    return '/';
-  }
-
-  const agentId = await firstAgentId(dataSet.id!);
-  return agentId
-    ? `/data-sets/${dataSet.id}/chat/new/${agentId}`
-    : `/data-sets/${dataSet.id}/chat/new`;
-}
-
-function returnPath(next: string | null): string | null {
+function returnPath(next: string | null): string {
   if (!next || !next.startsWith('/') || next.startsWith('//') || next.startsWith('/\\')) {
-    return null;
+    return '/';
   }
   return next;
 }
@@ -69,15 +39,7 @@ export function LoginForm({ className, ...props }: HTMLAttributes<HTMLDivElement
       return;
     }
 
-    try {
-      navigate(returnPath(searchParams.get('next')) ?? await landingPage());
-    } catch {
-      // Signing in worked, so this is never a credentials error - the root loader takes over from
-      // the start page.
-      navigate('/');
-    } finally {
-      setIsLoading(false);
-    }
+    navigate(returnPath(searchParams.get('next')));
   }
 
   return (

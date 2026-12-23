@@ -26,9 +26,9 @@ export function ChatWindow({
   fileUploadEnabled
 }: ChatWindowProps) {
   return (
-    <div className={cn("flex flex-col h-full px-4", className)}>
+    <div className={cn("flex grow flex-col px-4", className)}>
       {children}
-      <div className="bottom-0 sticky flex-shrink-0 pb-4">
+      <div className="bottom-0 sticky flex-shrink-0 bg-background pb-4">
         <MessageComposer
           onSubmit={onSubmit}
           isLoading={isLoading}

@@ -1,43 +1,23 @@
-import { StrictMode } from 'react';
+import { ComponentType, StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
 import { createBrowserRouter, LoaderFunctionArgs, redirect, RouterProvider } from "react-router-dom";
-import { ChatHistory } from "@/pages/data-sets/(id)/history.tsx";
-import { Chat } from "@/pages/data-sets/(id)/chat/index.tsx";
-import { LoginPage } from "@/pages/login.tsx";
-import { OAuthCompletePage } from "@/pages/oauth-complete.tsx";
 import { authenticationProviderInstance } from "@/lib/authentication-provider.ts";
 import { followThemeChanges } from "@/lib/theme.ts";
-import { ApiConnectionIndex } from "@/pages/service-accounts/index.tsx";
-import { NoDataSets } from "@/pages/no-data-sets.tsx";
 import { ErrorPage } from "@/pages/error.tsx";
 import { ApiClient } from "@/lib/api.ts";
-import { NewDataSet } from "@/pages/data-sets/new.tsx";
-import { DataSetsIndex } from "@/pages/data-sets";
-import { EditDataSet } from "@/pages/data-sets/(id)/edit.tsx";
-import { IndexDataSetUsers } from "@/pages/data-sets/(id)/users.tsx";
-import { IndexDataSetIntegrations } from "@/pages/data-sets/(id)/integrations.tsx";
-import { UsersIndex } from "@/pages/users";
-import { RolesIndex } from "@/pages/roles";
-import { OnboardingIndex } from "@/pages/onboarding";
-import AgentsPage from "@/pages/data-sets/(id)/agents";
-import { AgenticExecutionsPage } from "@/pages/data-sets/(id)/agentic-executions/index.tsx";
-import { AlwaysOnAgentsPage } from "@/pages/data-sets/(id)/always-on-agents/index.tsx";
-import { AlwaysOnInstanceDetailPage } from "@/pages/data-sets/(id)/always-on-agents/(id)/index.tsx";
-import { AlwaysOnInstanceEventsPage } from "@/pages/data-sets/(id)/always-on-agents/(id)/events/index.tsx";
-import { AgenticExecutionDetailPage } from "@/pages/data-sets/(id)/agentic-executions/(id)/index.tsx";
-import { EntityRecordsPage } from "@/pages/data-sets/(id)/entities/[slug].tsx";
 import { PERMISSIONS } from "@/lib/permissions/codes.ts";
 import { ApiError } from "@/lib/api-error.ts";
-import { ROOT_ROUTE_ID } from "@/lib/root-route.ts";
-import { RequirePermission } from "@/components/util/require-permission.tsx";
+import { NO_DATA_SETS_PATH, ROOT_ROUTE_ID } from "@/lib/root-route.ts";
+import { homePath } from "@/lib/home.ts";
+import { DATA_SET_PAGES, INSTANCE_PAGES } from "@/lib/permissions/pages.ts";
+import { RequirePermission, RequirePermissionProps } from "@/components/util/require-permission.tsx";
 import { Toaster } from "@/components/ui/sonner.tsx";
-import { NotFound } from "@/pages/not-found.tsx";
+import { LoadingPage } from "@/pages/loading.tsx";
+import { NotFoundPage } from "@/pages/not-found.tsx";
 
 const api = new ApiClient(authenticationProviderInstance);
-
-const NO_DATA_SETS_PATH = "/no-data-sets";
 
 const loginLoader = async () => {
   return authenticationProviderInstance.isAuthenticated() ? redirect("/") : null;
@@ -51,7 +31,7 @@ const loginPath = (returnTo: string, sessionExpired: boolean) => {
   return `/login?${params}`;
 };
 
-const pathOf = (url: URL | Location) => `${url.pathname}${url.search}`;
+const pathOf = (url: { pathname: string; search: string }) => `${url.pathname}${url.search}`;
 
 const signOutAndReturnToLogin = (request: Request) => {
   authenticationProviderInstance.logout();
@@ -63,9 +43,13 @@ const protectedLoginLoader = async ({ request }: LoaderFunctionArgs) => {
     return redirect(loginPath(pathOf(new URL(request.url)), false));
   }
 
-  let apiDataSets;
+  const isHome = new URL(request.url).pathname === "/";
+  let apiDataSets, account;
   try {
-    apiDataSets = await api.dataSets().getDataSets();
+    [apiDataSets, account] = await Promise.all([
+      api.dataSets().getDataSets(),
+      isHome ? api.getAccount() : null,
+    ]);
   } catch (loadError) {
     // A token that no longer authenticates would otherwise bounce between here and `loginLoader`.
     if (loadError instanceof ApiError && loadError.response.status === 401) {
@@ -78,15 +62,12 @@ const protectedLoginLoader = async ({ request }: LoaderFunctionArgs) => {
     return signOutAndReturnToLogin(request);
   }
 
-  // Without a data set the index has nothing to show, so it becomes onboarding for whoever can
-  // create one and the no-data-sets landing for everyone else. Every other path is left to its own
-  // guard - a global screen the user holds still opens, anything else renders the 404 page.
-  if (apiDataSets.length === 0 && new URL(request.url).pathname === "/") {
-    const accountData = await api.getAccount();
-    return redirect(accountData.permissions.includes(PERMISSIONS.DATA_SET.ADD) ? "/onboarding" : NO_DATA_SETS_PATH);
-  }
+  return account ? redirect(homePath(apiDataSets, account)) : { dataSets: apiDataSets };
+};
 
-  return { dataSets: apiDataSets };
+const page = (load: () => Promise<ComponentType>, access?: Omit<RequirePermissionProps, "children">) => async () => {
+  const Page = await load();
+  return { element: access ? <RequirePermission {...access}><Page /></RequirePermission> : <Page /> };
 };
 
 const router = createBrowserRouter([
@@ -101,15 +82,11 @@ const router = createBrowserRouter([
     errorElement: <ErrorPage />,
     children: [
       {
-        path: "/",
-        element: <Chat />
-      },
-      {
+        // Conversations open here too, so the page takes the codes of both.
         path: '/data-sets/:id/chat',
-        element: (
-          <RequirePermission dataSetAnyOf={[PERMISSIONS.CONVERSATION.CONVERSE, PERMISSIONS.CONVERSATION.VIEW_ALL]}>
-            <Chat />
-          </RequirePermission>
+        lazy: page(
+          () => import("@/pages/data-sets/(id)/chat/index.tsx").then((m) => m.Chat),
+          { dataSetAnyOf: DATA_SET_PAGES.history },
         ),
         children: [
           { path: 'new' },
@@ -119,160 +96,141 @@ const router = createBrowserRouter([
       },
       {
         path: '/data-sets/:id/history',
-        element: (
-          <RequirePermission dataSetAnyOf={[PERMISSIONS.CONVERSATION.CONVERSE, PERMISSIONS.CONVERSATION.VIEW_ALL]}>
-            <ChatHistory />
-          </RequirePermission>
+        lazy: page(
+          () => import("@/pages/data-sets/(id)/history.tsx").then((m) => m.ChatHistory),
+          { dataSetAnyOf: DATA_SET_PAGES.history },
         )
       },
       {
         path: '/data-sets',
-        element: <DataSetsIndex />
+        lazy: page(
+          () => import("@/pages/data-sets").then((m) => m.DataSetsIndex),
+          { globalAnyOf: INSTANCE_PAGES["data-sets"] },
+        )
       },
       {
         path: '/data-sets/new',
-        element: (
-          <RequirePermission globalAnyOf={[PERMISSIONS.DATA_SET.ADD]}>
-            <NewDataSet />
-          </RequirePermission>
+        lazy: page(
+          () => import("@/pages/data-sets/new.tsx").then((m) => m.NewDataSet),
+          { globalAnyOf: [PERMISSIONS.DATA_SET.ADD] },
         )
       },
       {
         path: '/data-sets/:id/edit',
-        element: (
-          <RequirePermission dataSetAccess>
-            <EditDataSet />
-          </RequirePermission>
+        lazy: page(
+          () => import("@/pages/data-sets/(id)/edit.tsx").then((m) => m.EditDataSet),
+          { dataSetAccess: true },
         )
       },
       {
         path: '/data-sets/:id/users',
-        element: (
-          <RequirePermission globalAnyOf={[PERMISSIONS.DATA_SET_ROLE.ASSIGN]}>
-            <IndexDataSetUsers />
-          </RequirePermission>
+        lazy: page(
+          () => import("@/pages/data-sets/(id)/users.tsx").then((m) => m.IndexDataSetUsers),
+          { globalAnyOf: [PERMISSIONS.DATA_SET_ROLE.ASSIGN] },
         )
       },
       {
         path: '/data-sets/:id/integrations',
-        element: (
-          <RequirePermission dataSetAnyOf={[PERMISSIONS.INTEGRATION.VIEW]}>
-            <IndexDataSetIntegrations />
-          </RequirePermission>
+        lazy: page(
+          () => import("@/pages/data-sets/(id)/integrations.tsx").then((m) => m.IndexDataSetIntegrations),
+          { dataSetAnyOf: DATA_SET_PAGES.integrations },
         )
       },
       {
         path: '/data-sets/:id/entities/:slug',
-        element: (
-          <RequirePermission dataSetAccess>
-            <EntityRecordsPage />
-          </RequirePermission>
+        lazy: page(
+          () => import("@/pages/data-sets/(id)/entities/[slug].tsx").then((m) => m.EntityRecordsPage),
+          { dataSetAccess: true },
         )
       },
       {
         path: '/service-accounts',
-        element: (
-          <RequirePermission globalAnyOf={[PERMISSIONS.SERVICE_ACCOUNT.VIEW]}>
-            <ApiConnectionIndex />
-          </RequirePermission>
+        lazy: page(
+          () => import("@/pages/service-accounts/index.tsx").then((m) => m.ApiConnectionIndex),
+          { globalAnyOf: INSTANCE_PAGES["service-accounts"] },
         )
       },
       {
         path: '/users',
-        element: (
-          <RequirePermission globalAnyOf={[PERMISSIONS.USER.VIEW]}>
-            <UsersIndex />
-          </RequirePermission>
+        lazy: page(
+          () => import("@/pages/users").then((m) => m.UsersIndex),
+          { globalAnyOf: INSTANCE_PAGES.users },
         )
       },
       {
         path: '/roles',
-        element: (
-          <RequirePermission globalAnyOf={[PERMISSIONS.GLOBAL_ROLE.VIEW, PERMISSIONS.DATA_SET_ROLE.VIEW, PERMISSIONS.GROUP.VIEW]}>
-            <RolesIndex />
-          </RequirePermission>
+        lazy: page(
+          () => import("@/pages/roles").then((m) => m.RolesIndex),
+          { globalAnyOf: INSTANCE_PAGES.roles },
         )
       },
       {
         path: '/data-sets/:dataSetId/agents',
-        element: (
-          <RequirePermission dataSetAnyOf={[PERMISSIONS.AGENT.VIEW]}>
-            <AgentsPage />
-          </RequirePermission>
+        lazy: page(
+          () => import("@/pages/data-sets/(id)/agents").then((m) => m.default),
+          { dataSetAnyOf: DATA_SET_PAGES.agents },
         )
       },
       {
         path: '/data-sets/:id/agentic-executions',
-        element: (
-          <RequirePermission
-            dataSetAnyOf={[PERMISSIONS.AGENTIC_EXECUTION.CREATE, PERMISSIONS.AGENTIC_EXECUTION.VIEW_ALL]}
-          >
-            <AgenticExecutionsPage />
-          </RequirePermission>
+        lazy: page(
+          () => import("@/pages/data-sets/(id)/agentic-executions/index.tsx").then((m) => m.AgenticExecutionsPage),
+          { dataSetAnyOf: DATA_SET_PAGES["agentic-executions"] },
         )
       },
       {
         path: '/data-sets/:id/agentic-executions/:executionId',
-        element: (
-          <RequirePermission
-            dataSetAnyOf={[PERMISSIONS.AGENTIC_EXECUTION.CREATE, PERMISSIONS.AGENTIC_EXECUTION.VIEW_ALL]}
-          >
-            <AgenticExecutionDetailPage />
-          </RequirePermission>
+        lazy: page(
+          () => import("@/pages/data-sets/(id)/agentic-executions/(id)/index.tsx").then((m) => m.AgenticExecutionDetailPage),
+          { dataSetAnyOf: DATA_SET_PAGES["agentic-executions"] },
         )
       },
       {
         path: '/data-sets/:id/always-on-agents',
-        element: (
-          <RequirePermission
-            dataSetAnyOf={[PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.CREATE, PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.VIEW_ALL]}
-          >
-            <AlwaysOnAgentsPage />
-          </RequirePermission>
+        lazy: page(
+          () => import("@/pages/data-sets/(id)/always-on-agents/index.tsx").then((m) => m.AlwaysOnAgentsPage),
+          { dataSetAnyOf: DATA_SET_PAGES["always-on-agents"] },
         )
       },
       {
         path: '/data-sets/:id/always-on-agents/:instanceId',
-        element: (
-          <RequirePermission
-            dataSetAnyOf={[PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.CREATE, PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.VIEW_ALL]}
-          >
-            <AlwaysOnInstanceDetailPage />
-          </RequirePermission>
+        lazy: page(
+          () => import("@/pages/data-sets/(id)/always-on-agents/(id)/index.tsx").then((m) => m.AlwaysOnInstanceDetailPage),
+          { dataSetAnyOf: DATA_SET_PAGES["always-on-agents"] },
         )
       },
       {
         path: '/data-sets/:id/always-on-agents/:instanceId/events',
-        element: (
-          <RequirePermission
-            dataSetAnyOf={[PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.CREATE, PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.VIEW_ALL]}
-          >
-            <AlwaysOnInstanceEventsPage />
-          </RequirePermission>
+        lazy: page(
+          () => import("@/pages/data-sets/(id)/always-on-agents/(id)/events/index.tsx").then((m) => m.AlwaysOnInstanceEventsPage),
+          { dataSetAnyOf: DATA_SET_PAGES["always-on-agents"] },
         )
       },
       {
         path: NO_DATA_SETS_PATH,
-        element: <NoDataSets />
+        lazy: page(() => import("@/pages/no-data-sets.tsx").then((m) => m.NoDataSets))
       },
       {
         path: '*',
-        element: <NotFound />
+        element: <NotFoundPage />
       }
     ]
   },
   {
     path: "/login",
-    element: <LoginPage />,
-    loader: loginLoader
+    lazy: page(() => import("@/pages/login.tsx").then((m) => m.LoginPage)),
+    loader: loginLoader,
+    errorElement: <ErrorPage />
   },
   {
     path: "/oauth/complete",
-    element: <OAuthCompletePage />
+    lazy: page(() => import("@/pages/oauth-complete.tsx").then((m) => m.OAuthCompletePage)),
+    errorElement: <ErrorPage />
   },
   {
     path: "/onboarding",
-    element: <OnboardingIndex />
+    lazy: page(() => import("@/pages/onboarding").then((m) => m.OnboardingIndex)),
+    errorElement: <ErrorPage />
   }
 ]);
 
@@ -280,14 +238,15 @@ authenticationProviderInstance.onSessionEnded((reason) => {
   if (window.location.pathname === "/login") {
     return;
   }
-  void router.navigate(reason === "expired" ? loginPath(pathOf(window.location), true) : "/login");
+  const requested = router.state.navigation.location ?? router.state.location;
+  void router.navigate(reason === "expired" ? loginPath(pathOf(requested), true) : "/login");
 });
 
 followThemeChanges();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <RouterProvider router={router} />
+    <RouterProvider router={router} fallbackElement={<LoadingPage />} />
     <Toaster />
   </StrictMode>,
 )

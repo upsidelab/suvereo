@@ -1,11 +1,11 @@
 import { ReactNode } from "react";
 import { useParams } from "react-router-dom";
 import { useApplicationContext } from "@/lib/use-application-context.ts";
-import { NotFound } from "@/pages/not-found.tsx";
+import { NotFoundPage } from "@/pages/not-found.tsx";
 
 export interface RequirePermissionProps {
-  globalAnyOf?: string[];
-  dataSetAnyOf?: string[];
+  globalAnyOf?: readonly string[];
+  dataSetAnyOf?: readonly string[];
   dataSetAccess?: boolean;
   children: ReactNode;
 }
@@ -29,16 +29,16 @@ export function RequirePermission({ globalAnyOf, dataSetAnyOf, dataSetAccess, ch
   }
 
   if (globalAnyOf && !globalAnyOf.some(permission => hasPermission(permission))) {
-    return <NotFound />;
+    return <NotFoundPage />;
   }
 
   if (dataSetAnyOf || dataSetAccess) {
     const routeDataSetId = Number(dataSetId ?? id);
     if (!dataSets.some(dataSet => dataSet.id === routeDataSetId)) {
-      return <NotFound />;
+      return <NotFoundPage />;
     }
     if (dataSetAnyOf && !dataSetAnyOf.some(permission => hasDataSetPermission(permission, routeDataSetId))) {
-      return <NotFound />;
+      return <NotFoundPage />;
     }
   }
 

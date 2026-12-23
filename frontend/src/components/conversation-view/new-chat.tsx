@@ -1,10 +1,13 @@
 import { useState, useEffect } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { useApplicationContext } from "@/lib/use-application-context.ts";
 import { ApiClient } from "@/lib/api.ts";
 import { authenticationProviderInstance } from "@/lib/authentication-provider.ts";
 import { PageMain } from "@/components/util/page-main.tsx";
 import { PageHeading } from "@/components/util/page-heading.tsx";
+import { Button } from "@/components/ui/button.tsx";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select.tsx";
+import { EmptyState } from "@/components/util/empty-state.tsx";
 import { ChatWindow } from "@/components/conversation-view/chat-window.tsx";
 import { NotFound } from "@/pages/not-found.tsx";
 
@@ -12,6 +15,7 @@ import type { AgentDetails } from "@/lib/types";
 import type { OnPendingMessage } from "@/pages/data-sets/(id)/chat/index.tsx";
 import type { OnSubmit } from "@/components/conversation-view/message-composer.tsx";
 import { PERMISSIONS } from "@/lib/permissions/codes.ts";
+import { useBreadcrumbs } from "@/lib/breadcrumbs.ts";
 
 interface NewChatProps {
   onPendingMessage: OnPendingMessage;
@@ -20,52 +24,30 @@ interface NewChatProps {
 const api = new ApiClient(authenticationProviderInstance);
 
 export function NewChat({ onPendingMessage }: NewChatProps) {
-  const { availableAgents, isLoadingAgents, hasDataSetPermission } = useApplicationContext()!;
+  const { availableAgents, dataSetId, isLoadingAgents, hasDataSetPermission } = useApplicationContext()!;
   const canConverse = hasDataSetPermission(PERMISSIONS.CONVERSATION.CONVERSE);
   const { agent } = useParams();
+  const navigate = useNavigate();
   const [agentDetails, setAgentDetails] = useState<AgentDetails>();
+  useBreadcrumbs("workspace", { label: "Chat" });
 
-  const agentId = agent ? parseInt(agent, 10) : null;
-  const selectedAgent = agentId ? availableAgents.find(agentObj => agentObj.id === agentId) : null;
-
-  const emptyState = (() => {
-    if (availableAgents.length === 0) {
-      return {
-        title: 'No Agents Available',
-        description: 'There are currently no agents available for this dataset.',
-        pageTitle: 'No Agents Available',
-        pageDescription: 'There are currently no agents for this dataset.'
-      };
-    }
-
-    if (!agentId) {
-      return {
-        title: 'No Agent Selected',
-        description: 'Please choose an agent from the sidebar to start a new conversation.',
-        pageTitle: 'Choose Agent',
-        pageDescription: 'Select an agent to start a conversation.'
-      };
-    }
-
-    return false;
-  })();
+  const selectedAgent = agent ? availableAgents.find(({ id }) => String(id) === agent) : availableAgents[0];
+  const agentId = selectedAgent?.id;
 
   useEffect(() => {
-    const loadAgentDetails = async () => {
-      if (!selectedAgent) {
-        return;
-      }
+    setAgentDetails(undefined);
+    if (agentId === undefined) {
+      return;
+    }
 
-      try {
-        const agentDetails = await api.agents().getAgentById(selectedAgent.id);
-        setAgentDetails(agentDetails);
-      } catch (error) {
-        console.error('Failed to load agent details:', error);
-      }
+    let isCurrent = true;
+    api.agents().getAgentById(agentId)
+      .then((details) => isCurrent && setAgentDetails(details))
+      .catch((error) => console.error('Failed to load agent details:', error));
+    return () => {
+      isCurrent = false;
     };
-
-    loadAgentDetails();
-  }, [selectedAgent]);
+  }, [agentId]);
 
   const onSubmit: OnSubmit = async (message, createdConversationId) => {
     const conversationId = createdConversationId || await api.conversations().createConversation(selectedAgent!.id);
@@ -76,47 +58,58 @@ export function NewChat({ onPendingMessage }: NewChatProps) {
     return null;
   }
 
-  if (agentId && !selectedAgent && availableAgents.length > 0) {
+  if (availableAgents.length === 0) {
+    return (
+      <PageMain>
+        <PageHeading title="Chat" />
+        <EmptyState title="No agents yet" description="This workspace has no agents to talk to.">
+          {hasDataSetPermission(PERMISSIONS.AGENT.ADD) && (
+            <Button asChild>
+              <Link to={`/data-sets/${dataSetId}/agents`}>Add an agent</Link>
+            </Button>
+          )}
+        </EmptyState>
+      </PageMain>
+    );
+  }
+
+  if (!selectedAgent) {
     return <NotFound />;
   }
 
   return (
-    <PageMain className="h-full">
+    <PageMain className="flex grow flex-col pb-0">
       <PageHeading
-        title={emptyState && emptyState.title || selectedAgent!.name}
-        description={emptyState && emptyState.description || 'Start a new conversation.'}
-        className="sticky top-4 bg-background z-10"
-      />
-      {
-        emptyState ? (
-          <div className="flex flex-col h-full px-4 pt-4">
-            <div className="grow flex items-center justify-center">
-              <div className="text-center space-y-4">
-                <h2 className="text-xl font-semibold text-fg-primary">{emptyState.title}</h2>
-                <p className="text-fg-secondary max-w-md">
-                  {emptyState.description}
+        title={selectedAgent.name}
+        description="Start a new conversation."
+        className="sticky top-0 bg-background z-10"
+      >
+        {availableAgents.length > 1 && (
+          <Select value={String(agentId)} onValueChange={(id) => navigate(`/data-sets/${dataSetId}/chat/new/${id}`)}>
+            <SelectTrigger aria-label="Agent" className="w-60">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {availableAgents.map(({ id, name }) => (
+                <SelectItem key={id} value={String(id)}>{name}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+      </PageHeading>
+      <ChatWindow className="pt-4" onSubmit={onSubmit} isLoading={false} conversationLocked={!canConverse} agentId={agentId} fileUploadEnabled={agentDetails?.file_upload}>
+        <div className="grow flex items-start justify-center pt-16">
+          {agentDetails?.description && (
+            <div className="text-center space-y-4 max-w-2xl px-6">
+              <div className="bg-background rounded-lg p-6">
+                <p className="text-fg-tertiary text-base leading-relaxed">
+                  {agentDetails.description}
                 </p>
               </div>
             </div>
-            <div className="bottom-0 sticky flex-shrink-0 bg-background pb-4">
-            </div>
-          </div>
-        ) : (
-          <ChatWindow className="pt-4" onSubmit={onSubmit} isLoading={false} conversationLocked={!canConverse} agentId={agentId ?? undefined} fileUploadEnabled={agentDetails?.file_upload}>
-            <div className="grow flex items-start justify-center pt-16">
-              {agentDetails?.description && (
-                <div className="text-center space-y-4 max-w-2xl px-6">
-                  <div className="bg-background rounded-lg p-6">
-                    <p className="text-fg-tertiary text-base leading-relaxed">
-                      {agentDetails.description}
-                    </p>
-                  </div>
-                </div>
-              )}
-            </div>
-          </ChatWindow>
-        )
-      }
+          )}
+        </div>
+      </ChatWindow>
     </PageMain>
   );
 }

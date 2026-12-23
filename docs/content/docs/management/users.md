@@ -2,7 +2,7 @@
 
 A user is a person who signs in to Suvereo with an email address and a password. What a user can do is decided by the [roles](/docs/management/roles-and-groups) they hold, directly or through [groups](/docs/management/roles-and-groups#groups), and by whether they are an admin.
 
-Users are managed under **Manage** → **Users** in the left sidebar. The list shows each user's email, whether the account is active and whether it belongs to an admin.
+Users are managed under **Instance** → **People** in the left sidebar. The list shows each user's email, whether the account is active and whether it belongs to an admin.
 
 ## Creating a User
 
@@ -13,7 +13,7 @@ Click **New User** and fill in:
 - **Active:** whether the user can sign in. On by default.
 - **Admin:** whether the user is an admin, see below. Off by default.
 
-A new user has no access to any data set until they are given a role. Grant one from **Manage** → **Roles**, from the data set's **Manage Access** page, or by adding the user to a group.
+A new user has no access to any data set until they are given a role. Grant one from **Instance** → **Roles**, from the data set's **Manage Access** page, or by adding the user to a group.
 
 ## Editing a User
 

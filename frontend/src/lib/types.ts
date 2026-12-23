@@ -50,9 +50,17 @@ export type DataSet = {
   permissions: string[];
 }
 
+export type RoleHeld = {
+  name: string;
+  dataSet: { id: number; name: string } | null;
+}
+
 export type Account = {
   email: string;
+  firstName: string;
+  lastName: string;
   isAdmin: boolean;
+  roles: RoleHeld[];
   permissions: string[];
 }
 

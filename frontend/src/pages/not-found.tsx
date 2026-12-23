@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { useBreadcrumbs } from "@/lib/breadcrumbs.ts";
 
 export function NotFound() {
   return (
@@ -10,4 +11,10 @@ export function NotFound() {
       </Link>
     </div>
   );
+}
+
+/** For routes that have no page of their own to name in the breadcrumbs. */
+export function NotFoundPage() {
+  useBreadcrumbs("workspace", { label: "Page not found" });
+  return <NotFound />;
 }

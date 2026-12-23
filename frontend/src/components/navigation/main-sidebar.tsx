@@ -1,44 +1,62 @@
 import { useEffect, useState } from "react";
-import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader } from "@/components/ui/sidebar.tsx";
-import { DataSetSelector } from "@/components/navigation/data-set-selector.tsx";
-import { MainSidebarSection, SidebarSectionItemProps } from "@/components/navigation/main-sidebar-section.tsx";
+import { useLocation } from "react-router-dom";
 import {
-  BookTextIcon,
-  BotMessageSquareIcon,
+  BotIcon,
   DatabaseIcon,
-  HelpCircleIcon,
-  HistoryIcon,
+  IdCardIcon,
+  KeyRoundIcon,
   LayersIcon,
-  LinkIcon,
-  PlayIcon,
+  MessageCircleIcon,
+  MessagesSquareIcon,
+  PanelLeftCloseIcon,
+  PanelLeftOpenIcon,
+  PlugIcon,
   RadioIcon,
-  PlugZapIcon,
-  Settings2Icon,
-  ShieldIcon,
-  SparklesIcon,
-  UserIcon,
+  SlidersHorizontalIcon,
+  UsersIcon,
+  ZapIcon,
 } from "lucide-react";
+import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, useSidebar } from "@/components/ui/sidebar.tsx";
+import { Button } from "@/components/ui/button.tsx";
+import { Logo } from "@/components/util/logo.tsx";
+import { DataSetSelector } from "@/components/navigation/data-set-selector.tsx";
+import { HelpMenu } from "@/components/navigation/help-menu.tsx";
+import {
+  FoldableSidebarSection,
+  MainSidebarSection,
+  SidebarItem,
+} from "@/components/navigation/main-sidebar-section.tsx";
 import { UserMenu } from "@/components/navigation/user-menu.tsx";
-import { useApplicationContext } from "@/lib/use-application-context.ts";
 import { ApiClient } from "@/lib/api.ts";
 import { authenticationProviderInstance } from "@/lib/authentication-provider.ts";
+import { dataSetSettings } from "@/lib/home.ts";
+import { DATA_SET_PAGES, INSTANCE_PAGES } from "@/lib/permissions/pages.ts";
 import { EntityType } from "@/lib/types.ts";
-import { PERMISSIONS } from "@/lib/permissions/codes.ts";
+import { useApplicationContext } from "@/lib/use-application-context.ts";
 
 const api = new ApiClient(authenticationProviderInstance);
 
+function SidebarToggle() {
+  const { state, isMobile, toggleSidebar } = useSidebar();
+  const isExpanded = state === "expanded" || isMobile;
+
+  return (
+    <Button
+      variant="ghost"
+      size="icon-sm"
+      onClick={toggleSidebar}
+      aria-label={isExpanded ? "Collapse sidebar" : "Expand sidebar"}
+      className="shrink-0 text-icon"
+    >
+      {isExpanded ? <PanelLeftCloseIcon /> : <PanelLeftOpenIcon />}
+    </Button>
+  );
+}
+
 export function MainSidebar() {
-  const { account, dataSetId, dataSets, isLoadingAgents, availableAgents, hasPermission, hasDataSetPermission } = useApplicationContext()!;
-  const canViewAgents = hasDataSetPermission(PERMISSIONS.AGENT.VIEW);
-  const canAddAgents = hasDataSetPermission(PERMISSIONS.AGENT.ADD);
-  const canViewIntegrations = hasDataSetPermission(PERMISSIONS.INTEGRATION.VIEW);
-  const canUseExecutions = hasDataSetPermission(PERMISSIONS.AGENTIC_EXECUTION.CREATE)
-    || hasDataSetPermission(PERMISSIONS.AGENTIC_EXECUTION.VIEW_ALL);
-  const canUseAlwaysOn = hasDataSetPermission(PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.CREATE)
-    || hasDataSetPermission(PERMISSIONS.ALWAYS_ON_AGENT_INSTANCE.VIEW_ALL);
-  const canConverse = hasDataSetPermission(PERMISSIONS.CONVERSATION.CONVERSE);
-  const canViewAllConversations = hasDataSetPermission(PERMISSIONS.CONVERSATION.VIEW_ALL);
-  const canSeeAsk = canConverse || canViewAllConversations;
+  const { dataSetId, dataSets, hasPermission, hasDataSetPermission } = useApplicationContext()!;
+  const { setOpenMobile } = useSidebar();
+  const { pathname } = useLocation();
   const [entityTypes, setEntityTypes] = useState<EntityType[]>([]);
   const hasDataSetAccess = dataSets.length > 0;
 
@@ -51,161 +69,136 @@ export function MainSidebar() {
     api.entities().listTypes().then(setEntityTypes).catch(() => setEntityTypes([]));
   }, [hasDataSetAccess]);
 
-  const converseItems: SidebarSectionItemProps[] = canConverse ? [
-    ...(isLoadingAgents ? [] : availableAgents.map(agent => ({
-      title: agent.name,
-      link: `/data-sets/${dataSetId}/chat/new/${encodeURIComponent(agent.id)}`,
-      key: agent.id.toString(),
-      icon: <BotMessageSquareIcon />
-    }))),
-    ...(isLoadingAgents || availableAgents.length > 0 ? [] : [
-      {
-        title: "No Agents configured",
-        link: `/data-sets/${dataSetId}/agents?action=add`,
-        key: "no-agents-configured",
-        icon: <BotMessageSquareIcon />,
-        disabled: true
-      },
-      ...(canAddAgents ? [{
-        title: "Add Agent",
-        link: `/data-sets/${dataSetId}/agents?action=add`,
-        key: "configure-agent",
-        icon: <Settings2Icon />
-      }] : [])
-    ])
-  ] : [];
+  useEffect(() => {
+    setOpenMobile(false);
+  }, [pathname, setOpenMobile]);
 
-  const askItems: SidebarSectionItemProps[] = [
-    ...converseItems,
+  const canOpen = (page: keyof typeof DATA_SET_PAGES) =>
+    DATA_SET_PAGES[page].some((code) => hasDataSetPermission(code));
+  const canOpenInstance = (page: keyof typeof INSTANCE_PAGES) =>
+    INSTANCE_PAGES[page].some((code) => hasPermission(code));
+  const isUnder = (path: string) => pathname === path || pathname.startsWith(`${path}/`);
+
+  const dataSetPath = `/data-sets/${dataSetId}`;
+  const settingsPath = dataSetId === null ? null : dataSetSettings(dataSetId, hasPermission);
+
+  const mainItems: SidebarItem[] = [
     {
-      title: "History",
-      link: `/data-sets/${dataSetId}/history`,
-      key: "history",
-      icon: <HistoryIcon />
-    }
-  ];
-
-  const canSeeDataSets = dataSets.length > 0 || hasPermission(PERMISSIONS.DATA_SET.ADD);
-  const canSeeUsers = hasPermission(PERMISSIONS.USER.VIEW);
-  const canSeeServiceAccounts = hasPermission(PERMISSIONS.SERVICE_ACCOUNT.VIEW);
-  const canSeeRoles = hasPermission(PERMISSIONS.GLOBAL_ROLE.VIEW)
-    || hasPermission(PERMISSIONS.DATA_SET_ROLE.VIEW)
-    || hasPermission(PERMISSIONS.GROUP.VIEW);
-  const hasManageAccess = canSeeDataSets || canSeeUsers || canSeeServiceAccounts || canSeeRoles;
-
-  const manageItems: SidebarSectionItemProps[] = [
-    ...(canSeeDataSets ? [{
-      title: "Data Sets",
-      link: "/data-sets",
-      key: "data-sets",
-      icon: <DatabaseIcon />
-    }] : []),
-    ...(canSeeUsers ? [{
-      title: "Users",
-      link: "/users",
-      key: "users",
-      icon: <UserIcon />
-    }] : []),
-    ...(canSeeServiceAccounts ? [{
-      title: "Service Accounts",
-      link: "/service-accounts",
-      key: "service-accounts",
-      icon: <PlugZapIcon />
-    }] : []),
-    ...(canSeeRoles ? [{
-      title: "Roles",
-      link: "/roles",
-      key: "roles",
-      icon: <ShieldIcon />
-    }] : []),
-  ];
-
-  const helpItems: SidebarSectionItemProps[] = [
+      title: "Agents",
+      link: `${dataSetPath}/agents`,
+      icon: BotIcon,
+      isVisible: canOpen("agents"),
+      isActive: isUnder(`${dataSetPath}/agents`),
+    },
     {
-      title: "Help",
-      link: "https://upsidelab.io/suvereo/docs",
-      key: "help",
-      icon: <HelpCircleIcon />,
-      children: [
-        {
-          title: "Getting Started",
-          link: "https://upsidelab.io/tools/enthusiast/docs/getting-started/import-test-data",
-          key: "documentation-getting-started",
-          icon: <SparklesIcon />,
-          external: true
-        },
-        {
-          title: "API Documentation",
-          link: `${import.meta.env.VITE_API_BASE}/api/docs`,
-          key: "api-documentation",
-          icon: <BookTextIcon />,
-          external: true
-        }
-      ]
+      title: "Chat",
+      link: `${dataSetPath}/chat/new`,
+      icon: MessageCircleIcon,
+      isVisible: canOpen("chat"),
+      isActive: isUnder(`${dataSetPath}/chat`),
+    },
+    {
+      title: "Conversations",
+      link: `${dataSetPath}/history`,
+      icon: MessagesSquareIcon,
+      isVisible: canOpen("history"),
+      isActive: isUnder(`${dataSetPath}/history`),
+    },
+    {
+      title: "Agentic executions",
+      link: `${dataSetPath}/agentic-executions`,
+      icon: ZapIcon,
+      isVisible: canOpen("agentic-executions"),
+      isActive: isUnder(`${dataSetPath}/agentic-executions`),
+    },
+    {
+      title: "Always-on agents",
+      link: `${dataSetPath}/always-on-agents`,
+      icon: RadioIcon,
+      isVisible: canOpen("always-on-agents"),
+      isActive: isUnder(`${dataSetPath}/always-on-agents`),
     },
   ];
 
-  const configureItems: SidebarSectionItemProps[] = [
-    ...(canViewAgents ? [{
-      title: "Agents",
-      link: `/data-sets/${dataSetId}/agents`,
-      key: "agents",
-      icon: <BotMessageSquareIcon />
-    }] : []),
-    ...(canUseExecutions ? [{
-      title: "Agentic Executions",
-      link: `/data-sets/${dataSetId}/agentic-executions`,
-      key: "agentic-executions",
-      icon: <PlayIcon />
-    }] : []),
-    ...(canUseAlwaysOn ? [{
-      title: "Always-On Agents",
-      link: `/data-sets/${dataSetId}/always-on-agents`,
-      key: "always-on-agents",
-      icon: <RadioIcon />
-    }] : []),
-    ...(canViewIntegrations ? [{
+  const configureItems: SidebarItem[] = [
+    {
       title: "Integrations",
-      link: `/data-sets/${dataSetId}/integrations`,
-      key: "integrations",
-      icon: <LinkIcon />
-    }] : []),
+      link: `${dataSetPath}/integrations`,
+      icon: PlugIcon,
+      isVisible: canOpen("integrations"),
+      isActive: isUnder(`${dataSetPath}/integrations`),
+    },
+    {
+      title: "Settings",
+      link: settingsPath ?? dataSetPath,
+      icon: SlidersHorizontalIcon,
+      isVisible: settingsPath !== null,
+      isActive: isUnder(`${dataSetPath}/edit`) || isUnder(`${dataSetPath}/users`),
+    },
   ];
 
-  const catalogItems: SidebarSectionItemProps[] = entityTypes.map(entityType => ({
-    title: entityType.label,
-    link: `/data-sets/${dataSetId}/entities/${entityType.slug}`,
-    key: `entity-${entityType.slug}`,
-    icon: <LayersIcon />
+  const dataItems: SidebarItem[] = entityTypes.map(({ label, slug }) => ({
+    title: label,
+    link: `${dataSetPath}/entities/${slug}`,
+    icon: LayersIcon,
+    isVisible: true,
+    isActive: isUnder(`${dataSetPath}/entities/${slug}`),
   }));
 
+  const instanceItems: SidebarItem[] = [
+    {
+      title: "Workspaces",
+      link: "/data-sets",
+      icon: DatabaseIcon,
+      isVisible: canOpenInstance("data-sets"),
+      isActive: pathname === "/data-sets" || pathname === "/data-sets/new",
+    },
+    {
+      title: "People",
+      link: "/users",
+      icon: UsersIcon,
+      isVisible: canOpenInstance("users"),
+      isActive: isUnder("/users"),
+    },
+    {
+      title: "Service accounts",
+      link: "/service-accounts",
+      icon: KeyRoundIcon,
+      isVisible: canOpenInstance("service-accounts"),
+      isActive: isUnder("/service-accounts"),
+    },
+    {
+      title: "Roles",
+      link: "/roles",
+      icon: IdCardIcon,
+      isVisible: canOpenInstance("roles"),
+      isActive: isUnder("/roles"),
+    },
+  ];
+
   return (
-    <Sidebar>
+    <Sidebar aria-label="Main">
       <SidebarHeader>
+        <div className="flex h-10 items-center justify-between pl-2.5 pt-2 group-data-[state=collapsed]:justify-center group-data-[state=collapsed]:pl-0">
+          <Logo className="group-data-[state=collapsed]:hidden" />
+          <SidebarToggle />
+        </div>
         <DataSetSelector />
       </SidebarHeader>
       <SidebarContent>
-        {dataSetId !== null && (
+        {hasDataSetAccess && (
           <>
-            {canSeeAsk && (
-              <MainSidebarSection title="Ask" items={askItems} />
-            )}
-            {configureItems.length > 0 && (
-              <MainSidebarSection title="Configure" items={configureItems} />
-            )}
-            {catalogItems.length > 0 && (
-              <MainSidebarSection title="Catalog" items={catalogItems} />
-            )}
+            <MainSidebarSection items={mainItems} />
+            <MainSidebarSection title="Configure" items={configureItems} />
+            <MainSidebarSection title="Data" items={dataItems} />
           </>
         )}
         <div className="mt-auto">
-          {account && hasManageAccess && (
-            <MainSidebarSection title="Manage" items={manageItems} />
-          )}
-          <MainSidebarSection items={helpItems} />
+          <FoldableSidebarSection title="Instance" items={instanceItems} storageKey="suvereo.sidebar-instance" />
         </div>
       </SidebarContent>
       <SidebarFooter>
+        <HelpMenu />
         <UserMenu />
       </SidebarFooter>
     </Sidebar>

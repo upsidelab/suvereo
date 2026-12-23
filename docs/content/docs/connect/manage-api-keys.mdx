@@ -4,11 +4,11 @@ import { Callout } from 'nextra/components'
 
 A service account is an identity that other systems use to call the Suvereo API with an API token instead of a person's login. It is authorized in the same way as a user, through [roles](/docs/management/roles-and-groups), granted directly or through groups. A new service account has no access until it is given roles.
 
-Service accounts are managed under **Manage** → **Service Accounts**. The list shows each account's name, creation date, and whether it is active and an admin.
+Service accounts are managed under **Instance** → **Service accounts**. The list shows each account's name, creation date, and whether it is active and an admin.
 
 ## Creating a Service Account
 
-1. Navigate to **Manage** → **Service Accounts** and click **New Service Account**.
+1. Navigate to **Instance** → **Service accounts** and click **New Service Account**.
 2. Enter a **Name**. It identifies the system that uses the account and must be unique.
 3. Keep **Active** selected. Select **Admin** only if the account needs all permissions, see [Admins](/docs/management/users#admins).
 4. Click **Create**.
@@ -24,15 +24,15 @@ Service accounts are managed under **Manage** → **Service Accounts**. The list
 
 Service accounts receive access like users do:
 
-- **On one data set:** open **Manage** → **Data Sets**, click **Manage Access** next to the data set, select the service account and a data set role, and click **Add**.
-- **On every data set, or for system administration:** grant a global role from **Manage** → **Roles**.
+- **On one data set:** open **Instance** → **Workspaces**, click **Manage Access** next to the data set, select the service account and a data set role, and click **Add**.
+- **On every data set, or for system administration:** grant a global role from **Instance** → **Roles**.
 - **Through a group:** add the service account to a group that holds the roles.
 
 For example, an integration that starts [agentic executions](/docs/connect/agentic-execution-via-api) on one data set needs a data set role on it that includes starting executions. To change what the account can do, change its roles. The account itself and its token stay as they are.
 
 ## Disabling a Service Account
 
-1. Navigate to **Manage** → **Service Accounts** and click **Edit** next to the account.
+1. Navigate to **Instance** → **Service accounts** and click **Edit** next to the account.
 2. Clear **Active**.
 3. Click **Update**.
 
@@ -40,7 +40,7 @@ The account is disabled and its API token can no longer be used. Selecting **Act
 
 ## Resetting an API Token
 
-1. Navigate to **Manage** → **Service Accounts**.
+1. Navigate to **Instance** → **Service accounts**.
 2. Click **Reset Token** next to the account.
 3. A new token is displayed. Copy it and store it in a secure location.
 

@@ -8,11 +8,11 @@ A single data set is enough to get started. Further data sets are useful for:
 - **Experimentation**, for trying out different models and configurations.
 - **Content language separation**, with one data set per language.
 
-Data sets are managed under **Manage** → **Data Sets** in the left sidebar. The page lists the data sets, with **Manage Access**, **Integrations** and **Edit** next to each.
+Data sets are managed under **Instance** → **Workspaces** in the left sidebar. The page lists the data sets, with **Manage Access**, **Integrations** and **Edit** next to each.
 
 ## Creating a Data Set
 
-1. Go to **Manage** → **Data Sets** and click **New Data Set**.
+1. Go to **Instance** → **Workspaces** and click **New Data Set**.
 2. Fill in the form:
    - **Name:** the name shown to users.
    - **Language Model:** the provider and the model that agents in this data set use. The lists contain the providers installed on the instance, see [model providers](/plugins/openai).
@@ -33,7 +33,7 @@ At the bottom of the edit page, **Delete Data Set** removes the data set togethe
 
 A data set is visible to the users, service accounts and groups that hold a role on it, and to everyone who holds a global role granting access to all data sets. To grant access:
 
-1. Go to **Manage** → **Data Sets** and click **Manage Access** next to the data set.
+1. Go to **Instance** → **Workspaces** and click **Manage Access** next to the data set.
 2. Select a user, service account or group, select a data set role, and click **Add**.
 
 The list below shows who holds which role on the data set. **Remove** takes a role away. For a group, the member count links to the list of its members, since a role granted to a group reaches all of them.

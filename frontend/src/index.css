@@ -34,15 +34,6 @@
     --ring: var(--focus-ring);
     --radius: var(--radius-control);
 
-    --sidebar-background: var(--surface-canvas);
-    --sidebar-foreground: var(--text-secondary);
-    --sidebar-primary: var(--accent-solid);
-    --sidebar-primary-foreground: var(--accent-on-solid);
-    --sidebar-accent: var(--surface-hover);
-    --sidebar-accent-foreground: var(--text-primary);
-    --sidebar-border: var(--border-hairline);
-    --sidebar-ring: var(--focus-ring);
-
     color-scheme: light;
   }
 

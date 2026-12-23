@@ -1,13 +1,15 @@
-import { ReactNode, useState, useEffect, useMemo, useRef } from "react";
+import { ReactNode, useCallback, useState, useEffect, useMemo, useRef } from "react";
 import { ApplicationContext, ApplicationContextValue } from "@/lib/application-context.ts";
-import { Account } from "@/lib/types.ts";
+import { Account, Agent } from "@/lib/types.ts";
 import { ApiClient } from "@/lib/api.ts";
 import { authenticationProviderInstance } from "@/lib/authentication-provider.ts";
 import { useLocation, useRouteLoaderData } from "react-router-dom";
 import { ROOT_ROUTE_ID, RootRouteData } from "@/lib/root-route.ts";
 import { PERMISSIONS } from "@/lib/permissions/codes.ts";
+import { lastUsedDataSet, rememberDataSet } from "@/lib/home.ts";
 
 const api = new ApiClient(authenticationProviderInstance);
+const NO_AGENTS: Agent[] = [];
 
 export interface ApplicationContextProviderProps {
   children: ReactNode;
@@ -23,55 +25,53 @@ export function ApplicationContextProvider({ children }: ApplicationContextProvi
   // data sets either, since that is the only way onboarding is reached.
   const rootData = useRouteLoaderData(ROOT_ROUTE_ID) as RootRouteData | undefined;
   const dataSets = useMemo(() => rootData?.dataSets ?? [], [rootData]);
-  const [dataSetId, setDataSetId] = useState<number | null>(null);
-  const [availableAgents, setAvailableAgents] = useState<{ name: string; id: number; }[]>([]);
-  const [isLoadingAgents, setIsLoadingAgents] = useState(true);
+  const [selectedDataSetId, setDataSetId] = useState<number | null>(null);
+  const [agentsByDataSet, setAgentsByDataSet] = useState<Record<number, Agent[]>>({});
   const [account, setAccount] = useState<Account | null>(null);
+  const [accountError, setAccountError] = useState<Error | null>(null);
   const [supportedFileExtensions, setSupportedFileExtensions] = useState<string[]>([]);
   const [isLoadingFileExtensions, setIsLoadingFileExtensions] = useState(true);
   const [fileExtensionsError, setFileExtensionsError] = useState<string | null>(null);
   const hasFetchedFileExtensions = useRef(false);
-  const location = useLocation();
+  const { pathname } = useLocation();
+
+  const dataSet = dataSets.find(({ id }) => id === extractDataSetIdFromPath(pathname))
+    ?? dataSets.find(({ id }) => id === selectedDataSetId)
+    ?? lastUsedDataSet(dataSets);
+  const dataSetId = dataSet?.id ?? null;
+  const canViewAgents = !!dataSet?.permissions.includes(PERMISSIONS.AGENT.VIEW);
+  const loadedAgents = dataSetId !== null && canViewAgents ? agentsByDataSet[dataSetId] : NO_AGENTS;
 
   useEffect(() => {
-    if (dataSets.length === 0) {
+    if (dataSetId !== null) {
+      setDataSetId(dataSetId);
+      rememberDataSet(dataSetId);
+    }
+  }, [dataSetId]);
+
+  useEffect(() => {
+    if (!account) {
+      api.getAccount().then(setAccount).catch(setAccountError);
+    }
+  }, [account]);
+
+  const refetchAgents = useCallback(async () => {
+    if (dataSetId === null || !canViewAgents) {
       return;
     }
 
-    const urlDataSetId = extractDataSetIdFromPath(location.pathname);
-    if (urlDataSetId && dataSets.some(dataSet => dataSet.id === urlDataSetId)) {
-      setDataSetId(urlDataSetId);
-      return;
-    }
-
-    if (dataSetId === null) {
-      setDataSetId(dataSets[0].id!);
-    }
-  }, [location.pathname, dataSets, dataSetId]);
-
-  const fetchAgentsForDataSet = async () => {
-    const dataSet = dataSets.find(candidate => candidate.id === dataSetId);
-    if (!dataSet?.permissions.includes(PERMISSIONS.AGENT.VIEW)) {
-      setAvailableAgents([]);
-      setIsLoadingAgents(false);
-      return;
-    }
-
-    setIsLoadingAgents(true);
+    let agents = NO_AGENTS;
     try {
-      const agents = await api.agents().getDatasetAvailableAgents(dataSet.id!);
-      setAvailableAgents(agents.filter(agent => !agent.corrupted));
+      agents = await api.agents().getDatasetAvailableAgents(dataSetId);
     } catch (error) {
       console.error("Failed to load agents:", error);
-      setAvailableAgents([]);
-    } finally {
-      setIsLoadingAgents(false);
     }
-  };
+    setAgentsByDataSet((previous) => ({ ...previous, [dataSetId]: agents.filter(({ corrupted }) => !corrupted) }));
+  }, [dataSetId, canViewAgents]);
 
   useEffect(() => {
-    fetchAgentsForDataSet();
-  }, [dataSetId]);
+    refetchAgents();
+  }, [refetchAgents]);
 
   useEffect(() => {
     const fetchSupportedFileExtensions = async () => {
@@ -94,23 +94,22 @@ export function ApplicationContextProvider({ children }: ApplicationContextProvi
     fetchSupportedFileExtensions();
   }, []);
 
+  if (accountError) {
+    throw accountError;
+  }
+
   const value: ApplicationContextValue = {
     dataSets,
     dataSetId,
     setDataSetId,
-    availableAgents,
-    setAvailableAgents,
-    isLoadingAgents,
-    setIsLoadingAgents,
-    refetchAgents: fetchAgentsForDataSet,
+    availableAgents: loadedAgents ?? NO_AGENTS,
+    isLoadingAgents: !loadedAgents,
+    refetchAgents,
     account,
     setAccount,
     supportedFileExtensions,
-    setSupportedFileExtensions,
     isLoadingFileExtensions,
-    setIsLoadingFileExtensions,
-    fileExtensionsError,
-    setFileExtensionsError
+    fileExtensionsError
   };
 
   return (

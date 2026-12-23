@@ -1,103 +1,114 @@
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { ChevronsUpDownIcon, LogOutIcon, LucideIcon, MonitorIcon, MoonIcon, SunIcon } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
-  DropdownMenuTrigger
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu.tsx";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar.tsx";
-import { authenticationProviderInstance } from "@/lib/authentication-provider.ts";
-import { useNavigate } from "react-router-dom";
-import { useEffect } from "react";
-import { useApplicationContext } from "@/lib/use-application-context.ts";
+import { SidebarMenuButton } from "@/components/ui/sidebar.tsx";
 import { ApiClient } from "@/lib/api.ts";
-import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar.tsx";
+import { authenticationProviderInstance } from "@/lib/authentication-provider.ts";
+import { displayName, initialsOf } from "@/lib/people.ts";
+import { setThemePreference, ThemePreference, themePreference } from "@/lib/theme.ts";
+import { Account } from "@/lib/types.ts";
+import { useApplicationContext } from "@/lib/use-application-context.ts";
 
 const api = new ApiClient(authenticationProviderInstance);
 
+const THEMES: Record<ThemePreference, { label: string; icon: LucideIcon }> = {
+  light: { label: "Light", icon: SunIcon },
+  dark: { label: "Dark", icon: MoonIcon },
+  system: { label: "System", icon: MonitorIcon },
+};
+
+function roleLine({ isAdmin, roles }: Account, dataSetId: number | null): string {
+  if (isAdmin) {
+    return "Admin";
+  }
+  const names = [
+    ...roles.filter(({ dataSet }) => dataSet?.id === dataSetId),
+    ...roles.filter(({ dataSet }) => dataSet === null),
+  ].map(({ name }) => name);
+  return [...new Set(names)].join(", ");
+}
+
 export function UserMenu() {
   const navigate = useNavigate();
-  const logout = async () => {
+  const { account, dataSetId } = useApplicationContext()!;
+  const [theme, setTheme] = useState(themePreference);
+  const ThemeIcon = THEMES[theme].icon;
+
+  if (!account) {
+    return null;
+  }
+
+  const name = displayName(account);
+  const secondLine = roleLine(account, dataSetId) || (name === account.email ? null : account.email);
+
+  const logOut = async () => {
     await api.logout();
     authenticationProviderInstance.logout();
     navigate("/login");
   };
-  const { account, setAccount } = useApplicationContext()!;
 
-  const userName = () => {
-    if (!account) {
-      return 'User';
-    }
-
-    const components = account.email.split('@');
-    return components[0].toUpperCase().slice(0, 1) + components[0].slice(1);
+  const chooseTheme = (preference: string) => {
+    setThemePreference(preference as ThemePreference);
+    setTheme(preference as ThemePreference);
   };
 
-  const email = () => {
-    if (!account) {
-      return 'Email';
-    }
-
-    return account.email;
-  }
-
-  const initial = () => {
-    if (!account) {
-      return 'U';
-    }
-
-    return account.email[0].toUpperCase();
-  }
-
-  useEffect(() => {
-    const ensureAccount = async () => {
-      if (!account) {
-        const account = await api.getAccount();
-        setAccount(account);
-      }
-    };
-
-    ensureAccount();
-  }, [account, setAccount]);
-
   return (
-    <SidebarMenu>
-      <SidebarMenuItem>
-    <DropdownMenu>
+    <DropdownMenu onOpenChange={() => setTheme(themePreference())}>
       <DropdownMenuTrigger asChild>
-        <SidebarMenuButton
-          size="lg"
-          className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
-          >
-          <Avatar className="size-8 rounded-lg">
-            <AvatarFallback>{initial()}</AvatarFallback>
+        <SidebarMenuButton size="lg" tooltip={name}>
+          <Avatar aria-hidden="true" tone={account.isAdmin ? "brand" : "neutral"}>
+            <AvatarFallback>{initialsOf(account)}</AvatarFallback>
           </Avatar>
-          <div className="grid flex-1 text-left test-sm leading-tight">
-            <span className="truncate font-semibold">{userName()}</span>
-            <span className="truncate text-xs">{email()}</span>
-          </div>
-
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="truncate text-small font-medium text-fg-primary">{name}</span>
+            {secondLine && <span className="truncate text-caption text-fg-tertiary">{secondLine}</span>}
+          </span>
+          <ChevronsUpDownIcon />
         </SidebarMenuButton>
       </DropdownMenuTrigger>
-      <DropdownMenuContent className="w-56" align="end" forceMount>
-        <DropdownMenuLabel className="font-normal">
-          <div className="flex flex-col space-y-1">
-            <p className="text-sm font-medium leading-none">
-              {userName()}
-            </p>
-            <p className="text-xs leading-none text-muted-foreground">
-              {account?.email}
-            </p>
-          </div>
+      <DropdownMenuContent side="top" align="start" className="w-52">
+        <DropdownMenuLabel className="flex flex-col">
+          <span className="truncate text-small text-fg-primary">{name}</span>
+          {name !== account.email && <span className="truncate font-normal">{account.email}</span>}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={logout}>
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger>
+            <ThemeIcon />
+            <span className="flex-1">Theme</span>
+            <span className="text-caption text-fg-tertiary">{THEMES[theme].label}</span>
+          </DropdownMenuSubTrigger>
+          <DropdownMenuSubContent className="w-40">
+            <DropdownMenuRadioGroup value={theme} onValueChange={chooseTheme}>
+              {Object.entries(THEMES).map(([preference, { label, icon: Icon }]) => (
+                <DropdownMenuRadioItem key={preference} value={preference}>
+                  <Icon />
+                  {label}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={logOut}>
+          <LogOutIcon />
           Log out
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
-      </SidebarMenuItem>
-    </SidebarMenu>
-  )
+  );
 }

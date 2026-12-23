@@ -13,7 +13,7 @@ export function Chat() {
   const { dataSetId } = useApplicationContext()!;
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const isNewChat = pathname === '/' || pathname.includes("/new");
+  const isNewChat = pathname.includes("/new");
 
   const [pendingMessage, setPendingMessage] = useState<Message>();
 
