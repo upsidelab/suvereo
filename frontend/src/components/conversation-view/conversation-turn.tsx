@@ -1,61 +1,63 @@
-import { describeProgress } from "./answer-status.ts";
-import { AttachmentBubble } from "./attachment-bubble.tsx";
+import { memo } from "react";
+import { AgentFile } from "./agent-file.tsx";
+import { AnswerActions } from "./answer-actions.tsx";
 import type { ConnectionState } from "./chat-connection.ts";
-import { MessageBubble } from "./message-bubble.tsx";
-import { MessageBubbleTyping } from "./message-bubble-typing.tsx";
-import { MessageError } from "./message-error.tsx";
+import { Markdown } from "./markdown.tsx";
+import { MessageNotice } from "./message-notice.tsx";
+import { QuestionMessage } from "./question-message.tsx";
 import { TurnSteps } from "./turn-steps.tsx";
-import { type ChatFile, isRunning, type Turn } from "./turns.ts";
+import type { ChatFile, Turn } from "./turns.ts";
 
 export interface ConversationTurnProps {
   turn: Turn;
-  conversationId: number;
+  /** Null while the conversation is being created. */
+  conversationId: number | null;
   /** Which version of a file each one of the agent's files is. */
   versions: Map<ChatFile, number>;
-  canGiveFeedback: boolean;
+  canRate: boolean;
   /** Only the last turn of a conversation can be waiting for its answer. */
   connection: ConnectionState;
 }
 
-export function ConversationTurn({ turn, conversationId, versions, canGiveFeedback, connection }: ConversationTurnProps) {
-  const { question, attachments, answer, answerId, files, notice } = turn;
-  const isStill = turn.steps.length === 0 && (answer === "" || !!turn.progress?.isCut);
-  const isWaiting = isRunning(turn) && (connection === "reconnecting" || (connection === "ok" && isStill));
+/** `versions` is a new map at every word, but those of a turn's own files only change with the turn. */
+const looksTheSame = (before: ConversationTurnProps, after: ConversationTurnProps): boolean =>
+  before.turn === after.turn
+  && before.conversationId === after.conversationId
+  && before.canRate === after.canRate
+  && before.connection === after.connection;
+
+export const ConversationTurn = memo(function ConversationTurn({
+  turn,
+  conversationId,
+  versions,
+  canRate,
+  connection,
+}: ConversationTurnProps) {
+  const { question, attachments, answer, answerId, files, notice, progress } = turn;
+  const hasReply = progress !== null || turn.steps.length > 0 || answer !== "" || files.length > 0 || notice !== null;
+  const isWriting = progress !== null && !progress.haveWordsEnded && !progress.isCut && connection === "ok";
 
   return (
-    <div className="space-y-4">
-      {attachments.map((file, index) => (
-        <AttachmentBubble
-          key={index}
-          variant="primary"
-          file={file}
-          conversationId={conversationId}
-          inMessageGroup={index > 0}
-        />
-      ))}
-      {question && (
-        <MessageBubble
-          text={question.text}
-          variant={question.type === "human" ? "primary" : "secondary"}
-          questionId={null}
-          inMessageGroup={attachments.length > 0}
-        />
+    <article className="flex flex-col gap-8">
+      {(question || attachments.length > 0) && (
+        <QuestionMessage question={question} attachments={attachments} conversationId={conversationId} />
       )}
-      <TurnSteps turn={turn} />
-      {answer && (
-        <MessageBubble text={answer} variant="secondary" questionId={answerId} canGiveFeedback={canGiveFeedback} />
-      )}
-      {files.map((file, index) => (
-        <AttachmentBubble
-          key={index}
-          variant="secondary"
-          file={file}
-          conversationId={conversationId}
-          version={versions.get(file)}
-        />
-      ))}
-      {isWaiting && <MessageBubbleTyping statusText={describeProgress(turn, connection)} />}
-      {notice && <MessageError text={notice} />}
-    </div>
+      {hasReply && <div className="flex min-w-0 flex-col gap-4">
+        <h2 className="sr-only">Answer</h2>
+        <TurnSteps turn={turn} connection={connection} />
+        {answer && <Markdown text={answer} ending={notice ? "cut" : isWriting ? "writing" : undefined} />}
+        {files.length > 0 && (
+          <div className="flex flex-col gap-2">
+            {files.map((file, index) => (
+              <AgentFile key={index} file={file} conversationId={conversationId} version={versions.get(file)} />
+            ))}
+          </div>
+        )}
+        {answer && answerId !== null && !notice && (
+          <AnswerActions answer={answer} answerId={answerId} canRate={canRate} />
+        )}
+        {notice && <MessageNotice>{notice}</MessageNotice>}
+      </div>}
+    </article>
   );
-}
+}, looksTheSame);

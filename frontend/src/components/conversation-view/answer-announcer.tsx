@@ -4,6 +4,7 @@ import type { ConnectionState } from "./chat-connection.ts";
 import { isRunning, type Turn } from "./turns.ts";
 
 export interface AnswerAnnouncerProps {
+  /** The last one, unless its message came back: then there is nothing to tell. */
   turn: Turn | undefined;
   connection: ConnectionState;
 }
@@ -14,8 +15,8 @@ export function AnswerAnnouncer({ turn, connection }: AnswerAnnouncerProps) {
   const wasAnswering = useRef(false);
 
   useEffect(() => {
-    if (isAnswering) wasAnswering.current = true;
-  }, [isAnswering]);
+    if (isAnswering || !turn) wasAnswering.current = isAnswering;
+  }, [isAnswering, turn]);
 
   const describe = () => {
     if (!turn || connection === "lost") return "";

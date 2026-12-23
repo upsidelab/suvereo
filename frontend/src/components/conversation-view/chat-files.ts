@@ -1,3 +1,4 @@
+import type { OutgoingMessage } from "./outgoing-message.ts";
 import type { ChatFile, Turn } from "./turns.ts";
 
 const IMAGE_EXTENSIONS = ["png", "jpg", "jpeg", "gif", "webp", "svg"];
@@ -11,6 +12,9 @@ export function toChatFile(filename: string, id: number | null): ChatFile {
     isGone: false,
   };
 }
+
+export const sentFiles = ({ files }: OutgoingMessage): ChatFile[] =>
+  files.map(({ file }) => toChatFile(file.name, null));
 
 export const fullFileName = ({ name, extension }: ChatFile): string => (extension ? `${name}.${extension}` : name);
 

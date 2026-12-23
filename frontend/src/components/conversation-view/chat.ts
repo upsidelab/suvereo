@@ -4,7 +4,7 @@ import { authenticationProviderInstance } from "@/lib/authentication-provider.ts
 import type { AgenticExecutionStep, Conversation } from "@/lib/types.ts";
 import { ChatConnection, type ConnectionState } from "./chat-connection.ts";
 import { canStream } from "./chat-socket.ts";
-import { toChatFile } from "./chat-files.ts";
+import { sentFiles } from "./chat-files.ts";
 import type { OutgoingMessage, UnsentMessage } from "./outgoing-message.ts";
 import { describeSendError } from "./send-error.ts";
 import { withRunSteps } from "./run-turns.ts";
@@ -88,7 +88,7 @@ export class Chat {
   send = async (dataSetId: number, message: OutgoingMessage): Promise<void> => {
     if (this.isAnswering()) return;
     const fileIds = message.files.flatMap(({ fileId }) => fileId ?? []);
-    const attachments = message.files.map(({ file }) => toChatFile(file.name, null));
+    const attachments = sentFiles(message);
     const newTurn = startTurn(message.text, attachments);
     const { key } = newTurn;
     this.hasGap = false;

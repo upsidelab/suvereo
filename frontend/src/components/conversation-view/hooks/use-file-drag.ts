@@ -1,34 +1,34 @@
 import { useEffect, useState } from "react";
 
 /** Whether files are being dragged over the page. */
-export function useFileDrag(enabled: boolean) {
+export function useFileDrag(isEnabled: boolean): boolean {
   const [isDragging, setIsDragging] = useState(false);
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!isEnabled) return;
 
     const start = (event: DragEvent) => {
+      if (!event.dataTransfer?.types.includes("Files")) return;
       event.preventDefault();
       setIsDragging(true);
     };
     const end = () => setIsDragging(false);
     const leave = (event: DragEvent) => {
-      event.preventDefault();
       if (!event.relatedTarget || event.relatedTarget === document.documentElement) end();
     };
 
-    document.body.addEventListener("dragover", start);
-    document.body.addEventListener("dragleave", leave);
-    document.body.addEventListener("dragend", end);
+    document.addEventListener("dragover", start);
+    document.addEventListener("dragleave", leave);
+    document.addEventListener("drop", end);
     window.addEventListener("blur", end);
     return () => {
-      document.body.removeEventListener("dragover", start);
-      document.body.removeEventListener("dragleave", leave);
-      document.body.removeEventListener("dragend", end);
+      document.removeEventListener("dragover", start);
+      document.removeEventListener("dragleave", leave);
+      document.removeEventListener("drop", end);
       window.removeEventListener("blur", end);
       end();
     };
-  }, [enabled]);
+  }, [isEnabled]);
 
-  return { isDragging, stopDragging: () => setIsDragging(false) };
+  return isDragging;
 }

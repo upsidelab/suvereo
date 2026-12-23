@@ -8,6 +8,8 @@ export interface LiveChat extends ChatState {
   isAnswering: boolean;
   /** Does nothing while an answer is on its way. A message that couldn't be sent comes back as `unsent`. */
   send: (dataSetId: number, message: OutgoingMessage) => Promise<void>;
+  /** The message is being changed, so it is no longer the one that couldn't be sent. */
+  forgetUnsent: () => void;
   retryLoading: () => Promise<void>;
   /** Starts over after the connection was "lost". */
   reconnect: () => void;
@@ -26,6 +28,7 @@ export function useChat(conversationId: number): LiveChat {
     ...state,
     isAnswering: isRunning(state.turns[state.turns.length - 1]),
     send: chat.send,
+    forgetUnsent: chat.forgetUnsent,
     retryLoading: chat.load,
     reconnect: chat.reconnect,
   };

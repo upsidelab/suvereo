@@ -1,0 +1,88 @@
+.markdown {
+  @apply break-words text-chat text-fg-primary;
+}
+
+.markdown > * + * {
+  @apply mt-4;
+}
+
+.markdown ul,
+.markdown ol {
+  @apply pl-6;
+}
+
+.markdown ul {
+  @apply list-disc;
+}
+
+.markdown ol {
+  @apply list-decimal;
+}
+
+.markdown li + li,
+.markdown li > ul,
+.markdown li > ol {
+  @apply mt-1;
+}
+
+.markdown li::marker {
+  @apply text-fg-tertiary;
+}
+
+.markdown :is(h1, h2, h3, h4, h5, h6) {
+  @apply text-lead font-semibold;
+}
+
+.markdown :is(h1, h2) {
+  @apply text-title;
+}
+
+.markdown strong {
+  @apply font-semibold;
+}
+
+.markdown a {
+  @apply rounded-xs text-fg-link underline underline-offset-4 focus-ring;
+}
+
+.markdown blockquote {
+  @apply border-l-2 border-line-control pl-4 text-fg-secondary;
+}
+
+.markdown hr {
+  @apply border-line-hairline;
+}
+
+.markdown code {
+  @apply rounded-xs bg-surface-tray px-1 py-0.5 font-mono text-code;
+}
+
+.markdown pre {
+  @apply overflow-x-auto rounded-control bg-surface-tray p-4;
+}
+
+.markdown pre code {
+  @apply p-0;
+}
+
+.markdown table {
+  @apply block max-w-full overflow-x-auto text-body;
+}
+
+.markdown :is(th, td) {
+  @apply border-b border-line-hairline py-2 pr-6 text-left align-top;
+}
+
+.markdown th {
+  @apply font-medium text-fg-secondary;
+}
+
+.markdown img {
+  @apply max-w-full rounded-control;
+}
+
+/* A line of its own would jump away once the next words come. */
+.writing > :last-child:not(ul, ol, pre, table)::after {
+  @apply ml-0.5 inline-block h-[1.1em] w-0.5 bg-fg-primary align-text-bottom;
+  content: "";
+}
