@@ -2,7 +2,7 @@
 
 An [agentic execution](/docs/concepts#agentic-execution) is an autonomous run of an agent, submitted through the API and polled for its result. Unlike a conversation, it has no back-and-forth: you submit input, wait for the run to finish, and retrieve structured output. The execution types of an agent are defined in code, see [Agentic Execution](/docs/agents/agentic-execution).
 
-The examples on this page use a hypothetical "Summarize Document" execution. The execution types available on your instance, and their input and result, are defined by its agents.
+The examples on this page use a hypothetical "Summarize Document" execution. The execution types available on your instance, and their input and result, are defined by its agents. An agent's page in the panel lists them with its ID and an example request, see [Managing Agents](/docs/management/agents#the-page-of-an-agent).
 
 ## List Available Execution Types
 

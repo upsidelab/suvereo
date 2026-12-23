@@ -48,7 +48,7 @@ The starter ships with example code, the diet advice vertical built in the [tuto
 1. In the admin panel, open your data set and go to **Integrations** under **Configure**.
 2. Click **Add integration**, then choose **Sample recipes** under **Recipe source**.
 3. Leave **Start importing now** ticked and click **Add**. The sync runs in the background and loads the example recipes.
-4. Under **Ask**, choose the **Nutrition assistant** agent and start a conversation, for example: "Suggest a vegetarian dinner under 600 calories."
+4. Go to **Chat**, choose the **Nutrition assistant** agent and start a conversation, for example: "Suggest a vegetarian dinner under 600 calories."
 
 ## Next steps
 
