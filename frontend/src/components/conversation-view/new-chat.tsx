@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useApplicationContext } from "@/lib/use-application-context.ts";
 import { ApiClient } from "@/lib/api.ts";
@@ -10,49 +10,49 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { EmptyState } from "@/components/util/empty-state.tsx";
 import { ChatWindow } from "@/components/conversation-view/chat-window.tsx";
 import { NotFound } from "@/pages/not-found.tsx";
-
-import type { AgentDetails } from "@/lib/types";
-import type { OnPendingMessage } from "@/pages/data-sets/(id)/chat/index.tsx";
-import type { OnSubmit } from "@/components/conversation-view/message-composer.tsx";
 import { PERMISSIONS } from "@/lib/permissions/codes.ts";
 import { useBreadcrumbs } from "@/lib/breadcrumbs.ts";
-
-interface NewChatProps {
-  onPendingMessage: OnPendingMessage;
-}
+import { useAgentDetails } from "./hooks/use-agent-details.ts";
+import { chatOf } from "./open-chats.ts";
+import type { OutgoingMessage, UnsentMessage } from "./outgoing-message.ts";
+import { describeSendError } from "./send-error.ts";
 
 const api = new ApiClient(authenticationProviderInstance);
 
-export function NewChat({ onPendingMessage }: NewChatProps) {
+export function NewChat() {
   const { availableAgents, dataSetId, isLoadingAgents, hasDataSetPermission } = useApplicationContext()!;
   const canConverse = hasDataSetPermission(PERMISSIONS.CONVERSATION.CONVERSE);
   const { agent } = useParams();
   const navigate = useNavigate();
-  const [agentDetails, setAgentDetails] = useState<AgentDetails>();
+  const [isStarting, setIsStarting] = useState(false);
+  const [unsent, setUnsent] = useState<UnsentMessage | null>(null);
   useBreadcrumbs("workspace", { label: "Chat" });
 
   const selectedAgent = agent ? availableAgents.find(({ id }) => String(id) === agent) : availableAgents[0];
   const agentId = selectedAgent?.id;
 
+  const agentDetails = useAgentDetails(agentId);
+  const isOpen = useRef(false);
+
   useEffect(() => {
-    setAgentDetails(undefined);
-    if (agentId === undefined) {
-      return;
-    }
-
-    let isCurrent = true;
-    api.agents().getAgentById(agentId)
-      .then((details) => isCurrent && setAgentDetails(details))
-      .catch((error) => console.error('Failed to load agent details:', error));
+    isOpen.current = true;
     return () => {
-      isCurrent = false;
+      isOpen.current = false;
     };
-  }, [agentId]);
+  }, []);
 
-  const onSubmit: OnSubmit = async (message, createdConversationId) => {
-    const conversationId = createdConversationId || await api.conversations().createConversation(selectedAgent!.id);
-    onPendingMessage(message, conversationId);
-  }
+  const start = async (message: OutgoingMessage, startedConversation?: Promise<number>) => {
+    setIsStarting(true);
+    setUnsent(null);
+    try {
+      const conversationId = await (startedConversation ?? api.conversations().createConversation(agentId!));
+      void chatOf(conversationId).send(dataSetId!, message);
+      if (isOpen.current) navigate(`/data-sets/${dataSetId}/chat/${conversationId}`);
+    } catch (error) {
+      setUnsent({ message, reason: describeSendError(error) });
+      setIsStarting(false);
+    }
+  };
 
   if (isLoadingAgents) {
     return null;
@@ -97,7 +97,15 @@ export function NewChat({ onPendingMessage }: NewChatProps) {
           </Select>
         )}
       </PageHeading>
-      <ChatWindow className="pt-4" onSubmit={onSubmit} isLoading={false} conversationLocked={!canConverse} agentId={agentId} fileUploadEnabled={agentDetails?.file_upload}>
+      <ChatWindow
+        className="pt-4"
+        onSubmit={(message, startedConversation) => void start(message, startedConversation)}
+        unsent={unsent}
+        isLoading={isStarting}
+        conversationLocked={!canConverse}
+        agentId={agentId}
+        fileUploadEnabled={agentDetails?.file_upload}
+      >
         <div className="grow flex items-start justify-center pt-16">
           {agentDetails?.description && (
             <div className="text-center space-y-4 max-w-2xl px-6">

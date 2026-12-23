@@ -1,7 +1,7 @@
 import { X, FileText, Image, File } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
-import type { UploadedFile } from './file-upload';
+import type { UploadedFile } from './outgoing-message.ts';
 
 export type HandleFileRemove = (fileId: string) => void;
 
@@ -29,18 +29,10 @@ const formatFileSize = (bytes: number) => {
   return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
 };
 
-const fileStatus = (file: UploadedFile) => {
-  if (file.uploaded) {
-    return 'Ready';
-  }
-  if (file.uploading) {
-    return 'Uploading...';
-  }
-  if (file.uploadError) {
-    return 'Upload failed';
-  }
-
-  return '';
+const FILE_STATUSES: Record<UploadedFile["status"], string> = {
+  uploading: 'Uploading...',
+  uploaded: 'Ready',
+  failed: 'Upload failed',
 };
 
 export function FileList({
@@ -68,19 +60,20 @@ export function FileList({
               </div>
             )}
             <div className="flex-1 min-w-0">
-              <div className={`text-sm font-medium truncate ${uploadedFile.uploadError ? 'text-status-danger-text' : 'text-fg-primary'}`}>
+              <div className={`text-sm font-medium truncate ${uploadedFile.status === 'failed' ? 'text-status-danger-text' : 'text-fg-primary'}`}>
                 {uploadedFile.file.name}
               </div>
               <div className="text-xs text-fg-tertiary">
-                {formatFileSize(uploadedFile.file.size)} • {fileStatus(uploadedFile)}
+                {formatFileSize(uploadedFile.file.size)} • {FILE_STATUSES[uploadedFile.status]}
               </div>
             </div>
           </div>
           <Button
             variant="ghost"
             size="sm"
+            aria-label={`Remove ${uploadedFile.file.name}`}
             onClick={() => handleFileRemove(uploadedFile.id)}
-            disabled={disabled || uploadedFile.uploading}
+            disabled={disabled || uploadedFile.status === 'uploading'}
             className="h-8 w-8 p-0 hover:bg-status-danger-subtle hover:text-status-danger-text ml-2"
           >
             <X className="h-4 w-4" />

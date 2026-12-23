@@ -5,20 +5,8 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useSupportedFileExtensions } from '@/lib/use-supported-file-extensions';
 
-export interface UploadedFile {
-  id: string;
-  file: File;
-  preview?: string;
-  uploading?: boolean;
-  uploaded?: boolean;
-  fileId?: number;
-  taskId?: string;
-  uploadError?: string;
-}
-
 interface FileUploadProps {
-  onFilesChange: (files: UploadedFile[]) => void;
-  uploadedFiles: UploadedFile[];
+  onFilesAdded: (files: File[]) => void;
   onClose: () => void;
   disabled?: boolean;
   showUploadArea?: boolean;
@@ -26,8 +14,7 @@ interface FileUploadProps {
 }
 
 export function FileUpload({
-  onFilesChange,
-  uploadedFiles,
+  onFilesAdded,
   onClose,
   disabled = false,
   showUploadArea = true,
@@ -53,15 +40,9 @@ export function FileUpload({
       }
     }
 
-    const newFiles: UploadedFile[] = acceptedFiles.map((file) => ({
-      id: Math.random().toString(36).substr(2, 9),
-      file,
-      preview: file.type.startsWith('image/') ? URL.createObjectURL(file) : undefined,
-    }));
-
     onClose();
-    onFilesChange([...uploadedFiles, ...newFiles]);
-  }, [uploadedFiles, onFilesChange, disabled, onUploadError, onClose]);
+    onFilesAdded(acceptedFiles);
+  }, [onFilesAdded, disabled, onUploadError, onClose]);
 
   const acceptObject = supportedExtensions.reduce((acc, ext) => {
     if (ext === '.txt') acc['text/plain'] = [];

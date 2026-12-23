@@ -1,6 +1,6 @@
 import { FeedbackData, TaskHandle } from "@/lib/api.ts";
 import { BaseApiClient } from "@/lib/api/base.ts";
-import { Conversation, ConversationAgent, ConversationListItem, Message, PaginatedResult } from "@/lib/types.ts";
+import { Conversation, ConversationAgent, ConversationListItem, PaginatedResult } from "@/lib/types.ts";
 import { ApiError, ensureOk } from "@/lib/api-error.ts";
 
 export interface ConversationFilters {
@@ -121,17 +121,6 @@ export class ConversationsApiClient extends BaseApiClient {
     const response = await this.authenticatedFetch(`${this.apiBase}/api/message-push-status/${taskHandle.task_id}/`);
     await ensureOk(response);
     return await response.json() as MessageTaskStatusResponse;
-  }
-
-  async fetchHistoryWhenAnswered(conversationId: number, taskHandle: TaskHandle): Promise<Message[] | null> {
-    const { status: taskStatus } = await this.getTaskStatus(taskHandle);
-
-    if (taskStatus === "SUCCESS" || taskStatus === "FAILURE") {
-      const conversation = await this.getConversation(conversationId);
-      return conversation.history;
-    }
-
-    return null;
   }
 
   async getConversation(conversation_id: number | null): Promise<Conversation> {
