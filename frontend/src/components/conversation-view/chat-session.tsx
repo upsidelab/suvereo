@@ -71,8 +71,7 @@ export function ChatSession({ pendingMessage }: ChatSessionProps) {
   const ws = useRef<WebSocket | null>(null);
 
   const conversationId = Number(chatId);
-  const isElsewhere = loadedConversation?.data_set_id !== undefined
-    && loadedConversation.data_set_id !== Number(dataSetInUrl);
+  const isElsewhere = loadedConversation !== null && loadedConversation.data_set_id !== Number(dataSetInUrl);
   const conversation = isElsewhere ? null : loadedConversation;
   const isAgentDeleted = !!conversation?.agent.deleted_at;
   const isAgentCorrupted = !!conversation?.agent.corrupted;

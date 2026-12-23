@@ -1,7 +1,15 @@
 import { FeedbackData, TaskHandle } from "@/lib/api.ts";
 import { BaseApiClient } from "@/lib/api/base.ts";
-import { Conversation, Message, PaginatedResult } from "@/lib/types.ts";
+import { Conversation, ConversationAgent, ConversationListItem, Message, PaginatedResult } from "@/lib/types.ts";
 import { ApiError, ensureOk } from "@/lib/api-error.ts";
+
+export interface ConversationFilters {
+  agentId?: number;
+  origin?: ConversationListItem["origin"];
+  search?: string;
+  /** Only the conversations the signed-in person started. */
+  mine?: boolean;
+}
 
 export type CreateConversationPayload = {
   agent_id: number;
@@ -51,10 +59,31 @@ export class ConversationsApiClient extends BaseApiClient {
     return ticket;
   }
 
-  async getConversations(dataSetId: number, page: number = 1): Promise<PaginatedResult<Conversation>> {
-    const response = await this.authenticatedFetch(`${this.apiBase}/api/conversations?data_set_id=${dataSetId}&page=${page}`);
+  /** Those with the newest activity first. */
+  async getConversations(
+    dataSetId: number,
+    page: number = 1,
+    filters: ConversationFilters = {},
+    signal?: AbortSignal,
+  ): Promise<PaginatedResult<ConversationListItem>> {
+    const params = new URLSearchParams({
+      data_set_id: dataSetId.toString(),
+      page: page.toString(),
+      ordering: "-last_activity_at",
+    });
+    if (filters.agentId !== undefined) params.set("agent_id", filters.agentId.toString());
+    if (filters.origin) params.set("origin", filters.origin);
+    if (filters.search) params.set("search", filters.search);
+    if (filters.mine) params.set("mine", "true");
+    const response = await this.authenticatedFetch(`${this.apiBase}/api/conversations?${params}`, { signal });
     await ensureOk(response);
-    return await response.json() as PaginatedResult<Conversation>;
+    return await response.json() as PaginatedResult<ConversationListItem>;
+  }
+
+  async getConversationAgents(dataSetId: number): Promise<ConversationAgent[]> {
+    const response = await this.authenticatedFetch(`${this.apiBase}/api/conversations/agents?data_set_id=${dataSetId}`);
+    await ensureOk(response);
+    return await response.json() as ConversationAgent[];
   }
 
   async createConversation(agentId: number): Promise<number> {
@@ -105,7 +134,7 @@ export class ConversationsApiClient extends BaseApiClient {
 
     if (taskStatus === "SUCCESS" || taskStatus === "FAILURE") {
       const conversation = await this.getConversation(conversationId);
-      return conversation.history!;
+      return conversation.history;
     }
 
     return null;

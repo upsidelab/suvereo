@@ -87,19 +87,35 @@ export type Agent = {
   corrupted: boolean;
 };
 
-export type Conversation = {
+interface ConversationBase {
   id: number;
-  started_at: Date;
-  model: string;
-  dimensions: number;
-  data_set: string;
-  summary?: string;
+  started_at: string;
+  summary: string | null;
   agent: Agent;
-  history?: Message[];
-  is_execution_conversation: boolean;
   user_email: string;
-  /** Only on a single conversation. */
-  data_set_id?: number;
+  user_first_name: string;
+  user_last_name: string;
+  /** Whether a person or a service account started it. */
+  origin: "panel" | "api";
+}
+
+export interface ConversationListItem extends ConversationBase {
+  last_activity_at: string;
+}
+
+export interface Conversation extends ConversationBase {
+  data_set_id: number;
+  history: Message[];
+  is_execution_conversation: boolean;
+  /** The run it belongs to, for people who can open that run. */
+  agentic_execution_id: number | null;
+}
+
+/** An agent that has conversations here, deleted ones included. */
+export interface ConversationAgent {
+  id: number;
+  name: string;
+  deleted_at: string | null;
 }
 
 export type Message = {
