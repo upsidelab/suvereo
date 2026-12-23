@@ -14,30 +14,13 @@ import { DataSet, EmbeddingModelsConfig, ProvidersConfig } from "@/lib/types.ts"
 import { Alert, AlertDescription } from "@/components/ui/alert.tsx";
 import { InfoIcon } from "lucide-react";
 import { formSchema, DataSetFormSchema } from "./data-set-form-schema.ts";
-import { ApiError } from "@/lib/api-error.ts";
+import { readSaveError } from "./save-error.ts";
 import { Label } from "@/components/ui/label.tsx";
 import { SandboxFields } from "./sandbox-fields.tsx";
 
 const api = new ApiClient(authenticationProviderInstance);
 
-const FORM_FIELD_BY_RESPONSE_KEY: Record<string, keyof DataSetFormSchema> = {
-  name: "name",
-  language_model_provider: "languageModelProvider",
-  language_model: "languageModel",
-  embedding_provider: "embeddingProvider",
-  embedding_model: "embeddingModel",
-  embedding_vector_dimensions: "embeddingVectorSize",
-  sandbox_provider: "sandboxProvider",
-  sandbox_persist_workspace: "sandboxPersistWorkspace",
-};
-
 const ADVANCED_FIELDS: (keyof DataSetFormSchema)[] = ["embeddingProvider", "embeddingModel", "embeddingVectorSize"];
-
-function errorMessage(value: unknown): string {
-  if (Array.isArray(value)) return value.map(String).join(" ");
-  if (typeof value === "string") return value;
-  return JSON.stringify(value);
-}
 
 function formatList(items: (string | number)[]): string {
   if (items.length <= 1) return String(items[0] ?? "");
@@ -48,7 +31,6 @@ interface DataSetFormProps {
   initialData?: DataSet;
   onSubmit: (values: DataSetFormSchema) => Promise<void>;
   submitButtonText: string;
-  isOnboarding?: boolean;
   disabledFields?: string[];
   readOnly?: boolean;
 }
@@ -80,7 +62,7 @@ function DisabledFieldMessage() {
   );
 }
 
-export function DataSetForm({ initialData, onSubmit, submitButtonText, isOnboarding = false, disabledFields = [], readOnly = false }: DataSetFormProps) {
+export function DataSetForm({ initialData, onSubmit, submitButtonText, disabledFields = [], readOnly = false }: DataSetFormProps) {
   const [providersConfig, setProvidersConfig] = useState<ProvidersConfig | undefined>(undefined);
   const [languageModelNames, setLanguageModelNames] = useState<string[] | undefined>(undefined);
   const [embeddingModelsConfig, setEmbeddingModelsConfig] = useState<EmbeddingModelsConfig | undefined>(undefined);
@@ -90,7 +72,7 @@ export function DataSetForm({ initialData, onSubmit, submitButtonText, isOnboard
   const form = useForm<DataSetFormSchema>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      name: initialData?.name || (isOnboarding ? "Default" : ""),
+      name: initialData?.name || "",
       languageModelProvider: initialData?.languageModelProvider || undefined,
       languageModel: initialData?.languageModel || undefined,
       embeddingProvider: initialData?.embeddingProvider || undefined,
@@ -98,7 +80,6 @@ export function DataSetForm({ initialData, onSubmit, submitButtonText, isOnboard
       embeddingVectorSize: initialData?.embeddingVectorSize || 512,
       sandboxProvider: initialData?.sandboxProvider || "",
       sandboxPersistWorkspace: initialData?.sandboxPersistWorkspace || false,
-      preconfigureAgents: isOnboarding,
     }
   });
 
@@ -212,29 +193,14 @@ export function DataSetForm({ initialData, onSubmit, submitButtonText, isOnboard
   };
 
   const showSaveError = (error: unknown) => {
-    const body = error instanceof ApiError ? error.response.data : null;
-    if (!body || typeof body !== "object") {
-      setSubmitError("Could not save this data set.");
-      return;
-    }
-
-    const unattributed: string[] = [];
-    for (const [key, value] of Object.entries(body as Record<string, unknown>)) {
-      const field = FORM_FIELD_BY_RESPONSE_KEY[key];
-      if (!field) {
-        unattributed.push(errorMessage(value));
-        continue;
-      }
-      form.setError(field, { message: errorMessage(value) });
-      if (ADVANCED_FIELDS.includes(field)) {
+    const { fields, message } = readSaveError(error, "Could not save this data set.");
+    for (const { name, message } of fields) {
+      form.setError(name, { message });
+      if (ADVANCED_FIELDS.includes(name)) {
         setAdvancedOpen(true);
       }
     }
-
-    const attributed = Object.keys(body).some((key) => FORM_FIELD_BY_RESPONSE_KEY[key]);
-    if (unattributed.length > 0 || !attributed) {
-      setSubmitError(unattributed.join(" ") || "Could not save this data set.");
-    }
+    setSubmitError(message);
   };
 
   return (
@@ -252,24 +218,22 @@ export function DataSetForm({ initialData, onSubmit, submitButtonText, isOnboard
         )}
         {readOnly ? <ReadOnlyMessage /> : disabledFields.length > 0 && <DisabledFieldMessage />}
         <div className="space-y-6">
-          {!isOnboarding &&
-            <FormField
-              control={form.control}
-              name="name"
-              render={({field}) => (
-                <FormItem>
-                  <FormLabel>Name</FormLabel>
-                  <FormControl>
-                    <Input placeholder="Name of the data set" readOnly={readOnly} {...field}/>
-                  </FormControl>
-                  <FormDescription>
-                    This is the name of the data set visible to your users
-                  </FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          }
+          <FormField
+            control={form.control}
+            name="name"
+            render={({field}) => (
+              <FormItem>
+                <FormLabel>Name</FormLabel>
+                <FormControl>
+                  <Input placeholder="Name of the data set" readOnly={readOnly} {...field}/>
+                </FormControl>
+                <FormDescription>
+                  This is the name of the data set visible to your users
+                </FormDescription>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
 
           <div>
             <Label>Language Model</Label>
@@ -328,7 +292,7 @@ export function DataSetForm({ initialData, onSubmit, submitButtonText, isOnboard
           </div>
 
           {sandboxProviderOptions && sandboxProviderOptions.length > 0 &&
-            <SandboxFields form={form} providers={sandboxProviderOptions} readOnly={readOnly} />
+            <SandboxFields providers={sandboxProviderOptions} readOnly={readOnly} />
           }
         </div>
 

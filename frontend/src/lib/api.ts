@@ -29,6 +29,7 @@ type AccountResponse = {
   roles: { name: string; data_set: { id: number; name: string } | null }[];
   is_admin: boolean;
   permissions: string[];
+  support_contact: string | null;
 }
 
 export type FeedbackData = {
@@ -55,10 +56,7 @@ export class ApiClient extends BaseApiClient {
       body: JSON.stringify({ email, password })
     });
 
-    if (response.status !== 200) {
-      throw 'Could not sign in';
-    }
-
+    await ensureOk(response);
     return await response.json() as TokenPair;
   }
 
@@ -91,7 +89,8 @@ export class ApiClient extends BaseApiClient {
       lastName: responseJson.last_name,
       isAdmin: responseJson.is_admin,
       roles: responseJson.roles.map(({ name, data_set }) => ({ name, dataSet: data_set })),
-      permissions: responseJson.permissions
+      permissions: responseJson.permissions,
+      supportContact: responseJson.support_contact
     };
   }
 

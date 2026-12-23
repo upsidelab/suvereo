@@ -71,9 +71,7 @@ EXPECTED_AGENT_CONFIG = {
 
 @pytest.fixture(autouse=True)
 def django_settings(settings):
-    settings.AVAILABLE_AGENTS = [
-        "dummy_agent_directory_path.DummyAgent"
-    ]
+    settings.AVAILABLE_AGENTS = ["dummy_agent_directory_path.DummyAgent"]
 
 
 class TestAgentPreconfigurationService:
@@ -107,6 +105,16 @@ class TestAgentPreconfigurationService:
 
         AgentPreconfigurationService.preconfigure_available_agents(dataset)
         assert Agent.objects.filter(dataset=dataset).count() == 0
+
+    @patch.object(AgentRegistry, "get_plugin_classes")
+    def test_ready_made_agent_names_are_the_agents_it_creates(self, mock_agent_registry, dataset):
+        mock_agent_registry.return_value = [MockAgentClass, MockAgentClassWithoutDefaults]
+
+        names = AgentPreconfigurationService.ready_made_agent_names()
+
+        AgentPreconfigurationService.preconfigure_available_agents(dataset)
+        assert names == ["Dummy Agent"]
+        assert names == list(Agent.objects.filter(dataset=dataset).values_list("name", flat=True))
 
     @patch.object(AgentRegistry, "get_plugin_classes")
     def test_preconfigure_available_agents_skips_existing_agent(self, mock_agent_registry, dataset):

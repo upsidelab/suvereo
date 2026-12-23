@@ -6,13 +6,24 @@ from utils.functions import get_model_descriptor_default_value_from_class
 from agent.core.agents.configurable_tools import ConfigurableTools
 from agent.core.registries.agents.agent_registry import AgentRegistry
 from agent.models import Agent
-from agent.serializers.configuration import AgentSerializer
+from agent.serializers.configuration import AgentConfigSerializer, AgentSerializer
 from catalog.models import DataSet
 
 logger = logging.getLogger("AgentService")
 
 
 class AgentPreconfigurationService:
+    @staticmethod
+    def ready_made_agent_names() -> list[str]:
+        return [
+            agent_class.NAME
+            for agent_class in AgentPreconfigurationService._get_registry().get_plugin_classes()
+            if AgentConfigSerializer(
+                data=AgentPreconfigurationService.default_agent_configuration(agent_class),
+                context={"agent_type": agent_class.AGENT_KEY},
+            ).is_valid()
+        ]
+
     @staticmethod
     def preconfigure_available_agents(data_set: DataSet):
         registry = AgentPreconfigurationService._get_registry()
@@ -23,7 +34,7 @@ class AgentPreconfigurationService:
 
             data = {
                 "name": agent_class.NAME,
-                "description": '',
+                "description": "",
                 "config": AgentPreconfigurationService.default_agent_configuration(agent_class),
                 "dataset": data_set.pk,
                 "agent_type": agent_class.AGENT_KEY,

@@ -14,9 +14,6 @@ env = Env()
 if env.str("ECL_DJANGO_SECRET_KEY", None) is None:
     env.read_env(BASE_DIR / ".env")
 
-# Quick-start development settings - unsuitable for production
-# See https://docs.djangoproject.com/en/5.1/howto/deployment/checklist/
-
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = env.str("ECL_DJANGO_SECRET_KEY")
 
@@ -226,6 +223,9 @@ SIMPLE_JWT = {
 }
 
 WS_TICKET_TTL_SECONDS = env.int("ECL_AUTH_WS_TICKET_TTL_SECONDS", 10)
+
+# Who people without access are told to ask: an email address, or a team or channel name.
+SUPPORT_CONTACT = env.str("ECL_SUPPORT_CONTACT", default="")
 
 # AGENTS
 DEFAULT_CONVERSATION_HISTORY_TOKEN_LIMIT = env.int("DEFAULT_CONVERSATION_HISTORY_TOKEN_LIMIT", 10_000)

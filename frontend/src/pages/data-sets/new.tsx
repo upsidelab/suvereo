@@ -8,8 +8,8 @@ export function NewDataSet() {
 
   return (
     <PageMain>
-      <PageHeading title="Create Data Set" description="Organize your content with data sets." />
-      <CreateDataSetForm/>
+      <PageHeading title="New workspace" description="A separate space with its own content, agents and access." />
+      <CreateDataSetForm />
     </PageMain>
   )
 }

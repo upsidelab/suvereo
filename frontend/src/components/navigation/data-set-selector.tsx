@@ -47,7 +47,7 @@ function CurrentWorkspace({ name }: { name: string }) {
 }
 
 export function DataSetSelector() {
-  const { dataSets, currentDataSet, setDataSetId, hasPermission } = useApplicationContext()!;
+  const { dataSets, entityTypes, currentDataSet, setDataSetId, hasPermission } = useApplicationContext()!;
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const isPageMissing = useMatches().some(({ params }) => "*" in params);
@@ -76,7 +76,9 @@ export function DataSetSelector() {
     .filter((dataSet) => dataSet.name.toLowerCase().includes(term));
 
   const pageToOpen = (dataSet: DataSet) =>
-    (isPageMissing ? null : samePageIn(dataSet, pathname)) ?? dataSetHome(dataSet) ?? dataSetSettings(dataSet.id!, hasPermission);
+    (isPageMissing ? null : samePageIn(dataSet, pathname))
+    ?? dataSetHome(dataSet, entityTypes)
+    ?? dataSetSettings(dataSet.id!, hasPermission);
 
   const switchTo = (dataSet: DataSet) => {
     const page = pageToOpen(dataSet);

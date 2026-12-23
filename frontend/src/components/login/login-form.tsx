@@ -1,14 +1,30 @@
-import { cn } from "@/lib/utils"
-import { Input } from "@/components/ui/input.tsx";
-import { Button } from "@/components/ui/button.tsx";
-import { HTMLAttributes, SyntheticEvent, useState } from "react";
-import { Spinner } from "@/components/util/spinner.tsx";
-import { authenticationProviderInstance } from "@/lib/authentication-provider.ts";
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import { z } from "zod";
+import { Button } from "@/components/ui/button.tsx";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form.tsx";
+import { Input } from "@/components/ui/input.tsx";
+import { AuthHeading } from "@/components/util/auth-layout.tsx";
+import { Spinner } from "@/components/util/spinner.tsx";
 import { ApiClient } from "@/lib/api.ts";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert.tsx";
+import { ApiError } from "@/lib/api-error.ts";
+import { authenticationProviderInstance } from "@/lib/authentication-provider.ts";
+import { useReturnFocus } from "@/lib/use-return-focus.ts";
 
 const api = new ApiClient(authenticationProviderInstance);
+
+const ERROR_ID = "sign-in-error";
+const FAILURES = {
+  credentials: "Incorrect email or password. Check both and try again.",
+  unavailable: "Signing in didn't work. Try again in a moment.",
+};
+
+const schema = z.object({
+  email: z.string().trim().min(1, "Enter your email."),
+  password: z.string().min(1, "Enter your password."),
+});
 
 function returnPath(next: string | null): string {
   if (!next || !next.startsWith('/') || next.startsWith('//') || next.startsWith('/\\')) {
@@ -17,84 +33,97 @@ function returnPath(next: string | null): string {
   return next;
 }
 
-export function LoginForm({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  const [isLoading, setIsLoading] = useState(false);
-  const [isError, setIsError] = useState(false);
+export function LoginForm() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const isSessionExpired = searchParams.get('expired') === '1';
+  const [failure, setFailure] = useState<{ reason: keyof typeof FAILURES; count: number } | null>(null);
+  const [isSignedIn, setIsSignedIn] = useState(false);
+  const form = useForm({ resolver: zodResolver(schema), defaultValues: { email: "", password: "" } });
+  const isPending = form.formState.isSubmitting || isSignedIn;
+  const rejected = failure?.reason === "credentials" && { "aria-invalid": true, "aria-describedby": ERROR_ID };
 
-  async function onSubmit(event: SyntheticEvent) {
-    event.preventDefault();
-    setIsLoading(true);
+  const submitRef = useReturnFocus(isPending);
 
-    const email = (event.target as HTMLFormElement).email.value;
-    const password = (event.target as HTMLFormElement).password.value;
+  const fail = (reason: keyof typeof FAILURES) => {
+    setFailure((previous) => ({ reason, count: (previous?.count ?? 0) + 1 }));
+  };
 
+  const signIn = async ({ email, password }: z.infer<typeof schema>) => {
     try {
       authenticationProviderInstance.login(await api.login(email, password));
-    } catch {
-      setIsError(true);
-      setIsLoading(false);
+    } catch (error) {
+      if (error instanceof ApiError && error.response.status === 401) {
+        fail("credentials");
+        form.setValue("password", "");
+        form.setFocus("password");
+      } else {
+        fail("unavailable");
+      }
       return;
     }
-
-    navigate(returnPath(searchParams.get('next')));
-  }
+    setIsSignedIn(true);
+    navigate(returnPath(searchParams.get("next")), { replace: true, state: { isReturning: true } });
+  };
 
   return (
-    <div className={cn("grid gap-6", className)} {...props}>
-      <form onSubmit={onSubmit}>
-        <div className="grid gap-2">
-          <div className="grid gap-1">
-            {isSessionExpired && !isError && <Alert status="danger">
-              <AlertTitle>Your session has expired</AlertTitle>
-              <AlertDescription>Please log in again to continue.</AlertDescription>
-            </Alert>}
-            {isError && <Alert status="danger">
-              <AlertTitle>Invalid email or password</AlertTitle>
-              <AlertDescription>Make sure that the credentials that you've provided are correct and try again.</AlertDescription>
-            </Alert>}
-            <Input
-              id="email"
-              placeholder="user@example.com"
-              type="email"
-              autoCapitalize="none"
-              autoComplete="email"
-              autoCorrect="off"
-              disabled={isLoading}
-            />
-            <Input
-              id="password"
-              placeholder="password"
-              type="password"
-              autoCapitalize="none"
-              autoComplete="off"
-              autoCorrect="off"
-              disabled={isLoading}
-            />
-          </div>
-          <Button disabled={isLoading}>
-            {isLoading && (
-              <Spinner />
+    <>
+      <AuthHeading title="Sign in">
+        {failure ? (
+          // The key makes a screen reader announce the same failure again.
+          <p key={failure.count} id={ERROR_ID} role="alert" className="text-status-danger-text">
+            {FAILURES[failure.reason]}
+          </p>
+        ) : (
+          <p>
+            {searchParams.get("expired") === "1"
+              ? "Your session expired. Sign in again to go back to where you were."
+              : "Sign in with your email and password."}
+          </p>
+        )}
+      </AuthHeading>
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(signIn, () => setFailure(null))} noValidate className="flex flex-col gap-4">
+          <FormField
+            control={form.control}
+            name="email"
+            render={({ field, fieldState }) => (
+              <FormItem>
+                <FormLabel>Email</FormLabel>
+                <FormControl>
+                  <Input
+                    type="email"
+                    placeholder="name@company.com"
+                    autoCapitalize="none"
+                    autoComplete="username"
+                    autoCorrect="off"
+                    {...field}
+                    {...(!fieldState.error && rejected)}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
             )}
-            Continue
+          />
+          <FormField
+            control={form.control}
+            name="password"
+            render={({ field, fieldState }) => (
+              <FormItem>
+                <FormLabel>Password</FormLabel>
+                <FormControl>
+                  <Input type="password" autoComplete="current-password" {...field} {...(!fieldState.error && rejected)} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <Button ref={submitRef} type="submit" disabled={isPending}>
+            {isPending && <Spinner />}
+            Sign in
           </Button>
-        </div>
-      </form>
-      <div className="relative">
-        <div className="absolute inset-0 flex items-center">
-          <span className="w-full border-t"/>
-        </div>
-        <div className="relative flex justify-center text-xs uppercase">
-          <span className="bg-background px-2 text-muted-foreground">
-            Or
-          </span>
-        </div>
-      </div>
-      <Button disabled variant="outline">
-        Log in with SSO
-      </Button>
-    </div>
-  )
+        </form>
+      </Form>
+      <p className="text-center text-small text-fg-tertiary">Forgot your password? An admin can reset it in People.</p>
+    </>
+  );
 }

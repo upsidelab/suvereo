@@ -1,8 +1,10 @@
 import { createContext } from "react";
-import { Account, Agent, DataSet } from "@/lib/types.ts";
+import { Account, Agent, DataSet, EntityType } from "@/lib/types.ts";
 
 export interface ApplicationContextValue {
   dataSets: DataSet[];
+  /** Null until they load. */
+  entityTypes: EntityType[] | null;
   dataSetId: number | null;
   setDataSetId: (id: number | null) => void;
   availableAgents: Agent[];

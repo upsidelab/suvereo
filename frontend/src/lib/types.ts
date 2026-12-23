@@ -62,6 +62,8 @@ export type Account = {
   isAdmin: boolean;
   roles: RoleHeld[];
   permissions: string[];
+  /** An email address, or the name of a team or channel. */
+  supportContact: string | null;
 }
 
 export type User = {
@@ -180,6 +182,8 @@ export type ProvidersConfig = {
   languageModelProviders: string[];
   embeddingProviders: string[];
   sandboxProviders: string[];
+  /** Undefined when the server doesn't name them. */
+  readyMadeAgents?: string[];
 }
 
 export type EmbeddingModelsConfig = {

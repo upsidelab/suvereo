@@ -1,8 +1,14 @@
+import { useLoaderData } from "react-router-dom";
+import { NoAccess } from "@/components/data-sets/no-access.tsx";
+import { AuthLayout } from "@/components/util/auth-layout.tsx";
+import { StartPage } from "@/lib/start-page.ts";
+
 export function NoDataSets() {
+  const startPage = useLoaderData() as StartPage;
+
   return (
-    <div className="flex flex-col items-center justify-center grow space-y-4 p-6 text-center">
-      <h1 className="text-2xl font-bold">You don't have access to any data sets yet.</h1>
-      <p className="text-muted-foreground">Please contact your administrator to request access.</p>
-    </div>
+    <AuthLayout variant="centered" account={startPage.account}>
+      <NoAccess startPage={startPage} />
+    </AuthLayout>
   );
 }

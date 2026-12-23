@@ -9,6 +9,7 @@ from account.tests.helpers import grant
 from agent.core.registries.embeddings.embedding_provider_registry import EmbeddingProviderRegistry
 from agent.core.registries.language_models.language_model_registry import LanguageModelRegistry
 from agent.core.registries.sandboxes import SandboxProviderRegistry
+from agent.services import AgentPreconfigurationService
 
 pytestmark = pytest.mark.django_db
 
@@ -55,6 +56,16 @@ class TestConfigView:
         response = admin_api_client.get(url)
 
         assert response.data["sandbox_providers"] == ["Docker"]
+
+    @patch.object(LanguageModelRegistry, "get_provider_classes", return_value=[])
+    @patch.object(EmbeddingProviderRegistry, "get_provider_classes", return_value=[])
+    @patch.object(AgentPreconfigurationService, "ready_made_agent_names", return_value=["Assistant"])
+    def test_names_the_ready_made_agents(self, _mock_agents, _mock_embedding, _mock_language, api_client, user, url):
+        grant(user, PERMISSIONS.DATA_SET.ADD)
+
+        response = api_client.get(url)
+
+        assert response.data["ready_made_agents"] == ["Assistant"]
 
 
 class TestConfigLanguageModelView:

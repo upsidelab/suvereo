@@ -15,11 +15,13 @@ Data sets are managed under **Instance** → **Workspaces** in the left sidebar.
 1. Go to **Instance** → **Workspaces** and click **New Data Set**.
 2. Fill in the form:
    - **Name:** the name shown to users.
-   - **Language Model:** the provider and the model that agents in this data set use. The lists contain the providers installed on the instance, see [model providers](/plugins/openai).
-   - **Advanced settings:**
-     - **Embedding Provider** and **Embedding Model:** the plugin and the model that turn content into embeddings for search.
-     - **Vector Size:** the size of the embedding vector, 512 by default. Some models support only fixed sizes, in which case the field offers them as a list.
-3. Click **Create**. You are taken to the integrations of the new data set, where you can connect the external systems it is fed from.
+   - **Language model:** the provider and the model that agents in this data set use. The lists contain the providers installed on the instance, see [model providers](/plugins/openai).
+   - **Search (embedding) model:** the provider and the model that turn content into embeddings for search. **Dimensions** is the size of the embedding vector, 512 by default. Some models support only fixed sizes, in which case the field offers them as a list.
+   - **Sandbox:** where agents run code. Shown when a sandbox provider is installed on the instance.
+   - **Add ready-made agents:** creates an agent from each installed agent type that has a default configuration. **Show which** lists the types.
+3. Click **Create workspace**. You are taken to the first page of the new data set that your permissions open, which is **Agents** for most people. If you can create data sets but not view them, you return to the list.
+
+On a new instance, the first person who can create a data set is asked for the same things in two steps.
 
 The embedding settings are fixed when the data set is created, because they determine how its content is stored. The name and the language model can be changed later.
 

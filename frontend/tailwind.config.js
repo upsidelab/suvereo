@@ -17,6 +17,7 @@ export default {
   		fontFamily: {
   			sans: ['var(--font-sans)'],
   			mono: ['var(--font-mono)'],
+  			display: ['var(--font-display)'],
   		},
   		fontSize: {
   			caption: ['12px', { lineHeight: '16px' }],

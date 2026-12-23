@@ -1,3 +1,4 @@
+from django.conf import settings
 from rest_framework import serializers
 
 from account.authorization import PUBLIC_CODES
@@ -14,6 +15,10 @@ class AccountSerializer(serializers.Serializer):
     is_admin = serializers.BooleanField(source="is_superuser")
     permissions = serializers.SerializerMethodField()
     roles = RolesHeldSerializer()
+    support_contact = serializers.SerializerMethodField()
+
+    def get_support_contact(self, user: User) -> str | None:
+        return settings.SUPPORT_CONTACT.strip() or None
 
     def get_permissions(self, user: User) -> list[str]:
         return sorted(PUBLIC_CODES[codename] for codename in user.get_all_permissions() if codename in PUBLIC_CODES)
