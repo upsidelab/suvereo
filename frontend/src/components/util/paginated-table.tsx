@@ -33,6 +33,10 @@ interface PaginatedTableProps<T> {
   noItemsMessage?: string;
   /** For an empty list that needs more than a title. */
   emptyState?: ReactNode;
+  /** The table's name for screen readers. */
+  tableLabel?: string;
+  /** What one row is, for the count: "conversation". */
+  itemName?: string;
   tableFooter?: string;
   tableHeaders: ReactNode[];
   tableHeaderWidths?: string[];
@@ -49,6 +53,8 @@ export function PaginatedTable<T>({
                                     onItemsShown,
                                     noItemsMessage,
                                     emptyState,
+                                    tableLabel,
+                                    itemName,
                                     tableHeaders,
                                     tableHeaderWidths,
                                     tableHeaderClassNames,
@@ -150,6 +156,9 @@ export function PaginatedTable<T>({
   const totalPages = Math.ceil(totalItems / PAGE_SIZE);
   const firstItem = (currentPage - 1) * PAGE_SIZE + 1;
   const lastItem = Math.min(currentPage * PAGE_SIZE, totalItems);
+  const itemRange = `${firstItem === lastItem ? firstItem : `${firstItem}–${lastItem}`} of ${totalItems}`;
+  const itemCount = !itemName ? itemRange
+    : totalPages > 1 ? `${itemRange} ${itemName}s` : plural(totalItems, itemName);
   const isFirstPage = currentPage === 1;
   const isLastPage = currentPage >= totalPages;
   const isShowingCurrentPage = !isLoading && loadedPage === currentPage && shownLoadItems === loadItems;
@@ -206,7 +215,7 @@ export function PaginatedTable<T>({
         <EmptyState
           illustration="empty-list"
           title={`There's no page ${currentPage}`}
-          description={`This list has ${plural(totalItems, "item")} on ${plural(totalPages, "page")}.`}
+          description={`This list has ${plural(totalItems, itemName ?? "item")} on ${plural(totalPages, "page")}.`}
         >
           <Button variant="outline" onClick={() => handlePageChange(1)}>Go to page 1</Button>
         </EmptyState>
@@ -219,7 +228,7 @@ export function PaginatedTable<T>({
 
     return (
       <SkeletonLoader skeleton={<Skeleton className="w-full h-[100px]"/>} isLoading={!isShowingCurrentPage}>
-        <Table>
+        <Table aria-label={tableLabel}>
           {tableHeaderWidths && (
             <colgroup>
               {tableHeaderWidths.map((w, i) => <col key={i} style={{ width: w }} />)}
@@ -237,7 +246,7 @@ export function PaginatedTable<T>({
         </Table>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pl-1">
           <p className="whitespace-nowrap text-small text-fg-tertiary">
-            {firstItem === lastItem ? firstItem : `${firstItem}–${lastItem}`} of {totalItems}
+            {itemCount}
           </p>
           {totalPages > 1 &&
             <Pagination className="mx-0 w-auto">

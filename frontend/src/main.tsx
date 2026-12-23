@@ -102,7 +102,7 @@ const router = createBrowserRouter([
       {
         path: '/data-sets/:id/history',
         lazy: page(
-          () => import("@/pages/data-sets/(id)/history.tsx").then((m) => m.ChatHistory),
+          () => import("@/pages/data-sets/(id)/history.tsx").then((m) => m.ConversationsPage),
           { dataSetAnyOf: DATA_SET_PAGES.history },
         )
       },
