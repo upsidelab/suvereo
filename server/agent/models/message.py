@@ -42,6 +42,13 @@ class Message(models.Model):
     file = models.ForeignKey(
         ConversationFile, null=True, blank=True, on_delete=models.SET_NULL, related_name="messages"
     )
+    file_source = models.CharField(
+        choices=ConversationFile.Source.choices,
+        max_length=16,
+        blank=True,
+        null=True,
+        db_comment="Who sent the file: the user or the agent. Kept when the file itself is deleted.",
+    )
 
     objects = MessageQuerySet.as_manager()
 

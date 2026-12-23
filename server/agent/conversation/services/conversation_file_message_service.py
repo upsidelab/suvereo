@@ -21,6 +21,7 @@ class ConversationFileMessageService:
             file_name=name,
             file_type=extension.lstrip("."),
             file=conversation_file,
+            file_source=conversation_file.source,
             answer_failed=answer_failed,
             text=f"{ACTION_BY_SOURCE[conversation_file.source]} {file_name} with id: {conversation_file.pk}",
         )

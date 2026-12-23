@@ -97,7 +97,6 @@ class MessageFeedbackSerializer(serializers.ModelSerializer):
 
 class MessagesSerializer(serializers.ModelSerializer):
     text = serializers.SerializerMethodField()
-    file_source = serializers.CharField(source="file.source", default=None, read_only=True)
 
     class Meta:
         model = Message

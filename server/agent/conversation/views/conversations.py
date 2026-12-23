@@ -54,15 +54,7 @@ class ConversationView(APIView):
         conversation = get_object_or_404(
             Conversation.objects.select_related("agent", "user")
             .annotate(visible_agentic_execution_id=Subquery(visible_run.values("id")[:1]))
-            .prefetch_related(
-                Prefetch(
-                    "messages",
-                    queryset=Message.objects.readable()
-                    .select_related("file")
-                    .defer("file__llm_content")
-                    .order_by("id"),
-                )
-            )
+            .prefetch_related(Prefetch("messages", queryset=Message.objects.readable().order_by("id")))
             .visible_to(request.user),
             id=conversation_id,
         )
