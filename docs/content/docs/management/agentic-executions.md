@@ -49,4 +49,4 @@ The top of the page shows who started the run and whether they used the panel or
 
 An agent works through a run in a conversation of its own. **Open as conversation** shows it, once the agent has answered, to the person who started the run and to people who may view all agentic executions or all conversations.
 
-The conversation is read-only, and it is not listed under **Conversations**.
+The conversation is read-only, and it is not listed under **Conversations**. **View run** leads back to the run.
