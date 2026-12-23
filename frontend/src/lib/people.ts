@@ -15,6 +15,24 @@ export function displayName(person: Person): string {
   return fullName(person) || person.email;
 }
 
+/** Who started a run or a conversation, as the API names them. */
+export interface Starter {
+  origin: "panel" | "api";
+  user_email: string;
+  user_first_name: string;
+  user_last_name: string;
+}
+
+/** A service account's email is its name at a domain nobody writes to. */
+export function starterName(starter: Starter): string {
+  if (starter.origin === "api") return starter.user_email.split("@")[0];
+  return displayName({
+    firstName: starter.user_first_name,
+    lastName: starter.user_last_name,
+    email: starter.user_email,
+  });
+}
+
 function lettersOf(text?: string | null): string[] {
   return Array.from(text ?? "").filter((char) => /[\p{L}\p{N}]/u.test(char));
 }
