@@ -16,6 +16,15 @@ export const fullFileName = ({ name, extension }: ChatFile): string => (extensio
 
 export const isImageFile = ({ extension }: ChatFile): boolean => IMAGE_EXTENSIONS.includes(extension.toLowerCase());
 
+/** "PDF", "1.2 MB" and the like, on one line. */
+export const describeFile = (...parts: (string | false | undefined)[]): string => parts.filter(Boolean).join(" · ");
+
+export function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  const kilobytes = bytes / 1024;
+  return kilobytes < 1024 ? `${Math.round(kilobytes)} KB` : `${(kilobytes / 1024).toFixed(1)} MB`;
+}
+
 /** An agent's file saved again under the same name is a new version; the earlier ones stay. */
 export function fileVersions(turns: Turn[]): Map<ChatFile, number> {
   const latest = new Map<string, number>();
