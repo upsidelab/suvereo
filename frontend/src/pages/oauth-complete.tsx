@@ -1,19 +1,10 @@
-import { useEffect } from "react";
-
-export const OAUTH_CHANNEL = "suvereo-oauth";
+import { OAuthComplete } from "@/components/integrations/oauth/oauth-complete.tsx";
+import { AuthLayout } from "@/components/util/auth-layout.tsx";
 
 export function OAuthCompletePage() {
-  useEffect(() => {
-    const state = new URLSearchParams(window.location.search).get("state") ?? "";
-    const channel = new BroadcastChannel(OAUTH_CHANNEL);
-    channel.postMessage({ state });
-    channel.close();
-    window.close();
-  }, []);
-
   return (
-    <div className="p-8 text-sm text-muted-foreground">
-      Finished. You can close this window and return to the form.
-    </div>
+    <AuthLayout variant="centered" showsDocsLink={false}>
+      <OAuthComplete />
+    </AuthLayout>
   );
 }

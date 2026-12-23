@@ -7,7 +7,7 @@ import { FormModal } from "@/components/ui/form-modal.tsx";
 import { ApiClient } from "@/lib/api.ts";
 import { authenticationProviderInstance } from "@/lib/authentication-provider.ts";
 import { Integration, IntegrationType } from "@/lib/types.ts";
-import { OAUTH_CHANNEL } from "@/pages/oauth-complete.tsx";
+import { OAUTH_CHANNEL } from "@/components/integrations/oauth/oauth-channel.ts";
 
 const api = new ApiClient(authenticationProviderInstance);
 
