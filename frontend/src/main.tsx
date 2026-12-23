@@ -188,6 +188,17 @@ const router = createBrowserRouter([
         )
       },
       {
+        path: '/data-sets/:id/agents/:agentId',
+        lazy: page(
+          () => import("@/pages/data-sets/(id)/agents/(id)/index.tsx").then((m) => m.AgentDetailPage),
+          { dataSetAnyOf: DATA_SET_PAGES.agents },
+        ),
+        children: [
+          { index: true },
+          { path: 'settings' },
+        ]
+      },
+      {
         path: '/data-sets/:id/agentic-executions',
         lazy: page(
           () => import("@/pages/data-sets/(id)/agentic-executions/index.tsx").then((m) => m.AgenticExecutionsPage),
