@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { afterPause } from "./after-pause.ts";
+import { afterPause } from "@/lib/after-pause.ts";
 
 const PAUSE_MS = 3000;
 

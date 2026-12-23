@@ -48,8 +48,8 @@ export type MessageTaskStatusResponse = TaskStatusResponse<{
 }>
 
 export class ConversationsApiClient extends BaseApiClient {
-  async getWebSocketTicket(): Promise<string> {
-    const response = await this.authenticatedFetch(`${this.apiBase}/api/auth/ws_ticket`, { method: "POST" });
+  async getWebSocketTicket(signal?: AbortSignal): Promise<string> {
+    const response = await this.authenticatedFetch(`${this.apiBase}/api/auth/ws_ticket`, { method: "POST", signal });
 
     if (!response.ok) {
       throw new Error(`Failed to get WebSocket ticket: ${response.statusText}`);
