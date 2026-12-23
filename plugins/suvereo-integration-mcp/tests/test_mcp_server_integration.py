@@ -5,6 +5,13 @@ from fastmcp.client.transports import SSETransport, StreamableHttpTransport
 from suvereo_integration_mcp.integration import MCPServerIntegration
 
 
+class TestMCPServerIntegrationForm:
+    def test_only_the_token_is_marked_as_a_secret(self):
+        fields = MCPServerIntegration().get_config_schema()["properties"]
+
+        assert [name for name, field in fields.items() if field.get("format") == "password"] == ["auth_token"]
+
+
 class TestMCPServerIntegrationInstanceName:
     def _integration(self, url, **config):
         integration = MCPServerIntegration()

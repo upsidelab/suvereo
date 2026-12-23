@@ -1,3 +1,5 @@
+import { JsonSchema } from "@/lib/json-schema.ts";
+
 export interface PaginatedResult<T> {
   results: T[];
   count: number;
@@ -16,23 +18,27 @@ export type IntegrationType = {
   name: string;
   integration_type_name: string;
   syncable: boolean;
+  provides_tools: boolean;
   supports_oauth: boolean;
   oauth_field: string;
   oauth_refresh_field: string;
-  config_schema: unknown;
+  config_schema: JsonSchema;
 };
 
 export type Integration = {
   id: number;
   dataset: number;
-  needs_reconnect?: boolean;
   type: string;
   name: string;
+  /** Null when the plugin of its type isn't installed. */
   integration_type_name: string | null;
   syncable: boolean;
+  provides_tools: boolean;
+  /** Its sign-in has expired and can't be renewed. */
+  needs_reconnect: boolean;
   configurable: boolean;
   config: Record<string, unknown>;
-  config_schema: unknown;
+  config_schema: JsonSchema;
   created_at: string;
   updated_at: string;
 };

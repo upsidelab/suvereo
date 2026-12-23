@@ -1,8 +1,8 @@
 import { FileIcon } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table.tsx";
+import { isObject, JsonSchema } from "@/lib/json-schema.ts";
 import { ConversationFile } from "@/lib/types.ts";
-import { InputField, inputFields, isObject } from "./input-fields.ts";
-import { JsonSchema } from "./json-schema.ts";
+import { InputField, inputFields } from "./input-fields.ts";
 import { RunSection } from "./run-section.tsx";
 
 interface FieldValueProps {

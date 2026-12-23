@@ -6,7 +6,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from suvereo_common.integrations import BaseOAuthIntegration
+from suvereo_common.integrations import BaseOAuthIntegration, BaseToolProvidingIntegration
 
 from account.authorization import PERMISSIONS, any_permission_on_any_dataset_required, enforce_dataset_scoped_permission
 from catalog.integrations.registry import IntegrationPluginRegistry
@@ -30,6 +30,7 @@ class IntegrationTypeListView(APIView):
                 "name": cls.NAME,
                 "integration_type_name": cls.INTEGRATION_TYPE_NAME,
                 "syncable": cls.is_syncable(),
+                "provides_tools": issubclass(cls, BaseToolProvidingIntegration),
                 "supports_oauth": issubclass(cls, BaseOAuthIntegration),
                 "oauth_field": cls.OAUTH_FIELD if issubclass(cls, BaseOAuthIntegration) else "",
                 "oauth_refresh_field": cls.OAUTH_REFRESH_FIELD if issubclass(cls, BaseOAuthIntegration) else "",

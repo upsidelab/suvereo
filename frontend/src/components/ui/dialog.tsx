@@ -51,9 +51,13 @@ const DialogContent = React.forwardRef<
   const returnFocus = (event: Event) => {
     onCloseAutoFocus?.(event)
     const opener = openerRef.current
-    if (!event.defaultPrevented && opener instanceof HTMLElement && opener !== document.body && opener.isConnected) {
-      event.preventDefault()
+    if (event.defaultPrevented || !(opener instanceof HTMLElement) || opener === document.body) return
+    event.preventDefault()
+    if (opener.isConnected) {
       opener.focus()
+    } else if (document.activeElement === document.body) {
+      // The row that opened the dialog was deleted, or its page was left.
+      document.getElementById("content")?.focus({ preventScroll: true })
     }
   }
 
@@ -65,7 +69,7 @@ const DialogContent = React.forwardRef<
         onOpenAutoFocus={rememberOpener}
         onCloseAutoFocus={returnFocus}
         className={cn(
-          "fixed left-[50%] top-[50%] z-50 grid grid-cols-1 w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-6 rounded-hero border border-line-hairline bg-surface-raised p-6 shadow-overlay",
+          "fixed left-[50%] top-[50%] z-50 grid grid-cols-1 w-[calc(100%-2rem)] max-w-lg translate-x-[-50%] translate-y-[-50%] gap-6 rounded-hero border border-line-hairline bg-surface-raised p-6 shadow-overlay",
           dialogMotion,
           className
         )}
@@ -117,7 +121,7 @@ const DialogTitle = React.forwardRef<
   <DialogPrimitive.Title
     ref={ref}
     className={cn(
-      "text-title font-semibold text-fg-primary",
+      "break-words text-title font-semibold text-fg-primary",
       className
     )}
     {...props}

@@ -20,7 +20,7 @@ from catalog.integrations.oauth.helpers import (
     plugin_supporting_oauth,
     return_origin,
 )
-from catalog.integrations.oauth.responses import hand_back, message_page
+from catalog.integrations.oauth.responses import PopupOutcome, cannot_return, flow_expired, hand_back
 from catalog.integrations.oauth.types import HandshakeOutcome, PendingFlow
 from catalog.models import DataSet
 
@@ -151,11 +151,15 @@ class IntegrationOAuthCallbackView(APIView):
         state = request.query_params.get("state") or ""
         flow = storage.pop(state)
         if flow is None:
-            return message_page("This authorization has expired or was never started.")
+            return flow_expired()
 
         payload = self._outcome(request, flow)
         storage.store_result(state, {**payload, "user_id": flow["user_id"], "data_set_id": flow["data_set_id"]})
-        return hand_back(state, flow["origin"])
+        if not flow["origin"]:
+            return cannot_return()
+        connected = "error" not in payload and payload.get("config") is not None
+        outcome = PopupOutcome.CONNECTED if connected else PopupOutcome.FAILED
+        return hand_back(state, flow["origin"], outcome)
 
     def _outcome(self, request: Request, flow: PendingFlow) -> HandshakeOutcome:
         if error := request.query_params.get("error"):

@@ -1,12 +1,12 @@
-import { HTMLAttributes, KeyboardEvent, ReactNode, useId, useRef, useState } from "react";
+import { HTMLAttributes, KeyboardEvent, useId, useRef, useState } from "react";
 import { ControllerRenderProps, FieldValues, get, useFieldArray, useFormContext, useWatch } from "react-hook-form";
 import { PlusIcon, XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button.tsx";
-import { Checkbox } from "@/components/ui/checkbox.tsx";
 import { FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select.tsx";
 import { Textarea } from "@/components/ui/textarea.tsx";
+import { CheckboxField } from "@/components/util/checkbox-field.tsx";
 import { capitalized } from "@/lib/text.ts";
 import { cn } from "@/lib/utils.ts";
 import { inSentence } from "./field-help.ts";
@@ -128,34 +128,6 @@ function ValueField({ field: rules, path }: ValueFieldProps) {
           </FormControl>
           <FieldHelp field={rules} path={path} isEmpty={isBlank(rules.kind, field.value)} onPicked={() => setFocus(name)} />
           <FormMessage className="break-words" />
-        </FormItem>
-      )}
-    />
-  );
-}
-
-interface CheckboxFieldProps {
-  name: string;
-  label: string;
-  help: ReactNode;
-  /** What the box shows until it is set. */
-  unset?: boolean;
-}
-
-function CheckboxField({ name, label, help, unset = false }: CheckboxFieldProps) {
-  return (
-    <FormField
-      name={name}
-      render={({ field: { value, onChange, ...field } }) => (
-        <FormItem className="flex gap-3 space-y-0">
-          <FormControl>
-            <Checkbox checked={value ?? unset} onCheckedChange={(checked) => onChange(checked === true)} className="mt-0.5" {...field} />
-          </FormControl>
-          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <FormLabel className="text-body">{label}</FormLabel>
-            {help}
-            <FormMessage />
-          </div>
         </FormItem>
       )}
     />

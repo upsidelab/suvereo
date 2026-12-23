@@ -1,4 +1,6 @@
-/** The part of JSON Schema that pydantic writes for a definition's input. */
+import { capitalized } from "@/lib/text.ts";
+
+/** The part of JSON Schema that pydantic writes for a run's input and an integration's settings. */
 export interface JsonSchema {
   $ref?: string;
   $defs?: Record<string, JsonSchema>;
@@ -26,7 +28,12 @@ export interface JsonSchema {
   maxItems?: number;
   properties?: Record<string, JsonSchema>;
   required?: string[];
+  /** Ours: a setting that is kept, but isn't shown. */
+  hidden?: boolean;
 }
+
+export const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
 
 export interface ResolvedSchema {
   schema: JsonSchema;
@@ -78,4 +85,15 @@ export function decimalOf({ anyOf }: JsonSchema): { number: JsonSchema; pattern:
   const number = anyOf.find(({ type }) => type === "number");
   const pattern = anyOf.find(({ type }) => type === "string")?.pattern;
   return number && pattern ? { number, pattern } : null;
+}
+
+const UPPERCASE_WORDS: Record<string, string> = { id: "ID", ids: "IDs", url: "URL", urls: "URLs", api: "API" };
+
+/** "user_id" → "User ID". A title that someone wrote wins over the key, one that pydantic made from the key doesn't. */
+export function fieldLabel(name: string, title = ""): string {
+  const words = name.replace(/([a-z\d])([A-Z])/g, "$1 $2").split(/[\s_-]+/).filter(Boolean);
+  const isWritten = title !== "" && title.replace(/[\s_-]/g, "").toLowerCase() !== words.join("").toLowerCase();
+  if (isWritten || words.length === 0) return isWritten ? title : name;
+
+  return capitalized(words.map((word) => UPPERCASE_WORDS[word.toLowerCase()] ?? word.toLowerCase()).join(" "));
 }

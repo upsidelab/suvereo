@@ -163,6 +163,7 @@ class ToolProvidingIntegrationOptionSerializer(IntegrationSerializer):
     needs_reconnect = None
     configurable = None
     config_schema = None
+    provides_tools = None
 
     class Meta(IntegrationSerializer.Meta):
         fields = ["id", "name"]

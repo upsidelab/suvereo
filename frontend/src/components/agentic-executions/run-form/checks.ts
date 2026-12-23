@@ -1,5 +1,4 @@
-import { isObject } from "../input-fields.ts";
-import { hasLossyNumber } from "../json-schema.ts";
+import { hasLossyNumber, isObject } from "@/lib/json-schema.ts";
 import { numberWords } from "./field-help.ts";
 import { FieldOf, NumberRules, RunField, TextRules, ValueRules } from "./fields.ts";
 import { FieldValue, FormValues, GroupValue, isBlank, isEmpty, isNumber, ListValue, TextValue } from "./values.ts";

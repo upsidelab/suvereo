@@ -19,7 +19,8 @@ def callback_uri(request: Request) -> str:
 
 def return_origin(request: Request, allowed: list[str]) -> str:
     origin = request.headers.get("Origin", "")
-    return origin if origin in allowed else ""
+    trusted = {*allowed, config.FRONTEND_URL} - {""}
+    return origin if origin in trusted else ""
 
 
 def plugin_supporting_oauth(integration_type: str) -> type[BaseOAuthIntegration] | None:

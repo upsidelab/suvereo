@@ -1,5 +1,5 @@
+import { exactLimits, isLossy, JsonSchema, resolveSchema } from "@/lib/json-schema.ts";
 import { capitalized, joined } from "@/lib/text.ts";
-import { exactLimits, isLossy, JsonSchema, resolveSchema } from "../json-schema.ts";
 import { FieldBase, FieldRules, NumberRules, TextRules } from "./fields.ts";
 import { hasFilledDefault } from "./when-empty.ts";
 

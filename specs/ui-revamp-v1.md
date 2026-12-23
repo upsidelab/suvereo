@@ -198,8 +198,14 @@ Each area is one commit, or a few commits, after F3. "Rows" lists the backend ro
 
 **F9 · Integrations**
 - **Code:** `components/integrations/`.
-- **v1.0 changes:** tabs All · Gives tools, and the tools tab (row 27). Add integration in the new look. The OAuth popup shows the outcome (row 54).
+- **v1.0 changes:**
+  - Tabs All · Bring content in · Give agents tools, with counts, kept in the URL (row 27). An integration can be in both or in neither.
+  - No status or last sync, because the server doesn't store them yet (row 5). A column says what each integration does instead. Two problems show, first in the list and in a Status column that is only there for them: "Sign-in expired", with Reconnect, and "Not working" for a type whose plugin isn't installed.
+  - Add integration starts from a menu of the types. The form is made from the type's schema, hides secrets, and can start the first import. Settings can sync after saving.
+  - A sync says that it started, not when it ends.
+  - The OAuth popup shows the outcome (row 54), and the form gives the reason when it failed.
 - **v1.1 changes:** status and last error (row 5).
+- **Backend, no row yet:** saving replaces the whole config, and renewing takes the refresh token from the request, while the server also renews tokens on its own. The form therefore reads the stored settings again right before it saves or renews, and puts only what changed over them. A renewal in that short moment is still lost. `PATCH` that merges the changed settings, and a renewal that uses the stored token, would close it.
 - **Not in v1:** platform logos (row 33).
 
 **F10 · Entities** (the sidebar group "Data")

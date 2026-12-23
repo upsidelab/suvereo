@@ -5,6 +5,7 @@ from pydantic import Field
 from suvereo_common.utils import RequiredFieldsModel
 
 HIDDEN = {"hidden": True}
+SECRET = {"format": "password"}
 
 EXPIRY_MARGIN_SECONDS = 60.0
 
@@ -36,6 +37,7 @@ class MCPServerConfigArgs(RequiredFieldsModel):
         title="Auth token",
         description="Include the scheme, e.g. 'Bearer abc123'. Leave empty if none is needed.",
         default="",
+        json_schema_extra=SECRET,
     )
     refresh_token: str = Field(default="", json_schema_extra=HIDDEN)
     token_endpoint: str = Field(default="", json_schema_extra=HIDDEN)

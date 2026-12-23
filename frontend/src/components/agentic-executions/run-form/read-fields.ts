@@ -1,6 +1,5 @@
+import { decimalOf, exactLimits, fieldLabel, isLossy, JsonSchema, resolveSchema } from "@/lib/json-schema.ts";
 import { capitalized } from "@/lib/text.ts";
-import { fieldLabel } from "../input-fields.ts";
-import { decimalOf, exactLimits, isLossy, JsonSchema, resolveSchema } from "../json-schema.ts";
 import { patternProblem } from "./checks.ts";
 import { helpFor, inSentence } from "./field-help.ts";
 import { FieldRules, NumberRules, RunField, ValueRules } from "./fields.ts";

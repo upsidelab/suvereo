@@ -100,7 +100,7 @@ export function NewRunDialog({ open, onOpenChange, initial }: NewRunDialogProps)
 
   return (
     <Dialog open={open} onOpenChange={(next) => !isPending && onOpenChange(next)}>
-      <DialogContent closeDisabled={isPending} className="flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] flex-col">
+      <DialogContent closeDisabled={isPending} className="flex max-h-[calc(100dvh-2rem)] flex-col">
         <NewRun initial={initial} onClose={() => onOpenChange(false)} onPendingChange={setIsPending} />
       </DialogContent>
     </Dialog>

@@ -26,7 +26,7 @@ MCP support is an optional plugin, `suvereo-integration-mcp`, built on two gener
   3. The callback redirects the popup to the frontend's `/oauth/complete`, which notifies the form over a `BroadcastChannel`.
   4. The form collects the result. The server checks that the user is the one who started the flow, and that they still hold the permission.
 
-  The credential travels only in the API response to that authenticated request. The popup returns only to an origin listed in `CORS_ALLOWED_ORIGINS`. The callback base URL is configurable with `ECL_OAUTH_BASE_URL`.
+  The credential travels only in the API response to that authenticated request. The popup returns only to an origin listed in `CORS_ALLOWED_ORIGINS`, or to the panel's origin set with `ECL_OAUTH_FRONTEND_URL`; a popup with neither goes to the panel without its state, or gets a page of its own. The callback base URL is configurable with `ECL_OAUTH_BASE_URL`.
 - **Public-client registrations are reused.** A registration with no client secret is cached for 30 days per integration type, server and redirect URI, so pressing Connect again reuses it. A registration the provider rejects is forgotten. Confidential clients, which come with a secret, register again on each Connect.
 - **Tokens renew themselves.**
   - Before fetching tools, the plugin renews an access token that is within 60 seconds of expiry. It writes the new token back through a config writer the server injects with `set_config_writer`.
