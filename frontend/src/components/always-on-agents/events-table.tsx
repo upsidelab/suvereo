@@ -3,15 +3,15 @@ import { useSearchParams } from "react-router-dom";
 import { TableCell, TableRow } from "@/components/ui/table.tsx";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select.tsx";
 import { DEFAULT_PAGE_PARAM, PaginatedTable } from "@/components/util/paginated-table.tsx";
-import { EventStatusBadge } from "@/components/always-on-agents/status-badges.tsx";
-import { EVENT_STATUS_LABELS } from "@/components/always-on-agents/status-styles.ts";
+import { StatusIndicator } from "@/components/util/status-indicator.tsx";
+import { EVENT_STATUS } from "@/components/always-on-agents/statuses.ts";
 import { ApiClient } from "@/lib/api.ts";
 import { authenticationProviderInstance } from "@/lib/authentication-provider.ts";
 import { AlwaysOnEvent, AlwaysOnEventPriority, AlwaysOnEventStatus } from "@/lib/types.ts";
 
 const api = new ApiClient(authenticationProviderInstance);
 
-const STATUSES = Object.keys(EVENT_STATUS_LABELS) as AlwaysOnEventStatus[];
+const STATUSES = Object.keys(EVENT_STATUS) as AlwaysOnEventStatus[];
 const PRIORITY_LABELS: Record<AlwaysOnEventPriority, string> = { high: "High", normal: "Normal", low: "Low" };
 const PRIORITIES = Object.keys(PRIORITY_LABELS) as AlwaysOnEventPriority[];
 
@@ -53,7 +53,7 @@ export function EventsTable({ instanceId }: EventsTableProps) {
             <SelectTrigger className="w-48"><SelectValue placeholder="All statuses" /></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All statuses</SelectItem>
-              {STATUSES.map(s => <SelectItem key={s} value={s}>{EVENT_STATUS_LABELS[s]}</SelectItem>)}
+              {STATUSES.map(s => <SelectItem key={s} value={s}>{EVENT_STATUS[s].label}</SelectItem>)}
             </SelectContent>
           </Select>
 
@@ -73,7 +73,7 @@ export function EventsTable({ instanceId }: EventsTableProps) {
         tableHeaderWidths={["11%", "17%", "9%", "9%", "17%", "37%"]}
         tableRow={(event: AlwaysOnEvent) => (
           <TableRow key={event.id}>
-            <TableCell><EventStatusBadge status={event.status} /></TableCell>
+            <TableCell><StatusIndicator {...EVENT_STATUS[event.status]} /></TableCell>
             <TableCell className="font-mono text-sm">{event.type}</TableCell>
             <TableCell className="capitalize">{event.priority}</TableCell>
             <TableCell>{event.attempts}</TableCell>

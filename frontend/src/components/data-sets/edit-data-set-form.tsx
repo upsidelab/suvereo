@@ -6,10 +6,11 @@ import { authenticationProviderInstance } from "@/lib/authentication-provider.ts
 import { DataSetForm } from "./data-set-form.tsx";
 import { DataSetFormSchema } from "./data-set-form-schema.ts";
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { Spinner } from "@/components/util/spinner.tsx";
 import { Alert, AlertDescription } from "@/components/ui/alert.tsx";
 import { Button } from "@/components/ui/button.tsx";
-import { DeleteDataSetModal } from "./delete-data-set-modal.tsx";
+import { ConfirmDialog } from "@/components/util/confirm-dialog.tsx";
 import { PERMISSIONS } from "@/lib/permissions/codes.ts";
 
 const api = new ApiClient(authenticationProviderInstance);
@@ -48,6 +49,13 @@ export function EditDataSetForm() {
     fetchDataSet();
   }, [id]);
 
+  const deleteDataSet = async () => {
+    if (!dataSet?.id) return;
+    await api.dataSets().deleteDataSet(dataSet.id);
+    toast.success(`${dataSet.name} deleted`);
+    navigate('/data-sets');
+  };
+
   const handleSubmit = async (values: DataSetFormSchema) => {
     if (!id || !dataSet) {
       console.error("No data set ID or data available");
@@ -60,6 +68,7 @@ export function EditDataSetForm() {
     };
 
     await api.dataSets().updateDataSet(parseInt(id), updatedDataSet);
+    toast.success(`${updatedDataSet.name} saved`);
 
     // The root loader refetches the list on navigation
     navigate('/data-sets');
@@ -105,11 +114,24 @@ export function EditDataSetForm() {
           <Button variant="destructive" onClick={() => setDeleteModalOpen(true)}>Delete Data Set</Button>
         </div>
       }
-      <DeleteDataSetModal
+      <ConfirmDialog
         open={deleteModalOpen}
         onOpenChange={setDeleteModalOpen}
-        dataSet={dataSet}
-        onConfirm={() => navigate('/data-sets')}
+        title="Delete Data Set"
+        description={
+          <>
+            <p>
+              This will also permanently delete all entities, sources, agents, conversations, and integrations
+              associated with this data set.
+            </p>
+            <p>This action cannot be undone.</p>
+          </>
+        }
+        confirmText={dataSet.name}
+        confirmLabel="Delete"
+        pendingLabel="Deleting..."
+        errorFallback="Failed to delete data set. Please try again."
+        onConfirm={deleteDataSet}
       />
     </>
   );

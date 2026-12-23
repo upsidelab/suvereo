@@ -35,9 +35,11 @@ export function SandboxFields({ form, providers, readOnly }: SandboxFieldsProps)
           <FormItem>
             <FormLabel>Sandbox</FormLabel>
             <Select value={field.value || OFF} onValueChange={changeProvider}>
-              <SelectTrigger disabled={readOnly}>
-                <SelectValue />
-              </SelectTrigger>
+              <FormControl>
+                <SelectTrigger disabled={readOnly}>
+                  <SelectValue />
+                </SelectTrigger>
+              </FormControl>
               <SelectContent>
                 <SelectItem value={OFF}>Off</SelectItem>
                 {providers.map((provider) => (

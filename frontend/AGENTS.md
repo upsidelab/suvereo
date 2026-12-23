@@ -60,12 +60,14 @@ Colours, spacing, sizes, radii, shadows and motion come from `design-tokens/toke
 
 - Never write a raw colour, a Tailwind palette class (`bg-gray-100`) or a `dark:` colour. Each token already has a light and a dark value.
 - In new code the shadcn names (`bg-accent`, `text-muted-foreground`) stay inside `src/components/ui/`. `bg-accent` is the grey hover, not the brand colour.
+- Icons in outline, secondary and ghost buttons are grey. When such a button has its own text colour, put `text-current` on the icon.
 - For space use Tailwind's scale: `gap-2` is `space/8`.
 - What opens and closes takes its animation from `src/lib/motion.ts` (popovers and menus, tooltips, dialogs, scrims). Elsewhere use `duration-fast` to `duration-slower` with `ease-standard`, `ease-enter`, `ease-exit` or `ease-emphasized`. The duration tokens already shorten for people who prefer reduced motion; put movement behind `motion-safe:`.
 
 ## UI consistency
 
 - Reuse before creating: look in `src/components/util/` and `src/components/ui/` first. Do not hand-roll a table, modal, empty state, loader or page heading that already exists.
-- Every page uses `PageMain` and `PageHeading`; lists use `PaginatedTable`; empty lists use `EmptyState`; forms in dialogs use `FormModal`; destructive actions use a confirmation modal (see `agents-table/delete-confirmation-modal.tsx`).
+- Every page uses `PageMain` and `PageHeading`; lists use `PaginatedTable`; empty lists use `EmptyState`; forms in dialogs use `FormModal`; destructive actions use `ConfirmDialog`.
+- Confirm a save or an action with `toast.success` (sonner). Errors stay inline, next to what failed.
 - Style with Tailwind and the existing `ui` components; merge class names with `cn` from `src/lib/utils.ts`. Do not add new UI libraries or one-off styles.
 - Reference implementations: a simple page `src/pages/users/index.tsx` with `src/components/users/users-list.tsx`; a full CRUD feature `src/components/agents-table/`.

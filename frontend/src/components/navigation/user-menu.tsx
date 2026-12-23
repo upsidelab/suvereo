@@ -70,7 +70,7 @@ export function UserMenu() {
           size="lg"
           className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
           >
-          <Avatar className="h-8 w-8 rounded-lg">
+          <Avatar className="size-8 rounded-lg">
             <AvatarFallback>{initial()}</AvatarFallback>
           </Avatar>
           <div className="grid flex-1 text-left test-sm leading-tight">

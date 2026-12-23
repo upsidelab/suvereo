@@ -5,8 +5,8 @@ import { TableCell, TableRow } from "@/components/ui/table.tsx";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { DEFAULT_PAGE_PARAM, PaginatedTable } from "@/components/util/paginated-table.tsx";
-import { InstanceStatusBadge } from "@/components/always-on-agents/status-badges.tsx";
-import { INSTANCE_STATUS_LABELS } from "@/components/always-on-agents/status-styles.ts";
+import { StatusIndicator } from "@/components/util/status-indicator.tsx";
+import { INSTANCE_STATUS } from "@/components/always-on-agents/statuses.ts";
 import { StartInstanceModal } from "@/components/always-on-agents/start-instance-modal.tsx";
 import { ApiClient } from "@/lib/api.ts";
 import { authenticationProviderInstance } from "@/lib/authentication-provider.ts";
@@ -21,7 +21,7 @@ const ALL = "all";
 const STATUS_OPTIONS: [string, string][] = [
   [ACTIVE, "Active"],
   [ALL, "All statuses"],
-  ...(Object.keys(INSTANCE_STATUS_LABELS) as AlwaysOnInstanceStatus[]).map((s): [string, string] => [s, INSTANCE_STATUS_LABELS[s]]),
+  ...(Object.keys(INSTANCE_STATUS) as AlwaysOnInstanceStatus[]).map((s): [string, string] => [s, INSTANCE_STATUS[s].label]),
 ];
 
 export function InstancesList() {
@@ -95,7 +95,7 @@ export function InstancesList() {
             onClick={() => navigate(`/data-sets/${dataSetId}/always-on-agents/${item.id}`)}
             className="cursor-pointer"
           >
-            <TableCell><InstanceStatusBadge status={item.status} /></TableCell>
+            <TableCell><StatusIndicator {...INSTANCE_STATUS[item.status]} /></TableCell>
             <TableCell>{agentName(item.agentId)}</TableCell>
             <TableCell className="font-mono text-sm">{item.alwaysOnAgentKey}</TableCell>
             {canViewAll && <TableCell>{item.ownerEmail}</TableCell>}

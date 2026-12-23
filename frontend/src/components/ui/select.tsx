@@ -2,13 +2,16 @@ import * as React from "react"
 import * as SelectPrimitive from "@radix-ui/react-select"
 import { popoverMotion } from "@/lib/motion"
 import { cn } from "@/lib/utils"
-import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from "@radix-ui/react-icons"
+import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react"
 
 const Select = SelectPrimitive.Root
 
 const SelectGroup = SelectPrimitive.Group
 
 const SelectValue = SelectPrimitive.Value
+
+export const selectTriggerStyles =
+  "flex h-control w-full items-center justify-between gap-2 whitespace-nowrap rounded-control border border-input bg-surface-panel px-3 text-base text-fg-primary md:text-body transition-colors duration-fast focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring aria-[invalid=true]:border-status-danger-dot aria-[invalid=true]:focus:ring-status-danger-dot disabled:cursor-not-allowed disabled:opacity-50 data-[placeholder]:text-fg-placeholder [&>svg]:shrink-0 [&>svg]:text-icon [&>span]:truncate"
 
 const SelectTrigger = React.forwardRef<
   React.ElementRef<typeof SelectPrimitive.Trigger>,
@@ -17,14 +20,14 @@ const SelectTrigger = React.forwardRef<
   <SelectPrimitive.Trigger
     ref={ref}
     className={cn(
-      "flex h-9 w-full items-center justify-between whitespace-nowrap rounded-control border border-input bg-surface-panel px-3 text-body text-fg-primary transition-colors duration-fast focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50 data-[placeholder]:text-fg-placeholder [&>svg]:text-icon [&>span]:line-clamp-1",
+      selectTriggerStyles,
       className
     )}
     {...props}
   >
     {children}
     <SelectPrimitive.Icon asChild>
-      <ChevronDownIcon className="h-4 w-4 opacity-50" />
+      <ChevronDownIcon className="h-4 w-4" />
     </SelectPrimitive.Icon>
   </SelectPrimitive.Trigger>
 ))

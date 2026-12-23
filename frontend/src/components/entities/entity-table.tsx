@@ -4,7 +4,7 @@ import { ApiClient } from "@/lib/api.ts";
 import { authenticationProviderInstance } from "@/lib/authentication-provider.ts";
 import { PaginatedTable } from "@/components/util/paginated-table.tsx";
 import { EntityType } from "@/lib/types.ts";
-import { ApiError } from "@/lib/api-error.ts";
+import { ApiError, isPastLastPage } from "@/lib/api-error.ts";
 
 const api = new ApiClient(authenticationProviderInstance);
 
@@ -23,7 +23,7 @@ export function EntityTable({ dataSetId, entityType }: EntityTableProps) {
         setIsAccessDenied(false);
         return result;
       } catch (loadError) {
-        if (loadError instanceof ApiError && [403, 404].includes(loadError.response.status)) {
+        if (loadError instanceof ApiError && !isPastLastPage(loadError) && [403, 404].includes(loadError.response.status)) {
           setIsAccessDenied(true);
           return undefined;
         }

@@ -39,8 +39,7 @@ export function RolesIndex() {
         description={"Define roles — global, or scoped to a data set. Assign users and service accounts to them "
           + "directly, or through groups."}
       />
-      <RolesTabs active={activeTab} onChange={selectTab} />
-      {TAB_CONTENT[activeTab]}
+      <RolesTabs active={activeTab} onChange={selectTab} content={TAB_CONTENT} />
     </PageMain>
   );
 }

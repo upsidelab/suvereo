@@ -15,7 +15,7 @@ import { GlobalRolesApiClient } from "@/lib/api/global-roles.ts";
 import { GroupsApiClient } from "@/lib/api/groups.ts";
 import { DataSetRolesApiClient } from "@/lib/api/data-set-roles.ts";
 import { PermissionsApiClient } from "@/lib/api/permissions.ts";
-import { UserResponse } from "@/lib/api/users.ts";
+import { toUser, UserResponse } from "@/lib/api/users.ts";
 import { ApiError } from "@/lib/api-error.ts";
 
 export type Token = {
@@ -105,12 +105,7 @@ export class ApiClient extends BaseApiClient {
         });
       }
       const page = await response.json() as PaginatedResult<UserResponse>;
-      results.push(...page.results.map((item) => ({
-        id: item.id,
-        email: item.email,
-        isAdmin: item.is_admin,
-        isActive: item.is_active
-      })));
+      results.push(...page.results.map(toUser));
       url = page.next ?? null;
     }
 

@@ -1,14 +1,14 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { useApplicationContext } from "@/lib/use-application-context";
 import { AlertTriangle, Eye, Plus, Settings, Trash2 } from "lucide-react";
 
-import { DeleteConfirmationModal } from "./delete-confirmation-modal";
+import { ConfirmDialog } from "@/components/util/confirm-dialog.tsx";
 import { useAgentTypes } from "./hooks/use-agent-types";
 import { Agent, PaginatedResult } from "@/lib/types";
 import { AgentFormModal } from "./agent-form-modal";
-import { PaginatedTable } from "@/components/util/paginated-table.tsx";
+import { PAGE_SIZE, PaginatedTable } from "@/components/util/paginated-table.tsx";
 import { ApiClient } from "@/lib/api.ts";
 import { authenticationProviderInstance } from "@/lib/authentication-provider.ts";
 import { ButtonWithTooltip } from "@/components/ui/button-with-tooltip.tsx";
@@ -27,6 +27,7 @@ export default function AgentsTable() {
   const { agentTypes, loadingTypes } = useAgentTypes(canAddAgents || canChangeAgents);
 
   const [isAccessDenied, setIsAccessDenied] = useState(false);
+  const [version, setVersion] = useState(0);
   
   const [formModalOpen, setFormModalOpen] = useState(false);
   const [editingAgent, setEditingAgent] = useState<Agent | null>(null);
@@ -34,7 +35,7 @@ export default function AgentsTable() {
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [agentToDelete, setAgentToDelete] = useState<Agent | null>(null);
 
-  const fetchAgents = async (): Promise<PaginatedResult<Agent> | undefined> => {
+  const fetchAgents = useCallback(async (page: number): Promise<PaginatedResult<Agent> | undefined> => {
     if (dataSetId === null) {
       return;
     }
@@ -43,7 +44,7 @@ export default function AgentsTable() {
       const agents = await api.agents().getDatasetAvailableAgents(dataSetId);
       setIsAccessDenied(false);
       return {
-        results: agents,
+        results: agents.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
         count: agents.length
       };
     } catch (loadError) {
@@ -53,7 +54,12 @@ export default function AgentsTable() {
       }
       throw loadError;
     }
-  }
+  }, [dataSetId]);
+
+  const reload = async () => {
+    setVersion((current) => current + 1);
+    await refetchAgents();
+  };
 
   const openNew = () => {
     setEditingAgent(null);
@@ -80,7 +86,7 @@ export default function AgentsTable() {
 
   const handleFormSuccess = async () => {
     setFormModalOpen(false);
-    await refetchAgents();
+    await reload();
   };
 
   const handleFormClose = (open: boolean) => {
@@ -91,10 +97,15 @@ export default function AgentsTable() {
     }
   };
 
-  const handleDeleteSuccess = async () => {
-    setDeleteModalOpen(false);
-    setAgentToDelete(null);
-    await refetchAgents();
+  const onDeleteDialogOpenChange = (open: boolean) => {
+    setDeleteModalOpen(open);
+    if (!open) setAgentToDelete(null);
+  };
+
+  const deleteAgent = async () => {
+    if (!agentToDelete) return;
+    await api.agents().deleteAgent(agentToDelete.id);
+    await reload();
   };
 
   return (
@@ -112,7 +123,7 @@ export default function AgentsTable() {
       ) : (
         <PaginatedTable
           loadItems={fetchAgents}
-          itemsReloadDependencies={1}
+          itemsReloadDependencies={version}
           noItemsMessage="You haven't configured any agents yet"
           tableHeaders={["Name", "Description", "Type", "Action"]}
           tableRow={(item, index) => {
@@ -196,11 +207,15 @@ export default function AgentsTable() {
         readOnly={isViewingAgent}
       />
 
-      <DeleteConfirmationModal
+      <ConfirmDialog
         open={deleteModalOpen}
-        onOpenChange={setDeleteModalOpen}
-        agent={agentToDelete}
-        onConfirm={handleDeleteSuccess}
+        onOpenChange={onDeleteDialogOpenChange}
+        title="Confirm Deletion"
+        description={<p>Are you sure you want to delete agent "{agentToDelete?.name}"? This action cannot be undone.</p>}
+        confirmLabel="Delete"
+        pendingLabel="Deleting..."
+        errorFallback="Failed to delete agent. Please try again."
+        onConfirm={deleteAgent}
       />
     </>
   );

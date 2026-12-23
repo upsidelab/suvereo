@@ -342,7 +342,7 @@ export function ChatSession({ pendingMessage }: ChatSessionProps) {
               description={`Chat with ${conversation.agent.name}`}
               className="sticky top-0 pt-4 bg-background z-10"
           >
-            <Button className="ml-auto mr-0" variant="outline" onClick={() => navigate(`/data-sets/${dataSetId}/chat/new/${encodeURIComponent(conversation.agent.id)}`)}>
+            <Button variant="outline" onClick={() => navigate(`/data-sets/${dataSetId}/chat/new/${encodeURIComponent(conversation.agent.id)}`)}>
               <PlusIcon />
               New Chat
             </Button>

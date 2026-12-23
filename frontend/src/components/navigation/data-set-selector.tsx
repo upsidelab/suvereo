@@ -8,8 +8,7 @@ import {
 } from "@/components/ui/dropdown-menu.tsx";
 import { useApplicationContext } from "@/lib/use-application-context.ts";
 import { SidebarMenuButton } from "@/components/ui/sidebar.tsx";
-import logoUrl from "@/assets/logo.png";
-import logoSvgUrl from '@/assets/logo.svg';
+import { Logo } from "@/components/util/logo.tsx";
 import { Separator } from "@/components/ui/separator.tsx";
 import { useNavigate, useLocation } from "react-router-dom";
 import { PERMISSIONS } from "@/lib/permissions/codes.ts";
@@ -36,8 +35,8 @@ export function DataSetSelector() {
           size="lg"
           className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
         >
-          <div className="flex aspect-square size-8 items-center justify-center">
-            <img src={logoUrl} srcSet={logoSvgUrl} alt="Suvereo" className="size-8"/>
+          <div aria-hidden="true" className="flex aspect-square size-8 items-center justify-center">
+            <Logo variant="mark" className="h-6" />
           </div>
           <div className="flex flex-col gap-0.5 leading-none">
             <span className="font-semibold">Suvereo</span>

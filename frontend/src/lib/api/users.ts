@@ -35,9 +35,20 @@ export type UpdateUserPasswordPayload = {
 export type UserResponse = {
   id: number;
   email: string;
+  first_name: string;
+  last_name: string;
   is_admin: boolean;
   is_active: boolean;
 }
+
+export const toUser = (item: UserResponse): User => ({
+  id: item.id,
+  email: item.email,
+  firstName: item.first_name,
+  lastName: item.last_name,
+  isAdmin: item.is_admin,
+  isActive: item.is_active,
+});
 
 export class UsersApiClient extends BaseApiClient {
   async getUsers(page: number): Promise<PaginatedResult<User>> {
@@ -52,12 +63,7 @@ export class UsersApiClient extends BaseApiClient {
 
     return {
       count: result.count,
-      results: result.results.map((item) => ({
-        id: item.id,
-        email: item.email,
-        isAdmin: item.is_admin,
-        isActive: item.is_active
-      }))
+      results: result.results.map(toUser)
     };
   }
 

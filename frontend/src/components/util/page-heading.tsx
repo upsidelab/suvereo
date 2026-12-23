@@ -1,4 +1,3 @@
-import { Separator } from "@/components/ui/separator.tsx";
 import { cn } from "@/lib/utils.ts";
 import { ReactNode } from "react";
 
@@ -11,15 +10,12 @@ export interface PageHeadingProps {
 
 export function PageHeading({ title, description, className, children }: PageHeadingProps) {
   return (
-    <div className={cn(className)}>
-      <div className="flex">
-        <div>
-          <h3 className="text-lg font-medium">{title}</h3>
-          <p className="text-sm text-muted-foreground">{description}</p>
-        </div>
-        {children}
+    <div className={cn("mb-6 flex items-start justify-between gap-6 md:mb-10", className)}>
+      <div className="flex min-w-0 flex-col gap-2">
+        <h1 className="text-page font-semibold text-fg-primary">{title}</h1>
+        <p className="text-body text-fg-tertiary">{description}</p>
       </div>
-      <Separator className="my-6"/>
+      {children && <div className="flex shrink-0 items-start gap-2">{children}</div>}
     </div>
   )
 }

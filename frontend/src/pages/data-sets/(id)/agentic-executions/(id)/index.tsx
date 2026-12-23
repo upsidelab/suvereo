@@ -4,7 +4,8 @@ import { FileIcon } from "lucide-react";
 import { PageMain } from "@/components/util/page-main.tsx";
 import { NotFound } from "@/pages/not-found.tsx";
 import { PageHeading } from "@/components/util/page-heading.tsx";
-import { ExecutionStatusBadge } from "@/components/agentic-executions/execution-status-badge.tsx";
+import { StatusIndicator } from "@/components/util/status-indicator.tsx";
+import { EXECUTION_STATUS } from "@/components/agentic-executions/statuses.ts";
 import { ApiClient } from "@/lib/api.ts";
 import { authenticationProviderInstance } from "@/lib/authentication-provider.ts";
 import { useApplicationContext } from "@/lib/use-application-context.ts";
@@ -80,9 +81,7 @@ export function AgenticExecutionDetailPage() {
         title={execution.execution_key}
         description={`Agent: ${agentName(execution.agent)}`}
       >
-        <div className="ml-auto flex items-center gap-3">
-          <ExecutionStatusBadge status={execution.status} />
-        </div>
+        <StatusIndicator {...EXECUTION_STATUS[execution.status]} />
       </PageHeading>
 
       <div className="space-y-6">

@@ -5,9 +5,9 @@ import { PageMain } from "@/components/util/page-main.tsx";
 import { PageHeading } from "@/components/util/page-heading.tsx";
 import { NotFound } from "@/pages/not-found.tsx";
 import { Button } from "@/components/ui/button.tsx";
-import { InstanceStatusBadge } from "@/components/always-on-agents/status-badges.tsx";
-import { EVENT_STATUS_LABELS } from "@/components/always-on-agents/status-styles.ts";
-import { TerminateConfirmationModal } from "@/components/always-on-agents/terminate-confirmation-modal.tsx";
+import { StatusIndicator } from "@/components/util/status-indicator.tsx";
+import { EVENT_STATUS, INSTANCE_STATUS } from "@/components/always-on-agents/statuses.ts";
+import { ConfirmDialog } from "@/components/util/confirm-dialog.tsx";
 import { ApiClient } from "@/lib/api.ts";
 import { authenticationProviderInstance } from "@/lib/authentication-provider.ts";
 import { useApplicationContext } from "@/lib/use-application-context.ts";
@@ -18,7 +18,7 @@ import { PERMISSIONS } from "@/lib/permissions/codes.ts";
 const api = new ApiClient(authenticationProviderInstance);
 const REFRESH_MS = 5000;
 
-const EVENT_STATUSES = Object.keys(EVENT_STATUS_LABELS) as AlwaysOnEventStatus[];
+const EVENT_STATUSES = Object.keys(EVENT_STATUS) as AlwaysOnEventStatus[];
 
 const STATUS_DESCRIPTIONS: Record<AlwaysOnInstanceStatus, string> = {
   running: "The agent processes incoming events as they arrive.",
@@ -59,22 +59,27 @@ export function InstanceDetail() {
     };
   }, [instanceId]);
 
-  const control = useCallback(async (action: "pause" | "resume" | "terminate") => {
+  const control = useCallback(async (action: "pause" | "resume") => {
     if (!instance) return;
     setBusy(true);
     setError(null);
     try {
       const updated = await api.alwaysOnAgents().control(instance.id, action);
-      setInstance({ ...instance, status: updated.status });
-      setTerminateOpen(false);
+      setInstance((current) => current && { ...current, status: updated.status });
     } catch (controlError) {
       const detail = controlError instanceof ApiError ? (controlError.response.data as { detail?: string }).detail : null;
       setError(detail ?? "Something went wrong. Please try again.");
-      setTerminateOpen(false);
     } finally {
       setBusy(false);
     }
   }, [instance]);
+
+  const terminate = async () => {
+    if (!instance) return;
+    const updated = await api.alwaysOnAgents().control(instance.id, "terminate");
+    setInstance((current) => current && { ...current, status: updated.status });
+    setError(null);
+  };
 
   if (isAccessDenied) return <NotFound />;
 
@@ -96,9 +101,7 @@ export function InstanceDetail() {
         title={instance.alwaysOnAgentKey}
         description={`Agent: ${agentName(instance.agentId)}`}
       >
-        <div className="ml-auto flex items-center gap-3">
-          <InstanceStatusBadge status={instance.status} />
-        </div>
+        <StatusIndicator {...INSTANCE_STATUS[instance.status]} />
       </PageHeading>
 
       <div className="space-y-6">
@@ -135,7 +138,7 @@ export function InstanceDetail() {
             </div>
             {EVENT_STATUSES.map(eventStatus => (
               <div key={eventStatus}>
-                <p className="text-muted-foreground">{EVENT_STATUS_LABELS[eventStatus]}</p>
+                <p className="text-muted-foreground">{EVENT_STATUS[eventStatus].label}</p>
                 <p>{instance.eventCounts[eventStatus]}</p>
               </div>
             ))}
@@ -152,7 +155,7 @@ export function InstanceDetail() {
           <div className="space-y-3">
             <div className="flex items-center gap-3">
               <p className="text-sm font-medium">Lifecycle status:</p>
-              <InstanceStatusBadge status={instance.status} />
+              <StatusIndicator {...INSTANCE_STATUS[instance.status]} />
             </div>
             <p className="text-sm text-muted-foreground">{STATUS_DESCRIPTIONS[instance.status]}</p>
 
@@ -176,11 +179,22 @@ export function InstanceDetail() {
         )}
       </div>
 
-      <TerminateConfirmationModal
+      <ConfirmDialog
         open={terminateOpen}
         onOpenChange={setTerminateOpen}
-        onConfirm={() => control("terminate")}
-        terminating={busy}
+        title="Terminate always-on agent"
+        description={
+          <>
+            <p className="font-medium">This action is irreversible: a terminated instance cannot be restarted.</p>
+            <p>
+              Once terminated, the instance rejects new events. Events already in the queue are no longer processed,
+              but remain visible in the events list.
+            </p>
+          </>
+        }
+        confirmLabel="Terminate"
+        pendingLabel="Terminating..."
+        onConfirm={terminate}
       />
     </PageMain>
   );

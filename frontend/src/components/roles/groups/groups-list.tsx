@@ -6,8 +6,8 @@ import { authenticationProviderInstance } from "@/lib/authentication-provider.ts
 import { useApplicationContext } from "@/lib/use-application-context.ts";
 import { GroupOption } from "@/lib/types.ts";
 import { GroupModal } from "@/components/roles/groups/group-modal.tsx";
-import { RevokeConfirmDialog } from "@/components/roles/revoke-confirm-dialog.tsx";
-import { ApiError } from "@/lib/api-error.ts";
+import { ConfirmDialog } from "@/components/util/confirm-dialog.tsx";
+import { ApiError, ensureOk } from "@/lib/api-error.ts";
 import { PERMISSIONS } from "@/lib/permissions/codes.ts";
 import { EmptyState } from "@/components/util/empty-state.tsx";
 
@@ -46,20 +46,13 @@ export function GroupsList() {
 
   const confirmDelete = async () => {
     if (groupToDelete?.id == null) return;
-    const response = await api.groups().deleteGroup(groupToDelete.id);
-    setIsDeleteDialogOpen(false);
-    setGroupToDelete(null);
-    if (!response.ok) {
-      const body = await response.json().catch(() => ({}));
-      setError(body.detail ?? "Could not delete this group.");
-      return;
-    }
+    await ensureOk(await api.groups().deleteGroup(groupToDelete.id));
     await load();
   };
 
-  const cancelDelete = () => {
-    setIsDeleteDialogOpen(false);
-    setGroupToDelete(null);
+  const onDeleteDialogOpenChange = (open: boolean) => {
+    setIsDeleteDialogOpen(open);
+    if (!open) setGroupToDelete(null);
   };
 
   if (isLoading) {
@@ -79,7 +72,7 @@ export function GroupsList() {
         </div>
       )}
       {groups.length === 0 ? (
-        <EmptyState message="No groups yet" />
+        <EmptyState title="No groups yet" />
       ) : (
         <Table className="table-fixed">
           <TableHeader>
@@ -117,12 +110,14 @@ export function GroupsList() {
         </Table>
       )}
 
-      <RevokeConfirmDialog
+      <ConfirmDialog
         open={isDeleteDialogOpen}
+        onOpenChange={onDeleteDialogOpenChange}
         title={`Delete group${groupToDelete ? ` "${groupToDelete.name}"` : ""}`}
-        description="Its members lose everything it granted them, on every data set where it held a role. The members themselves and the roles it held are not deleted. This action cannot be undone."
+        description={<p>Its members lose everything it granted them, on every data set where it held a role. The members themselves and the roles it held are not deleted. This action cannot be undone.</p>}
+        confirmLabel="Delete"
+        errorFallback="Could not delete this group."
         onConfirm={confirmDelete}
-        onCancel={cancelDelete}
       />
     </>
   );

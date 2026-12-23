@@ -246,7 +246,7 @@ export function DataSetForm({ initialData, onSubmit, submitButtonText, isOnboard
           </Alert>
         )}
         {submitError && (
-          <Alert variant="destructive" className="mb-4">
+          <Alert status="danger" className="mb-4">
             <AlertDescription>{submitError}</AlertDescription>
           </Alert>
         )}
@@ -281,9 +281,11 @@ export function DataSetForm({ initialData, onSubmit, submitButtonText, isOnboard
                   <FormItem>
                     <FormLabel className="hidden">Language Model Provider</FormLabel>
                     <Select value={field.value} onValueChange={field.onChange} defaultValue={field.value}>
-                      <SelectTrigger disabled={readOnly || !providersConfig}>
-                        <SelectValue placeholder="Loading..."/>
-                      </SelectTrigger>
+                      <FormControl>
+                        <SelectTrigger disabled={readOnly || !providersConfig}>
+                          <SelectValue placeholder="Loading..."/>
+                        </SelectTrigger>
+                      </FormControl>
                       <SelectContent>
                         {
                           languageModelProviderOptions &&
@@ -307,15 +309,17 @@ export function DataSetForm({ initialData, onSubmit, submitButtonText, isOnboard
                 render={({field}) => (
                   <FormItem>
                     <FormLabel className="hidden">Language Model</FormLabel>
-                    <SearchableSelect
-                      value={field.value}
-                      onChange={field.onChange}
-                      options={languageModelOptions}
-                      placeholder="Loading..."
-                      searchPlaceholder="Search models..."
-                      emptyText="No models found."
-                      disabled={readOnly || !languageModelNames}
-                    />
+                    <FormControl>
+                      <SearchableSelect
+                        value={field.value}
+                        onChange={field.onChange}
+                        options={languageModelOptions}
+                        placeholder="Loading..."
+                        searchPlaceholder="Search models..."
+                        emptyText="No models found."
+                        disabled={readOnly || !languageModelNames}
+                      />
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -344,11 +348,11 @@ export function DataSetForm({ initialData, onSubmit, submitButtonText, isOnboard
                   <FormItem>
                     <FormLabel>Embedding Provider</FormLabel>
                     <Select value={field.value} onValueChange={field.onChange} defaultValue={field.value}>
-                      <SelectTrigger disabled={readOnly || !providersConfig || disabledFields.includes('embeddingProvider')}>
-                        <FormControl>
+                      <FormControl>
+                        <SelectTrigger disabled={readOnly || !providersConfig || disabledFields.includes('embeddingProvider')}>
                           <SelectValue placeholder="Select a provider for embeddings"/>
-                        </FormControl>
-                      </SelectTrigger>
+                        </SelectTrigger>
+                      </FormControl>
                       <SelectContent>
                         {
                           embeddingProviderOptions &&
@@ -371,15 +375,17 @@ export function DataSetForm({ initialData, onSubmit, submitButtonText, isOnboard
                 render={({field}) => (
                   <FormItem>
                     <FormLabel>Embedding Model</FormLabel>
-                    <SearchableSelect
-                      value={field.value}
-                      onChange={field.onChange}
-                      options={embeddingModelOptions}
-                      placeholder="Select a model for embeddings"
-                      searchPlaceholder="Search models..."
-                      emptyText="No models found."
-                      disabled={readOnly || !embeddingModelsConfig || disabledFields.includes('embeddingModel')}
-                    />
+                    <FormControl>
+                      <SearchableSelect
+                        value={field.value}
+                        onChange={field.onChange}
+                        options={embeddingModelOptions}
+                        placeholder="Select a model for embeddings"
+                        searchPlaceholder="Search models..."
+                        emptyText="No models found."
+                        disabled={readOnly || !embeddingModelsConfig || disabledFields.includes('embeddingModel')}
+                      />
+                    </FormControl>
                     <FormDescription>The model provided by the plugin</FormDescription>
                     <FormMessage />
                   </FormItem>

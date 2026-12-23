@@ -5,7 +5,7 @@ import * as SheetPrimitive from "@radix-ui/react-dialog"
 import { cva, type VariantProps } from "class-variance-authority"
 import { overlayMotion } from "@/lib/motion"
 import { cn } from "@/lib/utils"
-import { Cross2Icon } from "@radix-ui/react-icons"
+import { XIcon } from "lucide-react"
 
 const Sheet = SheetPrimitive.Root
 
@@ -66,8 +66,8 @@ const SheetContent = React.forwardRef<
       className={cn(sheetVariants({ side }), className)}
       {...props}
     >
-      <SheetPrimitive.Close className="absolute right-4 top-4 flex size-7 items-center justify-center rounded-badge text-icon transition-colors duration-fast hover:bg-surface-hover hover:text-fg-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none">
-        <Cross2Icon className="h-4 w-4" />
+      <SheetPrimitive.Close className="absolute right-6 top-6 flex size-8 items-center justify-center rounded-nav text-icon transition-colors duration-fast hover:bg-surface-hover hover:text-fg-primary focus-ring disabled:pointer-events-none">
+        <XIcon className="size-4" />
         <span className="sr-only">Close</span>
       </SheetPrimitive.Close>
       {children}
@@ -82,7 +82,7 @@ const SheetHeader = ({
 }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
     className={cn(
-      "flex flex-col gap-1 text-center sm:text-left",
+      "flex flex-col gap-1 px-12 text-center sm:pl-0 sm:text-left",
       className
     )}
     {...props}

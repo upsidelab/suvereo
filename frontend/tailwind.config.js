@@ -22,7 +22,9 @@ export default {
   			caption: ['12px', { lineHeight: '16px' }],
   			small: ['13px', { lineHeight: '18px' }],
   			body: ['14px', { lineHeight: '20px' }],
-  			lead: ['15px', { lineHeight: '22px' }],
+  			lead: ['15px', { lineHeight: '22px', letterSpacing: '-0.01em' }],
+  			chat: ['15px', { lineHeight: '26px' }],
+  			code: ['13px', { lineHeight: '20px' }],
   			title: ['18px', { lineHeight: '26px', letterSpacing: '-0.015em' }],
   			page: ['28px', { lineHeight: '34px', letterSpacing: '-0.03em' }],
   			display: ['36px', { lineHeight: '44px', letterSpacing: '-0.02em' }],
@@ -92,7 +94,13 @@ export default {
   		},
   		height: {
   			topbar: 'var(--size-topbar)',
+  			control: 'var(--size-control)',
   			'control-sm': 'var(--size-control-sm)',
+  		},
+  		size: {
+  			tile: 'var(--size-tile)',
+  			avatar: 'var(--size-avatar)',
+  			control: 'var(--size-control)',
   		},
   		colors: {
   			background: token('--background'),
@@ -128,13 +136,6 @@ export default {
   			border: token('--border'),
   			input: token('--input'),
   			ring: token('--ring'),
-  			chart: {
-  				'1': token('--chart-1'),
-  				'2': token('--chart-2'),
-  				'3': token('--chart-3'),
-  				'4': token('--chart-4'),
-  				'5': token('--chart-5')
-  			},
   			sidebar: {
   				DEFAULT: token('--sidebar-background'),
   				foreground: token('--sidebar-foreground'),
@@ -189,6 +190,11 @@ export default {
   				'on-subtle': token('--accent-on-subtle'),
   				'on-solid': token('--accent-on-solid'),
   				track: token('--accent-track'),
+  			},
+  			agent: {
+  				from: token('--agent-from'),
+  				to: token('--agent-to'),
+  				on: token('--agent-on'),
   			},
   			status: {
   				'success-dot': token('--status-success-dot'),

@@ -85,11 +85,11 @@ export function LoginForm({ className, ...props }: HTMLAttributes<HTMLDivElement
       <form onSubmit={onSubmit}>
         <div className="grid gap-2">
           <div className="grid gap-1">
-            {isSessionExpired && !isError && <Alert variant="destructive">
+            {isSessionExpired && !isError && <Alert status="danger">
               <AlertTitle>Your session has expired</AlertTitle>
               <AlertDescription>Please log in again to continue.</AlertDescription>
             </Alert>}
-            {isError && <Alert variant="destructive">
+            {isError && <Alert status="danger">
               <AlertTitle>Invalid email or password</AlertTitle>
               <AlertDescription>Make sure that the credentials that you've provided are correct and try again.</AlertDescription>
             </Alert>}

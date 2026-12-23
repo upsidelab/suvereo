@@ -47,7 +47,7 @@ export function MessageFeedbackForm({ messageId }: MessageFeedbackFormProps, { c
         <div className="grid gap-4">
           <div className="grid gap-1">
             {isError && (
-              <Alert variant="destructive">
+              <Alert status="danger">
                 <AlertTitle>There was an error submitting your feedback.</AlertTitle>
                 <AlertDescription>Please contact user support.</AlertDescription>
               </Alert>

@@ -5,9 +5,9 @@ import { ApiClient } from "@/lib/api.ts";
 import { authenticationProviderInstance } from "@/lib/authentication-provider.ts";
 import { useApplicationContext } from "@/lib/use-application-context.ts";
 import { GlobalRoleModal } from "@/components/roles/global-roles/global-role-modal.tsx";
-import { RevokeConfirmDialog } from "@/components/roles/revoke-confirm-dialog.tsx";
+import { ConfirmDialog } from "@/components/util/confirm-dialog.tsx";
 import { ADMIN_ROLE, GlobalRole } from "@/components/roles/global-roles/admin-role.ts";
-import { ApiError } from "@/lib/api-error.ts";
+import { ApiError, ensureOk } from "@/lib/api-error.ts";
 import { PERMISSIONS } from "@/lib/permissions/codes.ts";
 
 const api = new ApiClient(authenticationProviderInstance);
@@ -45,20 +45,13 @@ export function GlobalRolesList() {
 
   const confirmDelete = async () => {
     if (groupToDelete?.id == null) return;
-    const response = await api.globalRoles().deleteGlobalRole(groupToDelete.id);
-    setIsDeleteDialogOpen(false);
-    setGroupToDelete(null);
-    if (!response.ok) {
-      const body = await response.json().catch(() => ({}));
-      setError(body.detail ?? "Could not delete this role.");
-      return;
-    }
+    await ensureOk(await api.globalRoles().deleteGlobalRole(groupToDelete.id));
     await load();
   };
 
-  const cancelDelete = () => {
-    setIsDeleteDialogOpen(false);
-    setGroupToDelete(null);
+  const onDeleteDialogOpenChange = (open: boolean) => {
+    setIsDeleteDialogOpen(open);
+    if (!open) setGroupToDelete(null);
   };
 
   const rows: GlobalRole[] = [ADMIN_ROLE, ...groups];
@@ -116,13 +109,19 @@ export function GlobalRolesList() {
         </TableBody>
       </Table>
 
-      <RevokeConfirmDialog
+      <ConfirmDialog
         open={isDeleteDialogOpen}
+        onOpenChange={onDeleteDialogOpenChange}
         title={`Delete role${groupToDelete ? ` "${groupToDelete.name}"` : ""}`}
-        description={"Everyone holding it loses the permissions it carried, everywhere. The groups, users "
-          + "and service accounts that held it are not deleted. This action cannot be undone."}
+        description={
+          <p>
+            Everyone holding it loses the permissions it carried, everywhere. The groups, users and service
+            accounts that held it are not deleted. This action cannot be undone.
+          </p>
+        }
+        confirmLabel="Delete"
+        errorFallback="Could not delete this role."
         onConfirm={confirmDelete}
-        onCancel={cancelDelete}
       />
     </>
   );

@@ -3,8 +3,8 @@ import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu"
 import {
   CheckIcon,
   ChevronRightIcon,
-  DotFilledIcon,
-} from "@radix-ui/react-icons"
+  CircleIcon,
+} from "lucide-react"
 
 import { popoverMotion } from "@/lib/motion"
 import { cn } from "@/lib/utils"
@@ -83,13 +83,16 @@ const DropdownMenuItem = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.Item>,
   React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Item> & {
     inset?: boolean
+    variant?: "default" | "destructive"
   }
->(({ className, inset, ...props }, ref) => (
+>(({ className, inset, variant = "default", ...props }, ref) => (
   <DropdownMenuPrimitive.Item
     ref={ref}
     className={cn(
       "relative flex min-h-8 cursor-default select-none items-center gap-2 rounded-badge px-2 py-1.5 text-body outline-none transition-colors focus:bg-accent [&_svg]:shrink-0 [:where(&)_svg]:size-4 [:where(&)_svg]:text-icon focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
       inset && "pl-8",
+      variant === "destructive" &&
+        "text-status-danger-text focus:bg-status-danger-subtle focus:text-status-danger-text [:where(&)_svg]:text-status-danger-text",
       className
     )}
     {...props}
@@ -135,7 +138,7 @@ const DropdownMenuRadioItem = React.forwardRef<
   >
     <span className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">
       <DropdownMenuPrimitive.ItemIndicator>
-        <DotFilledIcon className="h-4 w-4 fill-current" />
+        <CircleIcon className="size-2 fill-current" />
       </DropdownMenuPrimitive.ItemIndicator>
     </span>
     {children}
@@ -179,7 +182,7 @@ const DropdownMenuShortcut = ({
 }: React.HTMLAttributes<HTMLSpanElement>) => {
   return (
     <span
-      className={cn("ml-auto text-xs tracking-widest opacity-60", className)}
+      className={cn("ml-auto text-caption text-fg-tertiary", className)}
       {...props}
     />
   )

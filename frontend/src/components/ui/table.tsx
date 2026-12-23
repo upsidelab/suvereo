@@ -6,7 +6,7 @@ const Table = React.forwardRef<
   HTMLTableElement,
   React.HTMLAttributes<HTMLTableElement>
 >(({ className, ...props }, ref) => (
-  <div className="relative w-full overflow-auto rounded-tray bg-surface-tray p-1">
+  <div className="relative isolate w-full overflow-auto rounded-tray bg-surface-tray p-2">
     <table
       ref={ref}
       className={cn("w-full caption-bottom border-separate border-spacing-0 text-small", className)}
@@ -31,10 +31,8 @@ const TableBody = React.forwardRef<
   <tbody
     ref={ref}
     className={cn(
-      "[:where(&)>tr>td]:border-line-hairline [:where(&)>tr>td]:bg-surface-panel",
-      "[:where(&)>tr:first-child>td]:border-t [:where(&)>tr:last-child>td]:border-b [:where(&)>tr>td:first-child]:border-l [:where(&)>tr>td:last-child]:border-r",
-      "[:where(&)>tr:first-child>td:first-child]:rounded-tl-card [:where(&)>tr:first-child>td:last-child]:rounded-tr-card",
-      "[:where(&)>tr:last-child>td:first-child]:rounded-bl-card [:where(&)>tr:last-child>td:last-child]:rounded-br-card",
+      "relative before:absolute before:-inset-1 before:-z-10 before:rounded-card before:bg-surface-panel before:shadow-lift before:ring-1 before:ring-line-hairline",
+      "[:where(&)>tr>td:first-child]:rounded-l-nav [:where(&)>tr>td:last-child]:rounded-r-nav",
       className
     )}
     {...props}
@@ -79,7 +77,7 @@ const TableHead = React.forwardRef<
   <th
     ref={ref}
     className={cn(
-      "h-8 px-2 text-left align-middle text-caption font-medium text-fg-tertiary first:pl-4 last:pr-4 [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]",
+      "h-10 px-2 pb-1 text-left align-middle text-caption font-medium text-fg-tertiary first:pl-3 last:pr-3 md:first:pl-4 md:last:pr-4 [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]",
       className
     )}
     {...props}
@@ -94,7 +92,7 @@ const TableCell = React.forwardRef<
   <td
     ref={ref}
     className={cn(
-      "px-2 py-3.5 align-middle text-fg-primary first:pl-4 last:pr-4 [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]",
+      "px-2 py-3.5 align-middle text-fg-primary first:pl-3 last:pr-3 md:first:pl-4 md:last:pr-4 [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]",
       className
     )}
     {...props}

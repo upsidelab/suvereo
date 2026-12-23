@@ -35,7 +35,7 @@ export function TokenGeneratedModal({ title, description, token, open, onOpenCha
           <CopyToClipboardButton message={token} variant="default" />
         </div>
         <DialogFooter>
-          <Button variant="secondary" onClick={handleCloseClick}>Close</Button>
+          <Button variant="outline" onClick={handleCloseClick}>Close</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

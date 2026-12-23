@@ -4,6 +4,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { ScrollArea } from "@/components/ui/scroll-area.tsx";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select.tsx";
 import { ApiClient } from "@/lib/api.ts";
+import { ensureOk, errorDetail } from "@/lib/api-error.ts";
 import { authenticationProviderInstance } from "@/lib/authentication-provider.ts";
 import { GlobalRoleMember } from "@/lib/types.ts";
 import { useApplicationContext } from "@/lib/use-application-context.ts";
@@ -54,19 +55,26 @@ export function AdminMembersPanel() {
     load();
   }, [load]);
 
-  const setAdmin = async (subject: GlobalRoleMember, isAdmin: boolean) => {
-    const response = subject.isServiceAccount
+  const changeAdmin = async (subject: GlobalRoleMember, isAdmin: boolean) => {
+    await ensureOk(subject.isServiceAccount
       ? await api.serviceAccounts().setServiceAccountAdmin(subject.id, isAdmin)
-      : await api.users().setUserAdmin(subject.id, isAdmin);
-    if (!response.ok) {
-      const body = await response.json().catch(() => ({}));
-      setError(body.detail ?? "Could not change admin access for this account.");
-      return;
-    }
+      : await api.users().setUserAdmin(subject.id, isAdmin));
+    refreshAfterAdminChange(subject).catch(console.error);
+  };
+
+  const refreshAfterAdminChange = async (subject: GlobalRoleMember) => {
     if (subject.email === account?.email) {
       setAccount(await api.getAccount());
     }
     await load();
+  };
+
+  const setAdmin = async (subject: GlobalRoleMember, isAdmin: boolean) => {
+    try {
+      await changeAdmin(subject, isAdmin);
+    } catch (changeError) {
+      setError(errorDetail(changeError, "Could not change admin access for this account."));
+    }
   };
 
   const handleAdd = async () => {
@@ -85,9 +93,9 @@ export function AdminMembersPanel() {
   };
 
   const confirmSelfDemotion = async () => {
-    setIsSelfDemotionDialogOpen(false);
     const self = members.find((member) => member.email === account?.email);
-    if (self) await setAdmin(self, false);
+    if (!self) throw new Error("The signed-in account is not in the admin list.");
+    await changeAdmin(self, false);
   };
 
   return (

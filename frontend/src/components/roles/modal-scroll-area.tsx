@@ -50,7 +50,7 @@ export function ModalScrollArea({ className, children }: ModalScrollAreaProps) {
       <div
         className={cn(
           "pointer-events-none absolute inset-x-0 bottom-0 h-6 transition-opacity",
-          "bg-gradient-to-t from-background to-transparent",
+          "bg-gradient-to-t from-surface-raised to-transparent",
           showFade ? "opacity-100" : "opacity-0"
         )}
       />

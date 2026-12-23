@@ -32,11 +32,6 @@
     --border: var(--border-control);
     --input: var(--border-input);
     --ring: var(--focus-ring);
-    --chart-1: var(--brand-600);
-    --chart-2: var(--color-green-600);
-    --chart-3: var(--color-blue-600);
-    --chart-4: var(--color-amber-500);
-    --chart-5: var(--color-red-500);
     --radius: var(--radius-control);
 
     --sidebar-background: var(--surface-canvas);
@@ -61,6 +56,16 @@
 
   body {
     @apply bg-background font-sans text-body text-foreground antialiased;
+  }
+
+  .lucide {
+    stroke-width: 1.75;
+  }
+}
+
+@layer utilities {
+  .focus-ring {
+    @apply outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring;
   }
 }
 

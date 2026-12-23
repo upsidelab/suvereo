@@ -182,7 +182,7 @@ export const JSONEditor: React.FC<JSONEditorProps> = ({
             </div>
 
             {jsonError && (
-              <Alert variant="destructive">
+              <Alert status="danger">
                 <AlertDescription>{jsonError}</AlertDescription>
               </Alert>
             )}
