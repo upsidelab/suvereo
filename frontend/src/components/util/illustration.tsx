@@ -5,6 +5,8 @@ import noAccess from "@/assets/illustrations/no-access.png";
 import noAccessDark from "@/assets/illustrations/no-access-dark.png";
 import noConversations from "@/assets/illustrations/no-conversations.png";
 import noConversationsDark from "@/assets/illustrations/no-conversations-dark.png";
+import noAgents from "@/assets/illustrations/no-agents.png";
+import noAgentsDark from "@/assets/illustrations/no-agents-dark.png";
 import noRuns from "@/assets/illustrations/no-runs.png";
 import noRunsDark from "@/assets/illustrations/no-runs-dark.png";
 import noSearchResults from "@/assets/illustrations/no-search-results.png";
@@ -14,6 +16,7 @@ const SCENES = {
   "empty-list": { light: emptyList, dark: emptyListDark },
   "no-access": { light: noAccess, dark: noAccessDark },
   "no-conversations": { light: noConversations, dark: noConversationsDark },
+  "no-agents": { light: noAgents, dark: noAgentsDark },
   "no-runs": { light: noRuns, dark: noRunsDark },
   "no-search-results": { light: noSearchResults, dark: noSearchResultsDark },
 } as const;
