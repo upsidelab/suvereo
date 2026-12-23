@@ -15,7 +15,7 @@ Defining a type is a recommendation rather than a requirement, since an integrat
 
 - **A shared interface.** Integrations of one type have the same methods in code and differ only in the external system behind them. A tool, a manager or a builder depends on the type, so it works with any integration of it. Adding support for another system means adding one more integration, with no change to the code that uses it.
 - **Lookup by type.** Suvereo finds the integrations of a data set by their type. A domain definition's builder, for example, resolves the one that is connected to the data set (see [Letting agents act](#letting-agents-act)).
-- **Grouping in the UI.** Integrations are grouped by the `INTEGRATION_TYPE_NAME` of their type. Each distinct name is an entry in the menu for adding an integration, the dialog offers the integrations of that type, and each connected integration is labelled with it.
+- **Grouping in the UI.** Integrations are grouped by the `INTEGRATION_TYPE_NAME` of their type. When there is more than one such name, the menu for adding an integration groups them under it. Each connected integration is labelled with it.
 
 A type is usually defined by a [domain definition](/docs/customization/domain-definitions#4-integration-types), together with the manager that handles it. Suvereo defines a base type for tool-providing integrations (see [Giving agents ready-made tools](#giving-agents-ready-made-tools)), and an integration plugin can define a type of its own.
 

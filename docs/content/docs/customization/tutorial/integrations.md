@@ -263,7 +263,7 @@ class UserSourcePlugin(BaseIntegration, ABC):
     def fetch(self) -> Iterable[UserDetails]: ...
 ```
 
-- `INTEGRATION_TYPE_NAME` is the name shown in the UI. Each distinct name becomes an entry in the **Add integration** menu of a data set.
+- `INTEGRATION_TYPE_NAME` is the name shown in the UI. The **Add integration** menu of a data set groups the integrations under it.
 - `INTEGRATION_MANAGER` is the manager class itself. When a sync starts, Suvereo looks in `CATALOG_INTEGRATION_MANAGERS` for a class that is a subclass of it, which the registered manager is. A type can point at an abstract manager instead, which lets other packages implement the type without depending on the manager's code. A domain definition that keeps both in one package does not need that extra class.
 
 ## 4. The sample integrations
@@ -388,14 +388,14 @@ Rebuild and restart with `docker compose up -d --build`.
 ## Try it
 
 1. Open your data set and go to **Integrations**.
-2. Choose **Add integration**. The menu lists the two types, **Recipe source** and **User source**. Choose **Recipe source** and then **Sample recipes**.
-3. Click the **Synchronize data** button next to the new integration. The sync runs in the worker, and it needs the embedding provider of the data set, since each recipe is embedded.
-4. Repeat for **User source** and **Sample diet users**.
+2. Choose **Add integration**. The menu groups the samples under the two types, **Recipe source** and **User source**. Choose **Sample recipes**.
+3. Leave **Start importing now** ticked and click **Add**. The sync runs in the worker, and it needs the embedding provider of the data set, since each recipe is embedded.
+4. Repeat for **Sample diet users**, under **User source**.
 5. Open **Recipes** and **User profiles** in the **Catalog** section of the sidebar. The recipes are listed with their calories and the allergens that the classifier found, and the three profiles with their allergies and targets.
 
 Look at the allergens of "Peanut noodles": `gluten`, `dairy`, `peanuts` and `soy`. The `dairy` comes from "peanut butter", which the keyword `butter` matches. This is the limit of a keyword heuristic, and the reason the classifier is a separate class that can be replaced.
 
-Running the sync again does not duplicate anything.
+Running the sync again, with **Sync now** in the menu of the integration, does not duplicate anything.
 
 ## Connecting a real system
 

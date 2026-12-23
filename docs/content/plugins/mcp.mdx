@@ -40,15 +40,15 @@ Restart the server and the Celery worker for the plugin to become available.
 
 ## Connecting a server
 
-1. Open the integrations of a data set (**Instance** → **Workspaces** → **Integrations**) and add an integration of the **MCP Server** type.
+1. Open the workspace, go to **Integrations** under **Configure**, click **Add integration** and choose **MCP Server**.
 2. Fill in the form:
    - **Name:** how the server is labelled in the UI. Defaults to `MCP Server (host)`, where `host` is the server's host.
    - **Server URL:** the address of the server, for example `https://example.com/mcp`.
    - **Transport:** `http` (streamable HTTP) by default. Choose `sse` for older servers.
    - **Auth header** and **Auth token:** the credentials sent with every request, when the server needs them. The token includes its scheme, for example `Bearer abc123`. Leave the token empty if the server needs none. The header defaults to `Authorization`.
-3. Save.
+3. Click **Add**. The server appears in the list, also under the **Give agents tools** tab.
 
-If the server requires you to sign in, press **Connect** next to the server URL instead of pasting a token. The sign-in is described below.
+If the server requires you to sign in, press **Connect** under the server URL instead of pasting a token. The sign-in is described below.
 
 ## Signing in with OAuth
 
@@ -56,13 +56,13 @@ Many MCP servers use OAuth to authorize access. For such servers, **Connect** do
 
 1. Enter the **Server URL** and press **Connect**. A pop-up opens with the server's own sign-in page. Allow pop-ups for the site if the browser blocks it.
 2. Sign in and approve the access. The pop-up closes and the form shows **Connected**, with the token already filled in.
-3. Save the integration.
+3. Click **Add**, or **Save** for an integration that already exists.
 
 Suvereo finds the server's authorization service, registers itself with it as the client "Suvereo" and reuses that registration when you press **Connect** again. If the server does not ask for a token, **Connect** reports that the server can be saved as it is. If a server does not support this flow, paste a token into **Auth token** instead.
 
 The pop-up returns to the window that opened it only when that window's address is listed in `ECL_DJANGO_CORS_ALLOWED_ORIGINS`, or is the panel's address set with `ECL_OAUTH_FRONTEND_URL`, for example `https://suvereo.example.com` (the address alone, with no path). With that setting, a pop-up that cannot return, or whose sign-in has expired, opens the panel to say so. Without it, the pop-up shows a plain page saying what happened.
 
-The plugin renews the credentials automatically when it can; when it cannot, the integration is marked **Needs reconnecting**, and pressing **Connect** again authorizes it anew.
+The plugin renews the credentials automatically when it can; when it cannot, the integration moves to the top of the list with the status **Sign-in expired**. Click **Reconnect** next to it, press **Connect**, sign in again and save. To renew the token yourself before that, open **Integration settings** and press **Renew token**. The button is there when the server gave Suvereo the means to renew.
 
 ## Using the tools in an agent
 
