@@ -23,6 +23,13 @@ const loginLoader = async () => {
   return authenticationProviderInstance.isAuthenticated() ? redirect("/") : null;
 };
 
+const signOut = () => {
+  // Not awaited: a late answer must not end the session of whoever signs in next.
+  void api.logout();
+  authenticationProviderInstance.logout();
+  return redirect("/login");
+};
+
 const loginPath = (returnTo: string, sessionExpired: boolean) => {
   const params = new URLSearchParams({ next: returnTo });
   if (sessionExpired) {
@@ -181,6 +188,17 @@ const router = createBrowserRouter([
         )
       },
       {
+        path: '/data-sets/:id/agents/:agentId',
+        lazy: page(
+          () => import("@/pages/data-sets/(id)/agents/(id)/index.tsx").then((m) => m.AgentDetailPage),
+          { dataSetAnyOf: DATA_SET_PAGES.agents },
+        ),
+        children: [
+          { index: true },
+          { path: 'settings' },
+        ]
+      },
+      {
         path: '/data-sets/:id/agentic-executions',
         lazy: page(
           () => import("@/pages/data-sets/(id)/agentic-executions/index.tsx").then((m) => m.AgenticExecutionsPage),
@@ -225,6 +243,7 @@ const router = createBrowserRouter([
     path: "/login",
     lazy: page(() => import("@/pages/login.tsx").then((m) => m.LoginPage)),
     loader: loginLoader,
+    action: signOut,
     errorElement: <ErrorPage />
   },
   {

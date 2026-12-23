@@ -14,18 +14,18 @@ const buttonVariants = cva(
         destructive:
           "bg-destructive text-destructive-foreground shadow-button hover:bg-action-destructive-hover",
         outline:
-          "border border-line-control bg-action-outline text-fg-primary shadow-lift hover:bg-action-outline-hover [:where(&)_svg]:text-icon",
+          "border border-line-control bg-action-outline text-fg-primary shadow-lift hover:bg-action-outline-hover [&[aria-haspopup=menu][data-state=open]]:bg-action-outline-hover [:where(&)_svg]:text-icon",
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-action-secondary-hover [:where(&)_svg]:text-icon",
-        ghost: "text-fg-primary hover:bg-accent hover:text-accent-foreground [:where(&)_svg]:text-icon",
+        ghost: "text-fg-primary hover:bg-accent hover:text-accent-foreground [&[aria-haspopup=menu][data-state=open]]:bg-accent [:where(&)_svg]:text-icon",
         link: "text-fg-link underline-offset-4 hover:underline",
       },
       size: {
         default: "h-control px-3.5",
         sm: "h-control-sm gap-1.5 rounded-nav px-3 [&_svg]:size-3.5",
         lg: "h-10 px-6",
-        icon: "size-control [:where(&:hover)_svg]:text-fg-secondary",
-        "icon-sm": "size-8 rounded-nav [:where(&:hover)_svg]:text-fg-secondary",
+        icon: "size-control [:where(&:hover,&[data-state=open])_svg]:text-fg-secondary",
+        "icon-sm": "size-8 rounded-nav [:where(&:hover,&[data-state=open])_svg]:text-fg-secondary",
       },
     },
     defaultVariants: {

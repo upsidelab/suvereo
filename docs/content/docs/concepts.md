@@ -10,7 +10,7 @@ Data sets are separate from each other: an agent only uses content that belongs 
 
 ## Agent
 
-An agent is an AI assistant set up for a specific job. It can be defined on top of a [domain definition](#domain-definition) or directly on top of Suvereo. Its definition specifies the [tools](#tool) it can call and the settings it accepts. Each agent has a name, a description and values for those settings, and belongs to one [data set](#data-set).
+An agent is an AI assistant set up for a specific job. It can be defined on top of a [domain definition](#domain-definition) or directly on top of Suvereo. Its definition specifies the [tools](#tool) it can call and the settings it accepts. Each agent has a name, a description and values for those settings, and belongs to one [data set](#data-set). [Managing Agents](/docs/management/agents) describes how to add and change them in the web UI.
 
 An agent does its job by calling tools. People talk to agents in [conversations](#conversation), and other systems start them in [agentic executions](#agentic-execution).
 

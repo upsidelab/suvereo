@@ -3,10 +3,10 @@ import { Link } from "react-router-dom";
 import { ArrowRightIcon } from "lucide-react";
 import { Button } from "@/components/ui/button.tsx";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table.tsx";
+import { PageSection } from "@/components/util/page-section.tsx";
 import { readableToolName } from "@/lib/tool-name.ts";
 import { AgenticExecutionDetail } from "@/lib/types.ts";
 import { failureOf, statusOf } from "./runs.ts";
-import { RunSection } from "./run-section.tsx";
 
 function StepRow({ title, detail }: { title: ReactNode; detail?: string | null }) {
   return (
@@ -37,7 +37,7 @@ export interface RunStepsProps {
 export function RunSteps({ run, conversationPath }: RunStepsProps) {
   const noSteps = run.steps.length === 0 ? NO_STEPS[run.status] : null;
   return (
-    <RunSection
+    <PageSection
       title="Steps"
       action={conversationPath && (
         <Button asChild variant="link" size="sm" className="-mr-3">
@@ -65,6 +65,6 @@ export function RunSteps({ run, conversationPath }: RunStepsProps) {
           )}
         </TableBody>
       </Table>
-    </RunSection>
+    </PageSection>
   );
 }

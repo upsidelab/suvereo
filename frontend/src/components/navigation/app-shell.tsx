@@ -32,7 +32,12 @@ function ContentPanel({ breadcrumbs, setBreadcrumbs }: ContentPanelProps) {
       <SetBreadcrumbsContext.Provider value={setBreadcrumbs}>
         <SetOwnHeaderContext.Provider value={setHasOwnHeader}>
           {/* Positioned, so that what is hidden with `absolute` scrolls with it and not with the window. */}
-          <div ref={scrollRef} id="content" tabIndex={-1} className="relative min-h-0 flex-1 overflow-y-auto outline-none">
+          <div
+            ref={scrollRef}
+            id="content"
+            tabIndex={-1}
+            className="relative min-h-0 flex-1 overflow-y-auto outline-none has-[[data-save-bar]]:scroll-pb-36"
+          >
             <div className="flex min-h-full flex-col">
               <Outlet key={workspaceId} />
             </div>

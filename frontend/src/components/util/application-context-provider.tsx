@@ -1,6 +1,7 @@
-import { ReactNode, useCallback, useState, useEffect, useRef } from "react";
+import { ReactNode, useState, useEffect, useRef } from "react";
+import { useDataSetAgents } from "@/hooks/use-data-set-agents.ts";
 import { ApplicationContext, ApplicationContextValue } from "@/lib/application-context.ts";
-import { Account, Agent, EntityType } from "@/lib/types.ts";
+import { Account, EntityType } from "@/lib/types.ts";
 import { ApiClient } from "@/lib/api.ts";
 import { authenticationProviderInstance } from "@/lib/authentication-provider.ts";
 import { useLocation, useRouteLoaderData } from "react-router-dom";
@@ -10,7 +11,6 @@ import { loadEntityTypes } from "@/lib/entity-types.ts";
 import { lastUsedDataSet, rememberDataSet } from "@/lib/home.ts";
 
 const api = new ApiClient(authenticationProviderInstance);
-const NO_AGENTS: Agent[] = [];
 
 export interface ApplicationContextProviderProps {
   children: ReactNode;
@@ -24,8 +24,7 @@ function extractDataSetIdFromPath(path: string): number | null {
 export function ApplicationContextProvider({ children }: ApplicationContextProviderProps) {
   const { dataSets } = useRouteLoaderData(ROOT_ROUTE_ID) as RootRouteData;
   const [entityTypes, setEntityTypes] = useState<EntityType[] | null>(null);
-  const [selectedDataSetId, setDataSetId] = useState<number | null>(null);
-  const [agentsByDataSet, setAgentsByDataSet] = useState<Record<number, Agent[]>>({});
+  const [lastDataSetId, setLastDataSetId] = useState<number | null>(null);
   const [account, setAccount] = useState<Account | null>(null);
   const [accountError, setAccountError] = useState<Error | null>(null);
   const [supportedFileExtensions, setSupportedFileExtensions] = useState<string[]>([]);
@@ -36,18 +35,17 @@ export function ApplicationContextProvider({ children }: ApplicationContextProvi
 
   const dataSetInPath = dataSets.find(({ id }) => id === extractDataSetIdFromPath(pathname));
   const dataSet = dataSetInPath
-    ?? dataSets.find(({ id }) => id === selectedDataSetId)
+    ?? dataSets.find(({ id }) => id === lastDataSetId)
     ?? lastUsedDataSet(dataSets, entityTypes);
   const dataSetId = dataSet?.id ?? null;
-  const canViewAgents = !!dataSet?.permissions.includes(PERMISSIONS.AGENT.VIEW);
-  const loadedAgents = dataSetId !== null && canViewAgents ? agentsByDataSet[dataSetId] : NO_AGENTS;
+  const agents = useDataSetAgents(dataSet?.permissions.includes(PERMISSIONS.AGENT.VIEW) ? dataSetId : null);
 
   // Until the entity types load, a workspace that the path doesn't name is a guess.
   const isDataSetKnown = !!dataSetInPath || entityTypes !== null;
 
   useEffect(() => {
     if (dataSetId !== null && isDataSetKnown) {
-      setDataSetId(dataSetId);
+      setLastDataSetId(dataSetId);
       rememberDataSet(dataSetId);
     }
   }, [dataSetId, isDataSetKnown]);
@@ -68,24 +66,6 @@ export function ApplicationContextProvider({ children }: ApplicationContextProvi
       api.getAccount().then(setAccount).catch(setAccountError);
     }
   }, [account]);
-
-  const refetchAgents = useCallback(async () => {
-    if (dataSetId === null || !canViewAgents) {
-      return;
-    }
-
-    let agents = NO_AGENTS;
-    try {
-      agents = await api.agents().getDatasetAvailableAgents(dataSetId);
-    } catch (error) {
-      console.error("Failed to load agents:", error);
-    }
-    setAgentsByDataSet((previous) => ({ ...previous, [dataSetId]: agents.filter(({ corrupted }) => !corrupted) }));
-  }, [dataSetId, canViewAgents]);
-
-  useEffect(() => {
-    refetchAgents();
-  }, [refetchAgents]);
 
   useEffect(() => {
     const fetchSupportedFileExtensions = async () => {
@@ -116,10 +96,7 @@ export function ApplicationContextProvider({ children }: ApplicationContextProvi
     dataSets,
     entityTypes,
     dataSetId,
-    setDataSetId,
-    availableAgents: loadedAgents ?? NO_AGENTS,
-    isLoadingAgents: !loadedAgents,
-    refetchAgents,
+    ...agents,
     account,
     setAccount,
     supportedFileExtensions,

@@ -1,15 +1,21 @@
 import { createContext } from "react";
-import { Account, Agent, DataSet, EntityType } from "@/lib/types.ts";
+import { Account, AgentDetails, DataSet, EntityType, ListedAgent } from "@/lib/types.ts";
 
 export interface ApplicationContextValue {
   dataSets: DataSet[];
   /** Null until they load. */
   entityTypes: EntityType[] | null;
   dataSetId: number | null;
-  setDataSetId: (id: number | null) => void;
-  availableAgents: Agent[];
+  availableAgents: ListedAgent[];
+  /** Agents whose stored settings the server no longer accepts. Only admins get to know them. */
+  corruptedAgents: ListedAgent[];
   isLoadingAgents: boolean;
-  refetchAgents: () => Promise<void>;
+  /** Asks for the agents again, unless they are on their way or just came. Brings why they didn't load, or null. */
+  refetchAgents: () => Promise<unknown>;
+  /** Shows an agent the way it was just saved, and asks for all of them again. */
+  putAgent: (agent: AgentDetails) => void;
+  /** Takes out an agent that was just deleted, and asks for the others again. */
+  removeAgent: (agentId: number) => void;
   account: Account | null;
   setAccount: (account: Account | null) => void;
   supportedFileExtensions: string[];

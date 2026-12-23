@@ -1,11 +1,11 @@
 import { Alert } from "@/components/ui/alert.tsx";
 import { PageHeading } from "@/components/util/page-heading.tsx";
+import { useDialogState } from "@/hooks/use-dialog-state.ts";
 import { Integration, IntegrationType } from "@/lib/types.ts";
 import { AddIntegrationButton } from "./add-integration-button.tsx";
 import { AddIntegration } from "./add-integration.tsx";
 import { Config } from "./config-form/config-fields.ts";
 import { DeleteIntegrationDialog } from "./delete-integration-dialog.tsx";
-import { useDialogState } from "./hooks/use-dialog-state.ts";
 import { useIntegrationPermissions } from "./hooks/use-integration-permissions.ts";
 import { isInTab, useIntegrationTab } from "./hooks/use-integration-tab.ts";
 import { useIntegrationTypes } from "./hooks/use-integration-types.ts";

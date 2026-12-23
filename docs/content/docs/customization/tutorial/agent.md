@@ -278,9 +278,9 @@ Rebuild and restart with `docker compose up -d --build`.
 
 ## Try it
 
-1. Open your data set. Under **Configure** go to **Agents** and choose **New agent**.
-2. Select the type **Nutrition assistant**, give the agent a name and save it.
-3. Under **Ask**, choose the new agent and start a conversation. An admin can use the agent, and so can a user who has the **Agent Interaction** role. The users from the sample source have it, with the password `test123`.
+1. Open your data set, go to **Agents** and click **Add agent**.
+2. Choose the type **Nutrition assistant**, give the agent a name and click **Add agent**. The page of the new agent opens.
+3. Click **Open Chat** and start a conversation. An admin can use the agent, and so can a user who has the **Agent Interaction** role. The users from the sample source have it, with the password `test123`.
 4. Write a request that depends on the data, such as: *"I'm allergic to peanuts. Suggest a dinner."*
 
 The agent is expected to call `get_user_profile` first. If the profile has no allergies, it asks, and when you answer it saves them with `update_user_profile`. Then it calls `search_recipes` with `peanuts` in `excluded_allergens` and `main` as the meal type. Its answer lists recipes from the data set, with their calories, and leaves out "Peanut noodles", which the retriever filters out. The wording of the answer varies with the language model.

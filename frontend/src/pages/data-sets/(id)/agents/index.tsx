@@ -1,15 +1,15 @@
+import { useParams } from "react-router-dom";
+import { AgentManager } from "@/components/agents-table/agent-manager.tsx";
 import { PageMain } from "@/components/util/page-main.tsx";
-import { PageHeading } from "@/components/util/page-heading.tsx";
-import AgentsTable from "@/components/agents-table";
 import { useBreadcrumbs } from "@/lib/breadcrumbs.ts";
 
 export default function AgentsPage() {
+  const dataSetId = Number(useParams().dataSetId);
   useBreadcrumbs("workspace", { label: "Agents" });
 
   return (
     <PageMain>
-      <PageHeading title="Agents" description="Manage the agents for this data set." />
-      <AgentsTable />
+      <AgentManager key={dataSetId} dataSetId={dataSetId} />
     </PageMain>
   );
 }

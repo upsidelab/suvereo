@@ -1,3 +1,4 @@
+from django.db.models import OuterRef, QuerySet, Subquery
 from django.shortcuts import get_object_or_404
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
@@ -15,10 +16,11 @@ from account.authorization import (
 from agent.core.agents.selectable_tool_providing_integrations import SelectableToolProvidingIntegrations
 from agent.core.registries.agents.agent_registry import AgentRegistry
 from agent.filters import AgentFilter
+from agent.models import Conversation
 from agent.models.agent import Agent
 from agent.serializers.configuration import (
-    AgentListSerializer,
     AgentSerializer,
+    AgentWithActivitySerializer,
     AvailableAgentsResponseSerializer,
     ToolProvidingIntegrationOptionSerializer,
     agent_type_config_schema,
@@ -67,10 +69,10 @@ class AgentView(APIView):
                 required=True,
             )
         ],
-        responses={200: AgentListSerializer(many=True)},
+        responses={200: AgentWithActivitySerializer(many=True)},
     )
     def get(self, request: Request) -> Response:
-        filterset = AgentFilter(request.GET, queryset=Agent.objects.order_by("created_at"))
+        filterset = AgentFilter(request.GET, queryset=self._with_last_activity(Agent.objects.order_by("created_at")))
         if not filterset.is_valid():
             return Response(filterset.errors, status=status.HTTP_400_BAD_REQUEST)
 
@@ -82,8 +84,20 @@ class AgentView(APIView):
         if not request.user.is_superuser:
             agents = [agent for agent in agents if not agent.corrupted]
 
-        serializer = AgentListSerializer(agents, many=True)
+        serializer = AgentWithActivitySerializer(agents, many=True)
         return Response(serializer.data, status=200)
+
+    # The latest conversation or run with each agent, by anyone, not only what the caller may open: it tells
+    # whether the agent is in use, not what was said. Runs and Always-On instances have conversations too.
+    @staticmethod
+    def _with_last_activity(agents: QuerySet[Agent]) -> QuerySet[Agent]:
+        latest = (
+            Conversation.objects.filter(agent=OuterRef("pk"))
+            .with_last_activity()
+            .order_by("-last_activity_at")
+            .values("last_activity_at")[:1]
+        )
+        return agents.annotate(last_activity_at=Subquery(latest))
 
     @swagger_auto_schema(
         operation_description="Create a new agent.",

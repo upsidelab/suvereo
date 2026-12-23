@@ -1,14 +1,25 @@
 import {BaseApiClient} from "@/lib/api/base.ts";
-import {Agent, AgentConfig, AgentDetails, ToolConfigSchema, ToolProvidingIntegrationOption} from "@/lib/types.ts";
-import {ApiError} from "@/lib/api-error.ts";
+import {AgentConfig, AgentConfigSchema, AgentDetails, ListedAgent, ToolProvidingIntegrationOption} from "@/lib/types.ts";
+import {ApiError, ensureOk} from "@/lib/api-error.ts";
 
 export type AgentChoice = {
   key: string;
   name: string;
-  agent_args: Record<string, string>;
-  prompt_inputs: Record<string, string>;
-  tools: Record<string, ToolConfigSchema>;
-};
+} & Required<AgentConfigSchema>;
+
+export interface NewAgent {
+  name: string;
+  agent_type: string;
+  dataset: number;
+  config: AgentConfig;
+}
+
+/** What is left out stays as it is. */
+export interface AgentUpdate extends NewAgent {
+  description: string;
+  sandbox_enabled: boolean;
+  tool_providing_integrations?: number[];
+}
 
 type AvailableAgentsResponse = {
   choices: AgentChoice[];
@@ -25,7 +36,7 @@ export class AgentsApiClient extends BaseApiClient {
         const result = await response.json() as AvailableAgentsResponse;
         return result.choices;
     }
-    async getDatasetAvailableAgents(dataSetId: number): Promise<Agent[]> {
+    async getDatasetAvailableAgents(dataSetId: number): Promise<ListedAgent[]> {
         const query = new URLSearchParams({ dataset: dataSetId.toString() });
         const response = await this.authenticatedFetch(`${this.apiBase}/api/agents?${query.toString()}`);
 
@@ -37,7 +48,7 @@ export class AgentsApiClient extends BaseApiClient {
             });
         }
 
-        return await response.json() as Agent[];
+        return await response.json() as ListedAgent[];
     }
     async getToolProvidingIntegrations(dataSetId: number): Promise<ToolProvidingIntegrationOption[]> {
         const query = new URLSearchParams({ dataset: dataSetId.toString() });
@@ -54,13 +65,11 @@ export class AgentsApiClient extends BaseApiClient {
     }
     async getAgentById(agentId: number): Promise<AgentDetails> {
         const response = await this.authenticatedFetch(`${this.apiBase}/api/agents/${agentId}`);
-        if (!response.ok) {
-            throw new Error(`Failed to fetch agent: ${response.statusText}`);
-        }
+        await ensureOk(response);
         return await response.json() as AgentDetails;
     }
 
-    async createAgent(data: { name: string; agent_type: string; dataset: number; config: AgentConfig; tool_providing_integrations: number[]; sandbox_enabled: boolean }): Promise<AgentDetails> {
+    async createAgent(data: NewAgent): Promise<AgentDetails> {
         const response = await this.authenticatedFetch(`${this.apiBase}/api/agents`, {
             method: 'POST',
             body: JSON.stringify(data),
@@ -75,7 +84,7 @@ export class AgentsApiClient extends BaseApiClient {
         return await response.json() as AgentDetails;
     }
 
-    async updateAgent(agentId: number, data: { name: string; agent_type: string; dataset: number; config: AgentConfig; tool_providing_integrations: number[]; sandbox_enabled: boolean }): Promise<AgentDetails> {
+    async updateAgent(agentId: number, data: AgentUpdate): Promise<AgentDetails> {
         const response = await this.authenticatedFetch(`${this.apiBase}/api/agents/${agentId}`, {
             method: 'PUT',
             body: JSON.stringify(data),

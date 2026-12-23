@@ -48,7 +48,7 @@ function CurrentWorkspace({ name }: { name: string }) {
 }
 
 export function DataSetSelector() {
-  const { dataSets, entityTypes, currentDataSet, setDataSetId, hasPermission } = useApplicationContext()!;
+  const { dataSets, entityTypes, currentDataSet, hasPermission } = useApplicationContext()!;
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const isPageMissing = useMatches().some(({ params }) => "*" in params);
@@ -86,7 +86,6 @@ export function DataSetSelector() {
     if (dataSet === currentDataSet || !page) {
       return;
     }
-    setDataSetId(dataSet.id!);
     navigate(page);
   };
 

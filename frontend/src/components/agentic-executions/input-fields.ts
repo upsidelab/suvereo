@@ -17,7 +17,14 @@ const TYPE_WORDS: Record<string, string> = {
   object: "group of fields",
 };
 
-const schemaType = (schema: JsonSchema) => (decimalOf(schema) ? "number" : schema.type);
+/** "integer", "list of text"; empty for a type without a name. */
+export function typeInWords(type?: string, itemType?: string): string {
+  if (type !== "array") return TYPE_WORDS[type ?? ""] ?? "";
+  const itemWord = itemType === "object" ? "groups" : TYPE_WORDS[itemType ?? ""];
+  return itemWord ? `list of ${itemWord}` : "list";
+}
+
+export const schemaType = (schema: JsonSchema) => (decimalOf(schema) ? "number" : schema.type);
 
 function valueType(value: unknown): string | undefined {
   if (typeof value === "number") return Number.isInteger(value) ? "integer" : "number";
@@ -27,13 +34,12 @@ function valueType(value: unknown): string | undefined {
 
 function describeType(value: unknown, schema: JsonSchema, itemSchema: JsonSchema): string {
   const type = schemaType(schema) ?? valueType(value);
-  if (type !== "array") return TYPE_WORDS[type ?? ""] ?? "";
+  if (type !== "array") return typeInWords(type);
 
   const items = Array.isArray(value) ? value : [];
   const itemTypes = new Set(items.map(valueType));
   const itemType = schemaType(itemSchema) ?? (itemTypes.size === 1 ? [...itemTypes][0] : undefined);
-  const itemWord = itemType === "object" ? "groups" : TYPE_WORDS[itemType ?? ""];
-  return `${itemWord ? `list of ${itemWord}` : "list"}, ${items.length}`;
+  return `${typeInWords(type, itemType)}, ${items.length}`;
 }
 
 /** Without a schema, the names and types are read from the values. */
