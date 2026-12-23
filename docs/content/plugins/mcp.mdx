@@ -60,6 +60,8 @@ Many MCP servers use OAuth to authorize access. For such servers, **Connect** do
 
 Suvereo finds the server's authorization service, registers itself with it as the client "Suvereo" and reuses that registration when you press **Connect** again. If the server does not ask for a token, **Connect** reports that the server can be saved as it is. If a server does not support this flow, paste a token into **Auth token** instead.
 
+The pop-up returns to the window that opened it only when that window's address is listed in `ECL_DJANGO_CORS_ALLOWED_ORIGINS`, or is the panel's address set with `ECL_OAUTH_FRONTEND_URL`, for example `https://suvereo.example.com` (the address alone, with no path). With that setting, a pop-up that cannot return, or whose sign-in has expired, opens the panel to say so. Without it, the pop-up shows a plain page saying what happened.
+
 The plugin renews the credentials automatically when it can; when it cannot, the integration is marked **Needs reconnecting**, and pressing **Connect** again authorizes it anew.
 
 ## Using the tools in an agent

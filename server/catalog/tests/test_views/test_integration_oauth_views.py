@@ -40,6 +40,11 @@ def _trusted_origin(settings):
     settings.CORS_ALLOWED_ORIGINS = [ORIGIN]
 
 
+@pytest.fixture(autouse=True)
+def _no_frontend_url(monkeypatch):
+    monkeypatch.setattr(oauth_config, "FRONTEND_URL", "")
+
+
 class TestIntegrationOAuthStartView:
     @pytest.fixture
     def url(self, data_set):
@@ -266,7 +271,7 @@ class TestIntegrationOAuthCallbackView:
         response = client.get(url, {"state": "state-456", "code": "abc"})
 
         assert response.status_code == status.HTTP_200_OK
-        assert "Could not return to the app" in response.content.decode()
+        assert "return to the app" in response.content.decode()
 
     @patch.object(IntegrationPluginRegistry, "get_plugin_class_by_type")
     def test_get_consumes_the_flow_so_a_code_cannot_be_replayed(self, mock_get_plugin_class, client, url, flow):
@@ -275,13 +280,13 @@ class TestIntegrationOAuthCallbackView:
         client.get(url, {"state": "state-123", "code": "abc"})
         second = client.get(url, {"state": "state-123", "code": "abc"})
 
-        assert "expired or was never started" in second.content.decode()
+        assert "This connection has expired" in second.content.decode()
 
     def test_get_unknown_state_reports_an_error_without_failing(self, client, url):
         response = client.get(url, {"state": "never-issued", "code": "abc"})
 
         assert response.status_code == status.HTTP_200_OK
-        assert "expired or was never started" in response.content.decode()
+        assert "This connection has expired" in response.content.decode()
 
     @patch.object(IntegrationPluginRegistry, "get_plugin_class_by_type")
     def test_a_rejected_client_is_forgotten_so_the_next_attempt_registers_again(
