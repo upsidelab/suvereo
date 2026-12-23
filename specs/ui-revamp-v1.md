@@ -104,8 +104,8 @@ Existing URLs stay. A renamed route redirects from its old URL. A tab that is it
 | `/` | Redirect to home | Changed |
 | `/login`, `/onboarding`, `/no-data-sets` | Sign in, first run, no access yet | Existing |
 | `/data-sets/:id/agents` | Agents (workspace home) | Existing |
-| `/data-sets/:id/agents/:agentId` | Agent, Overview | New (D13) |
-| `/data-sets/:id/agents/:agentId/settings` | Agent, Settings | New. Replaces the edit modal; Add agent stays a small dialog |
+| `/data-sets/:id/agents/:agentId` | Agent, Overview | New (D13). Needs `agent.view`, as does Settings |
+| `/data-sets/:id/agents/:agentId/settings` | Agent, Settings | New. Replaces the edit modal; read-only without `agent.change`. Add agent stays a small dialog |
 | `/data-sets/:id/chat/…` | Chat | Existing |
 | `/data-sets/:id/conversations` | Conversations | Renamed from `/history`, which redirects |
 | `/data-sets/:id/agentic-executions[/:executionId]` | Runs, Run | Existing. `?agent_id=&status=` |
@@ -136,23 +136,31 @@ Each area is one commit, or a few commits, after F3. "Rows" lists the backend ro
 - **Rows:** 13 (v1.0).
 
 **F5 · Agents and the Agent page**
-- **Code:** `components/agents-table/` (list, Add agent dialog) and a new `components/agent/` (Overview, Settings).
+- **Code:** `components/agents-table/` (list, Add agent dialog), `components/get-started/` (the card) and `components/agent/` (header, `overview/`, `settings/`, and `type-settings/`, the form made from `config_schema`).
 - **List changes:**
-  - A Get started card with Hide. Hiding is remembered per person and workspace in the browser. "Connect integrations" shows only when an integration type is installed.
-  - A Status column with last activity (row 38).
-  - Problem rows. "3 failed in a row" is not on the list in v1.0: the list has no per-agent run data without one request per agent (decision 11).
-  - The type chip is gone from rows.
+  - A Status column with last activity (row 38): "Last used 12 min ago" or "Not used yet". It doesn't say whether that was a conversation or a run, because the API doesn't. The type chip is gone from rows, and a row opens the agent's page.
+  - Agents that no longer work come first. The server returns them to admins only. "Settings no longer valid" has a Fix link to Settings; "Not working" is for a type whose plugin isn't installed. Open Chat is off for both, with the reason in the menu.
+  - "3 failed in a row" is not on the list in v1.0: the list has no per-agent run data without one request per agent (decision 11).
+  - The API returns all agents at once, so the list has no pages. It shares them with the rest of the app (the application context), which asks again on each visit to the list and each time one enters the workspace.
+- **Get started card:**
+  - For people with `agent.add` or `agent.change`, above a list with at least one agent that works. Without one, nothing is asked for the card. Up to three steps: Connect integrations (`integration.add` and `integration.view`, and an installed integration type), Try it in Chat (`conversation.converse`), Give people access (`data_set_role.assign`).
+  - A step is done when the workspace has an integration; when it has a conversation that the person can see; when someone else, who isn't a service account, has a role on the workspace, or a group with members has one.
+  - Gone when every step is done, and with Hide. Both are remembered per person and workspace in the browser.
+  - The list doesn't wait for the card longer than 300 ms. A card that comes later goes below the list, so the list doesn't move. When a step can't be read, there is no card.
+- **Add agent:** type, name, and only the settings the type marks as required. One of them that takes null can stay empty, which sends null. The new agent's page opens after, unless the person has left.
 - **Overview changes:**
-  - The type sits in the header.
-  - "3 failed in a row", counted from the newest page of `GET agentic-executions?agent_id=` (one request). People who see only their own runs count only those.
-  - Recent conversations, and runs titled with their definition name (row 29).
-  - "Start from the API" shows only with `agentic_execution.create`. It is hidden when the agent has no definitions; with several, the first row fills the example request.
+  - The type sits in the header, with the agent's ID.
+  - "3 agentic executions failed in a row", counted from the newest page of `GET agentic-executions?agent_id=`, the same request that fills the recent runs. Only `runtime_error` counts, runs that haven't ended are skipped, and any other result ends the row. "At least N" when the whole page failed and there are more. People who see only their own runs count only those, and the text says so.
+  - Three recent runs, titled with their definition name (row 29), and three recent conversations, each with View all to the list filtered by the agent. The runs show when there are any, or when the agent has definitions.
+  - "Start from the API" shows only with `agentic_execution.create`. It is hidden when the agent has no definitions; with several, a select picks the one for the example request. The example has the required fields only, with the schema's own examples and defaults, or placeholders.
 - **Settings tab changes:**
-  - Today's form moves here from `agent-form-modal.tsx`.
-  - Tool sources show only when the workspace has tool-providing integrations or the agent has one selected.
-  - An invalid field (the stored config checked against `config_schema`) is marked, and the form jumps to it.
-  - Leaving with unsaved changes asks first.
-- **Rows:** 38, 29, 27 (v1.0). Broken agents (14, 31) keep today's behaviour.
+  - Today's form moves here from `agent-form-modal.tsx`, which is gone. A value that nobody touched is sent back as it was stored, and so is a key that the schema doesn't know. When the server refuses such a key, the form says so and the next save leaves out only that one.
+  - Tool sources show only when the workspace has tool-providing integrations or the agent has one selected. A selected one that can't be read stays until someone unticks it.
+  - The stored config is checked against `config_schema` (required, basic type). An invalid field is named in an alert that goes to it, and marked. When the server says the settings are invalid and nothing is found, the alert says only that. When the type's plugin isn't installed, it says so, since saving can't help.
+  - Leaving with unsaved changes asks first, also when signing out. While a save is running, leaving waits for it, and asks only when it fails.
+  - Without `agent.change` the settings are shown as text.
+- **Delete:** says that conversations and run history stay, and, for an agent that other systems may start, that their calls get an error.
+- **Rows:** 38, 29, 27 (v1.0). Broken agents (14, 31) keep today's behaviour: only admins see them in the list.
 
 **F6 · Chat**
 - **Code:** `components/conversation-view/`, `components/message-feedback/`.
