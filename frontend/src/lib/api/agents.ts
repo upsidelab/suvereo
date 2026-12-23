@@ -1,5 +1,5 @@
 import {BaseApiClient} from "@/lib/api/base.ts";
-import {Agent, AgentConfig, AgentDetails, ToolConfigSchema, ToolProvidingIntegrationOption} from "@/lib/types.ts";
+import {AgentConfig, AgentDetails, ListedAgent, ToolConfigSchema, ToolProvidingIntegrationOption} from "@/lib/types.ts";
 import {ApiError} from "@/lib/api-error.ts";
 
 export type AgentChoice = {
@@ -25,7 +25,7 @@ export class AgentsApiClient extends BaseApiClient {
         const result = await response.json() as AvailableAgentsResponse;
         return result.choices;
     }
-    async getDatasetAvailableAgents(dataSetId: number): Promise<Agent[]> {
+    async getDatasetAvailableAgents(dataSetId: number): Promise<ListedAgent[]> {
         const query = new URLSearchParams({ dataset: dataSetId.toString() });
         const response = await this.authenticatedFetch(`${this.apiBase}/api/agents?${query.toString()}`);
 
@@ -37,7 +37,7 @@ export class AgentsApiClient extends BaseApiClient {
             });
         }
 
-        return await response.json() as Agent[];
+        return await response.json() as ListedAgent[];
     }
     async getToolProvidingIntegrations(dataSetId: number): Promise<ToolProvidingIntegrationOption[]> {
         const query = new URLSearchParams({ dataset: dataSetId.toString() });

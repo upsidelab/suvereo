@@ -20,6 +20,7 @@ export interface ConfirmDialogProps {
   description: ReactNode;
   confirmLabel: string;
   pendingLabel?: string;
+  cancelLabel?: string;
   confirmText?: string;
   errorFallback?: string;
   onConfirm: () => Promise<void>;
@@ -32,6 +33,7 @@ export function ConfirmDialog({
   description,
   confirmLabel,
   pendingLabel = confirmLabel,
+  cancelLabel = "Cancel",
   confirmText,
   errorFallback = "Something went wrong. Please try again.",
   onConfirm,
@@ -98,7 +100,7 @@ export function ConfirmDialog({
           )}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={pending}>
-              Cancel
+              {cancelLabel}
             </Button>
             <Button type="submit" variant="destructive" disabled={pending || !typedMatches}>
               {pending ? pendingLabel : confirmLabel}

@@ -1,4 +1,4 @@
-import { ApiError, problemText } from "@/lib/api-error.ts";
+import { ApiError, problemText, saveFailure } from "@/lib/api-error.ts";
 import { fieldLabel, isObject } from "@/lib/json-schema.ts";
 import { IntegrationType } from "@/lib/types.ts";
 import { ConfigField } from "./config-fields.ts";
@@ -10,10 +10,7 @@ export interface SaveProblems {
   message: string | null;
 }
 
-function inOurWords(text: string, type?: IntegrationType): string {
-  const words = text.replace(/\bdata ?set\b/g, "workspace");
-  return type ? words.replace(`'${type.type}'`, () => type.name) : words;
-}
+const inOurWords = (text: string, type?: IntegrationType) => (type ? text.replace(`'${type.type}'`, () => type.name) : text);
 
 interface ProblemContext {
   fields: ConfigField[];
@@ -23,15 +20,10 @@ interface ProblemContext {
 
 /** Why the server didn't save an integration, by field where it says so. */
 export function readSaveProblems(error: unknown, { fields, type, failure }: ProblemContext): SaveProblems {
-  const nowhere = (message: string): SaveProblems => ({ fields: [], message });
-  if (!(error instanceof ApiError)) return nowhere(`${failure} Check your connection and try again.`);
+  const reason = saveFailure(error, failure);
+  if (reason) return { fields: [], message: reason };
 
-  const { status, data } = error.response;
-  if (status === 403) return nowhere(`${failure} You don't have permission for it anymore.`);
-  if (status === 404) return nowhere(`${failure} It is no longer here, or you lost access to it.`);
-  if (status !== 400 || !isObject(data)) return nowhere(`${failure} Try again.`);
-
-  const { config, ...others } = data;
+  const { config, ...others } = (error as ApiError).response.data as Record<string, unknown>;
   const messages = Object.values(others).map(problemText);
   const found: SaveProblems["fields"] = [];
   for (const [key, value] of Object.entries(isObject(config) ? config : { config })) {

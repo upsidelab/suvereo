@@ -1,16 +1,7 @@
-import { useNavigate } from "react-router-dom";
-import { ApiClient } from "@/lib/api.ts";
-import { authenticationProviderInstance } from "@/lib/authentication-provider.ts";
+import { useSubmit } from "react-router-dom";
 
-const api = new ApiClient(authenticationProviderInstance);
-
+/** Goes through the router, so that a page with unsaved changes can ask first. The session ends in the action of /login. */
 export function useSignOut() {
-  const navigate = useNavigate();
-
-  return () => {
-    // Not awaited: a late answer must not end the session of whoever signs in next.
-    void api.logout();
-    authenticationProviderInstance.logout();
-    navigate("/login");
-  };
+  const submit = useSubmit();
+  return () => submit(null, { method: "post", action: "/login" });
 }

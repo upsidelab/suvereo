@@ -7,7 +7,7 @@ interface CheckboxFieldProps {
   label: string;
   help: ReactNode;
   /** What the box shows until it is set. */
-  unset?: boolean;
+  unset?: boolean | "indeterminate";
   disabled?: boolean;
 }
 
@@ -17,7 +17,7 @@ export function CheckboxField({ name, label, help, unset = false, disabled }: Ch
     <FormField
       name={name}
       render={({ field: { value, onChange, ...field } }) => (
-        <FormItem className="flex gap-3 space-y-0">
+        <FormItem className="flex gap-2 space-y-0">
           <FormControl>
             <Checkbox
               checked={value ?? unset}

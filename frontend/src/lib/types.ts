@@ -89,8 +89,14 @@ export type Agent = {
   agent_type_name: string;
   created_at: string;
   updated_at: string;
-  deleted_at: string;
+  deleted_at: string | null;
   corrupted: boolean;
+};
+
+/** An agent in the list of its workspace. */
+export type ListedAgent = Agent & {
+  /** Null when it was never used. */
+  last_activity_at: string | null;
 };
 
 interface ConversationBase {

@@ -19,6 +19,9 @@ export function calendarDaysSince(time: string): number {
   return Math.round((midnight(new Date()) - midnight(new Date(time))) / (DAY * 1000));
 }
 
+/** "16 Nov 2026" */
+export const formatDate = (time: string) => dayMonthAndYear.format(new Date(time));
+
 /** "20 Nov", with the year when it isn't this one. */
 function formatDay(time: string): string {
   const date = new Date(time);
