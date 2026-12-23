@@ -120,8 +120,13 @@ export interface ConversationAgent {
 
 export type Message = {
   id: number;
-  type: string;
+  type: "human" | "ai" | "notice" | "intermediate_step" | "file" | "event";
   text: string;
+  file_name: string | null;
+  file_type: string | null;
+  /** Empty once the file was cleaned up, like its source. */
+  file_id: number | null;
+  file_source: "user" | "agent" | null;
 }
 
 export type ServiceAccount = {

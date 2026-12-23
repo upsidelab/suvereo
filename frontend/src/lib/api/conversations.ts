@@ -96,10 +96,7 @@ export class ConversationsApiClient extends BaseApiClient {
       body: JSON.stringify(requestBody)
     });
 
-    if (!response.ok) {
-      throw new Error(`Failed to create conversation: ${response.statusText}`);
-    }
-
+    await ensureOk(response);
     const { id } = await response.json();
     return id;
   }
@@ -116,16 +113,13 @@ export class ConversationsApiClient extends BaseApiClient {
       method: "POST",
       body: JSON.stringify(requestBody)
     });
-
-    if (!response.ok) {
-      throw new Error(`Failed to enqueue task: ${response.statusText}`);
-    }
-
+    await ensureOk(response);
     return await response.json() as TaskHandle;
   }
 
   async getTaskStatus(taskHandle: TaskHandle): Promise<MessageTaskStatusResponse> {
-    const response = await this.authenticatedFetch(`${this.apiBase}/api/message-push-status/${taskHandle.task_id}`);
+    const response = await this.authenticatedFetch(`${this.apiBase}/api/message-push-status/${taskHandle.task_id}/`);
+    await ensureOk(response);
     return await response.json() as MessageTaskStatusResponse;
   }
 
