@@ -28,6 +28,13 @@ export function findSettingsProblem({ config, config_schema }: AgentDetails, isR
   return tools.length > 0 ? { kind: "lost-tools", tools } : { kind: "unknown" };
 }
 
+/** Why an agent can't be talked to, or null. */
+export function chatObstacle(problem: Pick<SettingsProblem, "kind"> | null, canChange: boolean): string | null {
+  if (!problem) return null;
+  if (problem.kind === "plugin-missing") return "Its plugin isn't installed";
+  return canChange ? "Fix its settings first" : "Its settings are no longer valid";
+}
+
 const labels = (fields: SettingField[]) => joined(fields.map(({ label }) => label), "and");
 
 export function describeProblem(problem: SettingsProblem, { agent_type, agent_type_name }: AgentDetails): string {

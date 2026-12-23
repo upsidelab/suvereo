@@ -70,7 +70,7 @@ Colours, spacing, sizes, radii, shadows and motion come from `design-tokens/toke
 ## UI consistency
 
 - Reuse before creating: look in `src/components/util/` and `src/components/ui/` first. Do not hand-roll a table, modal, empty state, loader or page heading that already exists.
-- Every page inside the app uses `PageMain` and `PageHeading`; a screen before the app (sign in, first run, "no access yet") uses `AuthLayout` and `AuthHeading`, the only place for `font-display`; lists use `PaginatedTable`, with `RowLink` in rows that open a page; empty lists use `EmptyState`; forms in dialogs use `FormModal`; destructive actions use `ConfirmDialog`.
+- Every page inside the app uses `PageMain` and `PageHeading`; a screen before the app (sign in, first run, "no access yet") uses `AuthLayout` and `AuthHeading`, the only place for `font-display`; lists use `PaginatedTable` (or `Table` when the API returns everything at once), with `RowLink` in rows that open a page; empty lists use `EmptyState`; forms in dialogs use `FormModal`; destructive actions use `ConfirmDialog`.
 - Chat is the one page without `PageMain` and the top bar: `ChatLayout` fills the panel, scrolls on its own and names itself in `ChatHeader` (`useOwnHeader` in `src/lib/breadcrumbs.ts`). It still sets breadcrumbs, which name the browser tab; mark text people wrote with `hiddenFromTab`.
 - Confirm a save or an action with `toast.success` (sonner). Errors stay inline, next to what failed.
 - Style with Tailwind and the existing `ui` components; merge class names with `cn` from `src/lib/utils.ts`. Do not add new UI libraries or one-off styles.

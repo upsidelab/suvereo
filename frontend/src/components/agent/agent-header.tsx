@@ -4,11 +4,10 @@ import { PageHeading } from "@/components/util/page-heading.tsx";
 import { formatDate } from "@/lib/time.ts";
 import { AgentDetails } from "@/lib/types.ts";
 import { AgentMenu } from "./agent-menu.tsx";
-import { agentSettingsPath } from "./agent-paths.ts";
 import { DeleteAgentDialog } from "./delete-agent-dialog.tsx";
 import { useAgentPermissions } from "./hooks/use-agent-permissions.ts";
 import { OpenChatButton } from "./open-chat-button.tsx";
-import { SettingsProblem } from "./settings-problem.ts";
+import { chatObstacle, SettingsProblem } from "./settings-problem.ts";
 
 function AgentFacts({ agent: { id, agent_type, agent_type_name, created_at } }: { agent: AgentDetails }) {
   // Hidden where the line wraps, which would leave one hanging at its end.
@@ -25,12 +24,6 @@ function AgentFacts({ agent: { id, agent_type, agent_type_name, created_at } }: 
       <span>Added {formatDate(created_at)}</span>
     </div>
   );
-}
-
-function chatObstacle(problem: SettingsProblem | null, canChange: boolean): string | null {
-  if (!problem) return null;
-  if (problem.kind === "plugin-missing") return "Its plugin isn't installed";
-  return canChange ? "Fix its settings first" : "Its settings are no longer valid";
 }
 
 interface AgentHeaderProps {
@@ -50,12 +43,7 @@ export function AgentHeader({ agent, problem, onDeleted }: AgentHeaderProps) {
         {permissions.canConverse && (
           <OpenChatButton dataSetId={dataset} agentId={id} obstacle={chatObstacle(problem, permissions.canChange)} />
         )}
-        <AgentMenu
-          name={name}
-          settingsPath={agentSettingsPath(dataset, id)}
-          permissions={permissions}
-          onDelete={() => setIsDeleting(true)}
-        />
+        <AgentMenu dataSetId={dataset} agent={agent} permissions={permissions} onDelete={() => setIsDeleting(true)} />
       </PageHeading>
       <DeleteAgentDialog agent={agent} isOpen={isDeleting} onOpenChange={setIsDeleting} onDeleted={onDeleted} />
     </>

@@ -1,4 +1,4 @@
-import { MoreHorizontal, SlidersHorizontal, Trash2 } from "lucide-react";
+import { MessageCircle, MoreHorizontal, SlidersHorizontal, Trash2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button.tsx";
 import {
@@ -8,32 +8,60 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu.tsx";
+import { agentSettingsPath, newChatPath } from "./agent-paths.ts";
 import { AgentPermissions } from "./hooks/use-agent-permissions.ts";
 
-interface AgentMenuProps {
-  name: string;
-  settingsPath: string;
-  permissions: AgentPermissions;
-  onDelete: () => void;
+function OpenChatItem({ path, obstacle }: { path: string; obstacle: string | null }) {
+  if (!obstacle) {
+    return <DropdownMenuItem asChild><Link to={path}><MessageCircle aria-hidden="true" />Open Chat</Link></DropdownMenuItem>;
+  }
+  // Not `disabled`, which the arrow keys skip, and the reason with it.
+  return (
+    <DropdownMenuItem aria-disabled="true" onSelect={(event) => event.preventDefault()} className="items-start text-fg-tertiary focus:text-fg-tertiary">
+      <MessageCircle aria-hidden="true" className="mt-0.5" />
+      <span className="flex flex-col">Open Chat <span className="text-small">{obstacle}</span></span>
+    </DropdownMenuItem>
+  );
 }
 
-export function AgentMenu({ name, settingsPath, permissions: { canChange, canDelete }, onDelete }: AgentMenuProps) {
-  if (!canChange && !canDelete) return null;
+interface AgentMenuProps {
+  dataSetId: number;
+  agent: { id: number; name: string };
+  permissions: AgentPermissions;
+  onDelete: () => void;
+  /** For a row of a list, which has no Open Chat button or Settings tab of its own. */
+  row?: { chatObstacle: string | null };
+}
+
+export function AgentMenu({ dataSetId, agent: { id, name }, permissions, onDelete, row }: AgentMenuProps) {
+  const { canChange, canDelete, canConverse } = permissions;
+  const hasSettings = canChange || !!row;
+  if (!hasSettings && !canDelete) return null;
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="icon" aria-label={`Actions for ${name}`}><MoreHorizontal aria-hidden="true" /></Button>
+        <Button
+          variant={row ? "ghost" : "outline"}
+          size={row ? "icon-sm" : "icon"}
+          aria-label={`Actions for ${name}`}
+          className={row && "relative"}
+        >
+          <MoreHorizontal aria-hidden="true" />
+        </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        {canChange && (
+        {row && canConverse && <OpenChatItem path={newChatPath(dataSetId, id)} obstacle={row.chatObstacle} />}
+        {hasSettings && (
           <DropdownMenuItem asChild>
-            <Link to={settingsPath}><SlidersHorizontal aria-hidden="true" />Agent settings</Link>
+            <Link to={agentSettingsPath(dataSetId, id)}>
+              <SlidersHorizontal aria-hidden="true" />{canChange ? "Agent settings" : "View settings"}
+            </Link>
           </DropdownMenuItem>
         )}
         {canDelete && (
           <>
-            {canChange && <DropdownMenuSeparator />}
+            {hasSettings && <DropdownMenuSeparator />}
             <DropdownMenuItem variant="destructive" onSelect={onDelete}><Trash2 aria-hidden="true" />Delete agent…</DropdownMenuItem>
           </>
         )}
