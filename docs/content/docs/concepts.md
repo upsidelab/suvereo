@@ -22,6 +22,8 @@ A tool is a capability an agent can call while it works: searching content, read
 
 A conversation is an interactive exchange between a person and an agent in the web UI. Answers are streamed as the agent writes them, and the history is saved. People can attach files for the agent to work with.
 
+The **Conversations** page lists them, the most recently active first, so that a person can pick one up again or search for it by its title, which is its first message. With the permission to [view all conversations](/docs/management/roles-and-groups#permissions), a person can also switch to **Everyone**: the conversations of the whole workspace (a data set), with who started each one and whether it came from the panel or the API. The filters are part of the page's address, so a filtered list can be bookmarked or shared.
+
 ## Agentic execution
 
 An agentic execution is an autonomous run of an agent, started through the API with structured input and returning a structured result. No one takes part in the run. It happens in the background and moves through the statuses `pending`, `in_progress` and then `finished` or `failed`.
