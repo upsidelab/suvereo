@@ -228,7 +228,7 @@ export type EmbeddingModelsConfig = {
 
 export type TypeInfo = {
   container: string | null;
-  inner_type?: string;
+  inner_type?: string | TypeInfo;
   key_type?: string;
   value_type?: string;
   nullable?: boolean;
@@ -248,11 +248,12 @@ export type ToolConfigSchema = {
 };
 
 export type AgentConfig = {
-  agent_args?: Record<string, ExtraArgDetail>;
-  prompt_input?: Record<string, ExtraArgDetail>;
+  agent_args?: Record<string, unknown>;
+  prompt_input?: Record<string, unknown>;
   tools?: Record<string, Record<string, unknown>>;
 };
 
+/** Empty when the plugin of the agent's type isn't installed. */
 export type AgentConfigSchema = {
   agent_args?: Record<string, ExtraArgDetail>;
   prompt_input?: Record<string, ExtraArgDetail>;
