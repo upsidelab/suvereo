@@ -1,0 +1,30 @@
+import type { ChatFile, Turn } from "./turns.ts";
+
+const IMAGE_EXTENSIONS = ["png", "jpg", "jpeg", "gif", "webp", "svg"];
+
+export function toChatFile(filename: string, id: number | null): ChatFile {
+  const dot = filename.lastIndexOf(".");
+  return {
+    name: dot > 0 ? filename.slice(0, dot) : filename,
+    extension: dot > 0 ? filename.slice(dot + 1) : "",
+    id,
+    isGone: false,
+  };
+}
+
+export const fullFileName = ({ name, extension }: ChatFile): string => (extension ? `${name}.${extension}` : name);
+
+export const isImageFile = ({ extension }: ChatFile): boolean => IMAGE_EXTENSIONS.includes(extension.toLowerCase());
+
+/** An agent's file saved again under the same name is a new version; the earlier ones stay. */
+export function fileVersions(turns: Turn[]): Map<ChatFile, number> {
+  const latest = new Map<string, number>();
+  const versions = new Map<ChatFile, number>();
+  for (const file of turns.flatMap(({ files }) => files)) {
+    const name = fullFileName(file);
+    const version = (latest.get(name) ?? 0) + 1;
+    latest.set(name, version);
+    versions.set(file, version);
+  }
+  return versions;
+}
