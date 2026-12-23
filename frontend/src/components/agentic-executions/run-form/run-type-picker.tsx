@@ -3,10 +3,10 @@ import { LoadFailed } from "@/components/data-sets/load-failed.tsx";
 import { Alert } from "@/components/ui/alert.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog.tsx";
+import { DialogScrollArea } from "@/components/util/dialog-scroll-area.tsx";
 import { joined } from "@/lib/text.ts";
 import { cn } from "@/lib/utils.ts";
 import { AgentRunTypes, RunTypes } from "../run-types.ts";
-import { DialogScrollArea } from "./dialog-scroll-area.tsx";
 
 export interface RunType extends Pick<AgentRunTypes, "agent"> {
   definition: AgentRunTypes["definitions"][number];

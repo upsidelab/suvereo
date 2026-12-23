@@ -18,13 +18,14 @@ React 18 + TypeScript + Vite + Tailwind. Run commands from `frontend/` with pnpm
 - `src/pages/` — route components, laid out like the URLs (`data-sets/(id)/...`). A page is thin: it composes `PageMain`, `PageHeading` and one feature component.
 - `design-tokens/` — the design tokens; `src/styles/tokens.css` is generated from them
 - `src/components/<feature>/` — feature components, with their hooks in `hooks/`
-- `src/components/util/` — shared building blocks (`PageMain`, `PageHeading`, `AuthLayout`, `PaginatedTable`, `EmptyState`, `SkeletonLoader`, `RequirePermission`, `FilterMenu`, `RowLink`, `SearchField`)
+- `src/components/util/` — shared building blocks (`PageMain`, `PageHeading`, `AuthLayout`, `CheckboxField`, `DialogScrollArea`, `PaginatedTable`, `EmptyState`, `SkeletonLoader`, `RequirePermission`, `FilterMenu`, `RowLink`, `SearchField`)
 - `src/hooks/` — hooks that several features share, such as `useChangeFilters` for list filters kept in the URL
 - `src/components/ui/` — Radix primitives and generic form/modal components styled with Tailwind (excluded from ESLint)
 - `src/lib/api.ts` and `src/lib/api/` — the API client; `src/lib/types.ts` — shared domain types
 - `src/lib/permissions/` — permission codes and role-form logic
 - `src/lib/application-context.ts`, `use-application-context.ts` — shared state: data sets, current data set, available agents, account
 - `src/lib/time.ts`, `src/lib/text.ts`, `src/lib/tool-name.ts` — how times, waits, durations, counts, lists and the names of tools are written
+- `src/lib/json-schema.ts` — reads the JSON schemas that plugins send, for the forms made from them
 - `src/lib/authentication-provider.ts` — JWT access and refresh tokens
 - Forms use React Hook Form + Zod. Path alias `@/*` maps to `src/*`.
 

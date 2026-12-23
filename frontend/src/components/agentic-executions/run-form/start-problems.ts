@@ -1,5 +1,5 @@
-import { ApiError } from "@/lib/api-error.ts";
-import { isObject } from "../input-fields.ts";
+import { ApiError, problemText } from "@/lib/api-error.ts";
+import { isObject } from "@/lib/json-schema.ts";
 import { controlPath, FieldProblem } from "./checks.ts";
 import { RunField } from "./fields.ts";
 
@@ -8,8 +8,6 @@ export interface StartProblems {
   /** What belongs to no field. */
   message: string | null;
 }
-
-const toText = (value: unknown): string => (Array.isArray(value) ? value.map(toText).join(" ") : String(value));
 
 /** Finds the field of a dotted path such as "questions.2" or "contact.name". */
 function locate(fields: RunField[], path: string, message: string): FieldProblem | null {
@@ -34,8 +32,7 @@ function inputProblems(fields: RunField[], errors: Record<string, unknown>): Sta
   const byPath = new Map<string, string>();
   const others: string[] = [];
   for (const [path, value] of Object.entries(errors)) {
-    // Pydantic puts this before what a plugin's own check says.
-    const message = toText(value).replace(/^(Value error|Assertion failed), /, "");
+    const message = problemText(value);
     const problem = locate(fields, path, message);
     if (problem) {
       byPath.set(problem.path, [byPath.get(problem.path), problem.message].filter(Boolean).join("; "));
@@ -63,7 +60,7 @@ export function readStartProblems(error: unknown, fields: RunField[]): StartProb
   if (status !== 400 || !isObject(data)) return nowhere(fallback);
 
   const { input, ...others } = data;
-  const problems = isObject(input) ? inputProblems(fields, input) : { fields: [], message: input ? toText(input) : null };
-  const message = [problems.message, ...Object.values(others).map(toText)].filter(Boolean).join(" ");
+  const problems = isObject(input) ? inputProblems(fields, input) : { fields: [], message: input ? problemText(input) : null };
+  const message = [problems.message, ...Object.values(others).map(problemText)].filter(Boolean).join(" ");
   return { fields: problems.fields, message: message || (problems.fields.length > 0 ? null : fallback) };
 }

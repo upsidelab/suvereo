@@ -1,5 +1,4 @@
-import { isObject } from "../input-fields.ts";
-import { hasLossyNumber, isLossy } from "../json-schema.ts";
+import { hasLossyNumber, isLossy, isObject } from "@/lib/json-schema.ts";
 import { NumberRules, RunField, ValueRules, WhenEmpty } from "./fields.ts";
 import { canBeEmpty } from "./when-empty.ts";
 

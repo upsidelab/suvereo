@@ -1,11 +1,11 @@
 import { ChevronRightIcon } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible.tsx";
 import { CopyButton } from "@/components/util/copy-button.tsx";
+import { hasLossyNumber, isLossy } from "@/lib/json-schema.ts";
 import { DOCS_URL } from "@/lib/links.ts";
 import { AgenticExecutionDetail } from "@/lib/types.ts";
 import { cn } from "@/lib/utils.ts";
 import { CODE_TEXT } from "./code-text.ts";
-import { hasLossyNumber, isLossy } from "./json-schema.ts";
 
 function requestFor({ agent, execution_key, input }: AgenticExecutionDetail): string {
   const url = new URL(`${import.meta.env.VITE_API_BASE}/api/agents/${agent}/agentic-executions/`, window.location.origin);
