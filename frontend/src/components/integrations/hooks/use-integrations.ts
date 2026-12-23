@@ -1,14 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiClient } from "@/lib/api.ts";
-import { ApiError } from "@/lib/api-error.ts";
+import { isDenied } from "@/lib/api-error.ts";
 import { authenticationProviderInstance } from "@/lib/authentication-provider.ts";
 import { Integration } from "@/lib/types.ts";
 
 const api = new ApiClient(authenticationProviderInstance);
 
 export type ListStatus = "loading" | "ready" | "failed" | "denied";
-
-const isDenied = (error: unknown) => error instanceof ApiError && [403, 404].includes(error.response.status);
 
 export function useIntegrations(dataSetId: number) {
   const [status, setStatus] = useState<ListStatus>("loading");

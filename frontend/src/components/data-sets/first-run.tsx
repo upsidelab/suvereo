@@ -5,8 +5,8 @@ import { Alert } from "@/components/ui/alert.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Form } from "@/components/ui/form.tsx";
 import { AuthHeading } from "@/components/util/auth-layout.tsx";
+import { SegmentedProgress } from "@/components/util/segmented-progress.tsx";
 import { Spinner } from "@/components/util/spinner.tsx";
-import { cn } from "@/lib/utils.ts";
 import { CreateDataSetFormSchema } from "./data-set-form-schema.ts";
 import { SummarySection } from "./form-section.tsx";
 import { useCreateDataSet } from "./hooks/use-create-data-set.ts";
@@ -18,20 +18,13 @@ import { ReadyMadeAgents } from "./ready-made-agents.tsx";
 import { SandboxFields } from "./sandbox-fields.tsx";
 import { SearchModelSection } from "./search-model-section.tsx";
 
-const STEPS = [1, 2];
+const STEPS = 2;
 
 function StepProgress({ step }: { step: number }) {
   return (
     <div className="flex items-center gap-2">
-      <span aria-hidden="true" className="flex gap-1">
-        {STEPS.map((number) => (
-          <span
-            key={number}
-            className={cn("h-1 w-4 rounded-full", number <= step ? "bg-brand-solid" : "bg-line-control")}
-          />
-        ))}
-      </span>
-      <span className="text-caption text-fg-tertiary">Step {step} of {STEPS.length}</span>
+      <SegmentedProgress done={step} steps={STEPS} />
+      <span className="text-caption text-fg-tertiary">Step {step} of {STEPS}</span>
     </div>
   );
 }

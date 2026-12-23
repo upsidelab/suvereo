@@ -1,13 +1,13 @@
 import { ReactNode, useId } from "react";
 
-export interface RunSectionProps {
+export interface PageSectionProps {
   title: string;
   description?: string;
   action?: ReactNode;
   children: ReactNode;
 }
 
-export function RunSection({ title, description, action, children }: RunSectionProps) {
+export function PageSection({ title, description, action, children }: PageSectionProps) {
   const titleId = useId();
   return (
     <section aria-labelledby={titleId} className="min-w-0">

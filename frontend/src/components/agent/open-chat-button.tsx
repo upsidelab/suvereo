@@ -2,6 +2,7 @@ import { MessageCircleIcon } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip.tsx";
+import { newChatPath } from "./agent-paths.ts";
 
 interface OpenChatButtonProps {
   dataSetId: number;
@@ -14,7 +15,7 @@ export function OpenChatButton({ dataSetId, agentId, obstacle }: OpenChatButtonP
   if (!obstacle) {
     return (
       <Button variant="outline" asChild>
-        <Link to={`/data-sets/${dataSetId}/chat/new/${agentId}`}><MessageCircleIcon aria-hidden="true" />Open Chat</Link>
+        <Link to={newChatPath(dataSetId, agentId)}><MessageCircleIcon aria-hidden="true" />Open Chat</Link>
       </Button>
     );
   }

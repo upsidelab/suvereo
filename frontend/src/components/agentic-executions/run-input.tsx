@@ -1,9 +1,9 @@
 import { FileIcon } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table.tsx";
+import { PageSection } from "@/components/util/page-section.tsx";
 import { isObject, JsonSchema } from "@/lib/json-schema.ts";
 import { ConversationFile } from "@/lib/types.ts";
 import { InputField, inputFields } from "./input-fields.ts";
-import { RunSection } from "./run-section.tsx";
 
 interface FieldValueProps {
   value: unknown;
@@ -79,7 +79,7 @@ export interface RunInputProps {
 export function RunInput({ input, files, schema = {} }: RunInputProps) {
   const fields = inputFields(input, schema, schema.$defs);
   return (
-    <RunSection title="Input">
+    <PageSection title="Input">
       <Table className="table-fixed [overflow-wrap:anywhere]">
         <TableHeader>
           <TableRow><TableHead>Field</TableHead></TableRow>
@@ -94,6 +94,6 @@ export function RunInput({ input, files, schema = {} }: RunInputProps) {
           )}
         </TableBody>
       </Table>
-    </RunSection>
+    </PageSection>
   );
 }

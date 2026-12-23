@@ -1,18 +1,11 @@
 import { decimalOf, exactLimits, fieldLabel, isLossy, JsonSchema, resolveSchema } from "@/lib/json-schema.ts";
-import { capitalized } from "@/lib/text.ts";
+import { capitalized, singular } from "@/lib/text.ts";
 import { patternProblem } from "./checks.ts";
 import { helpFor, inSentence } from "./field-help.ts";
 import { FieldRules, NumberRules, RunField, ValueRules } from "./fields.ts";
 
 const LONG_TEXT = 120;
 const LONG_TEXT_NAME = /(^|_)(comments?|content|context|descriptions?|instructions?|message|notes?|prompt|query|summary|text)$/;
-
-function singular(label: string): string | null {
-  if (!/[a-z]s$/i.test(label) || /ss$/i.test(label)) return null;
-  if (/ies$/i.test(label)) return label.replace(/ies$/i, "y");
-  if (/(ss|x|ch|sh)es$/i.test(label)) return label.slice(0, -2);
-  return label.slice(0, -1);
-}
 
 function optionLabel(value: unknown): string {
   return typeof value === "string" ? capitalized(value.replace(/_+/g, " ").trim()) || '""' : String(value);

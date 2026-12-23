@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { ApiClient } from "@/lib/api.ts";
-import { ApiError } from "@/lib/api-error.ts";
+import { isDenied } from "@/lib/api-error.ts";
 import { authenticationProviderInstance } from "@/lib/authentication-provider.ts";
 import { AgentDetails } from "@/lib/types.ts";
 
@@ -15,7 +15,7 @@ export function useAgent(dataSetId: number, agentId: number) {
     setFailure(null);
     api.agents().getAgentById(agentId).then(
       (loaded) => (loaded.dataset === dataSetId ? setAgent(loaded) : setFailure("not-found")),
-      (error) => setFailure(error instanceof ApiError && [403, 404].includes(error.response.status) ? "not-found" : "not-loaded"),
+      (error) => setFailure(isDenied(error) ? "not-found" : "not-loaded"),
     );
   }, [dataSetId, agentId]);
 

@@ -1,10 +1,10 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs.tsx";
 import { CopyButton } from "@/components/util/copy-button.tsx";
+import { PageSection } from "@/components/util/page-section.tsx";
 import { cn } from "@/lib/utils.ts";
 import { CODE_TEXT } from "./code-text.ts";
 import { isBranch } from "./json.ts";
 import { ResultTree } from "./result-tree.tsx";
-import { RunSection } from "./run-section.tsx";
 
 function asText(result: unknown): string {
   return typeof result === "string" ? result : JSON.stringify(result, null, 2);
@@ -29,28 +29,28 @@ function ResultText({ result }: { result: unknown }) {
 /** Any JSON: a run type doesn't say what it returns. */
 export function RunResult({ result }: { result: unknown }) {
   if (result === null || result === undefined) {
-    return <RunSection title="Result" description="The run finished without a result.">{null}</RunSection>;
+    return <PageSection title="Result" description="The run finished without a result.">{null}</PageSection>;
   }
 
   if (result === "") {
-    return <RunSection title="Result" description="The agent's answer is empty.">{null}</RunSection>;
+    return <PageSection title="Result" description="The agent's answer is empty.">{null}</PageSection>;
   }
 
   const copyButton = <CopyButton label="Copy result" getText={() => asText(result)} />;
 
   if (!isBranch(result)) {
     return (
-      <RunSection title="Result" description="The agent's answer as it returned it.">
+      <PageSection title="Result" description="The agent's answer as it returned it.">
         <div className="flex items-start justify-between gap-3 rounded-control bg-surface-tray p-3.5">
           <ResultText result={result} />
           {copyButton}
         </div>
-      </RunSection>
+      </PageSection>
     );
   }
 
   return (
-    <RunSection title="Result" description="The agent's answer as it returned it. Unfold any part; Raw shows the JSON.">
+    <PageSection title="Result" description="The agent's answer as it returned it. Unfold any part; Raw shows the JSON.">
       <Tabs defaultValue="tree" className="rounded-control bg-surface-tray p-3.5">
         <div className="mb-2.5 flex items-center justify-between gap-3">
           <TabsList aria-label="How to show the result" className="gap-0 rounded-nav border border-line-control p-px">
@@ -69,6 +69,6 @@ export function RunResult({ result }: { result: unknown }) {
         <TabsContent value="tree" className="rounded-nav focus-visible:outline-offset-4"><ResultTree value={result} /></TabsContent>
         <TabsContent value="raw" className="max-h-[32rem] overflow-y-auto rounded-nav focus-visible:outline-offset-4"><ResultText result={result} /></TabsContent>
       </Tabs>
-    </RunSection>
+    </PageSection>
   );
 }
